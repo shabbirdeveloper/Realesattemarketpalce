@@ -67,6 +67,8 @@ async function run() {
           bedrooms: m.bedrooms ?? 1,
           bathrooms: m.bathrooms ?? 1,
           max_guests: m.maxGuests ?? null,
+          size: m.numericSize ? `${m.numericSize} m²` : null,
+          numeric_size: m.numericSize || null,
           parking: "No",
           furnished: "Furnished",
           featured: false,
