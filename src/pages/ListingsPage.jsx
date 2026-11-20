@@ -122,6 +122,17 @@ export default function ListingsPage() {
             Find Your Stay
           </h2>
 
+          {/* Name / keyword search */}
+          <div className="relative mb-4 flex items-center">
+            <Search className="pointer-events-none absolute left-3 h-4 w-4 text-gold" />
+            <input
+              value={filters.keyword}
+              onChange={(e) => set("keyword", e.target.value)}
+              placeholder="Search by property name, address or area…"
+              className="field-luxe w-full pl-9"
+            />
+          </div>
+
           <div className="mb-5 rounded-xl bg-cloud px-4 py-3">
             <PriceRangeSlider
               min={0}

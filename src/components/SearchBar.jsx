@@ -82,6 +82,17 @@ export default function SearchBar({ maxPrice = 100000 }) {
         Find Your Stay
       </h2>
 
+      {/* Name / keyword search */}
+      <div className="relative mb-4 flex items-center">
+        <Search className="pointer-events-none absolute left-3 h-4 w-4 text-gold" />
+        <input
+          value={keyword}
+          onChange={(e) => setKeyword(e.target.value)}
+          placeholder="Search by property name, address or area…"
+          className="field-luxe w-full pl-9"
+        />
+      </div>
+
       {/* Price range */}
       <div className="mb-5 rounded-xl bg-cloud px-4 py-3">
         <PriceRangeSlider
@@ -175,16 +186,7 @@ export default function SearchBar({ maxPrice = 100000 }) {
       </button>
 
       {moreOpen && (
-        <div className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-3">
-          <Wrap icon={Search}>
-            <input
-              value={keyword}
-              onChange={(e) => setKeyword(e.target.value)}
-              placeholder="Search by keyword"
-              className="field-luxe pl-9"
-            />
-          </Wrap>
-
+        <div className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-2">
           <Wrap icon={MapPin}>
             <select
               value={location}
