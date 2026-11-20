@@ -112,18 +112,47 @@ function parseListing(html, wp) {
   const congress = dist(/From Congress:?\s*([\d.,]+)\s*(km|m)\b/i);
   const promenade = dist(/From Promenade(?:\s*63)?:?\s*([\d.,]+)\s*(km|m)\b/i);
 
-  // Gallery: uploaded images on the page (skip logo / tiny assets)
-  const imgs = [
+  // Gallery: uploaded images on the page (skip logo / thumbnails / banner)
+  const FALLBACK_BANNER =
+    "https://bookingwebsite.bloggersinn.com/wp-content/uploads/2026/06/property-banner-scaled.jpg";
+  let imgs = [
     ...new Set(
-      [...html.matchAll(/https:\/\/[^"' )]+\/wp-content\/uploads\/[^"' )]+\.(?:jpe?g|png|webp)/gi)]
+      [...html.matchAll(/https:\/\/[^"' )\\]+\/wp-content\/uploads\/[^"' )\\]+\.(?:jpe?g|png|webp)/gi)]
         .map((m) => m[0])
         .filter((u) => !/logo|favicon|icon/i.test(u))
+        .filter((u) => !/-\d+x\d+\.(?:jpe?g|png|webp)$/i.test(u)) // drop thumbnails
+        .filter((u) => !/property-banner/i.test(u)) // generic banner, used only as fallback
     ),
   ];
+  if (imgs.length === 0) imgs = [FALLBACK_BANNER];
+
+  // Room label from the filename (bedroom_1.1_original-21.jpg -> "Bedroom")
+  const labelFor = (u) => {
+    const f = u.split("/").pop().toLowerCase();
+    if (f.startsWith("bedroom")) return "Bedroom";
+    if (f.startsWith("bathroom")) return "Bathroom";
+    if (f.startsWith("kitchen")) return "Kitchen";
+    if (f.startsWith("living")) return "Living Room";
+    if (f.startsWith("dining")) return "Dining Room";
+    if (f.startsWith("balcony") || f.startsWith("terrace")) return "Balcony";
+    if (f.startsWith("house") || f.startsWith("exterior") || f.startsWith("building"))
+      return "Exterior";
+    return null;
+  };
+  const gallery = imgs.map((u) => ({ url: u, label: labelFor(u) }));
+
+  // Price: the "CHF 1,742/night/person" line is the site's displayed rate.
+  const nightMatch = lines
+    .map((l) => l.match(/CHF\s*([\d,'’.]+)\s*\/\s*night/i))
+    .find(Boolean);
+  const nightlyPrice = nightMatch
+    ? Number(nightMatch[1].replace(/[^0-9]/g, ""))
+    : null;
 
   return {
     slug: wp.slug,
     code,
+    nightlyPrice,
     title: cleanTitle,
     address: address || location || "Switzerland",
     location: location || "Davos",
@@ -133,7 +162,7 @@ function parseListing(html, wp) {
     maxGuests: guests ?? null,
     congress,
     promenade,
-    gallery: imgs,
+    gallery,
     link: wp.link,
   };
 }
@@ -169,7 +198,8 @@ async function run() {
       parsed.push(p);
       console.log(
         `(${i + 1}/${posts.length}) ${p.code || "?"} ${p.title} — ${p.location}, ` +
-          `${p.bedrooms}bd/${p.bathrooms}ba/${p.maxGuests ?? "?"}g, imgs:${p.gallery.length}`
+          `${p.bedrooms}bd/${p.bathrooms}ba/${p.maxGuests ?? "?"}g, imgs:${p.gallery.length}, ` +
+          `price:${p.nightlyPrice ? "CHF " + p.nightlyPrice + "/night" : "—"}`
       );
     } catch (e) {
       console.warn(`(${i + 1}) FAILED ${post.link}: ${e.message}`);
@@ -199,8 +229,10 @@ async function run() {
       title,
       location: p.location,
       address: p.address,
-      price: "Price on request",
-      numeric_price: 0,
+      price: p.nightlyPrice
+        ? `CHF ${p.nightlyPrice.toLocaleString("en-US")} / night`
+        : "Price on request",
+      numeric_price: p.nightlyPrice || 0,
       property_type: p.propertyType,
       status: "For Rent",
       availability: "Available",
@@ -238,10 +270,10 @@ async function run() {
 
     if (p.gallery.length) {
       await db.from("property_images").insert(
-        p.gallery.map((u, i) => ({
+        p.gallery.map((g, i) => ({
           property_id: prop.id,
-          url: u,
-          label: null,
+          url: g.url,
+          label: g.label,
           sort_order: i,
         }))
       );
