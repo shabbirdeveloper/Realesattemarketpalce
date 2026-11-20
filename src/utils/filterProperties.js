@@ -35,6 +35,18 @@ const hasParking = (parking) =>
   !!parking && !/^(no|none|on-street)/i.test(parking);
 
 /**
+ * Count filters are EXACT ("1" matches only 1) unless the value ends with
+ * "+" ("3+" matches 3 or more) — same behaviour as the reference site.
+ */
+const matchCount = (filterVal, actual) => {
+  const s = String(filterVal);
+  const n = parseInt(s, 10);
+  if (Number.isNaN(n)) return true;
+  const val = Number(actual) || 0;
+  return s.endsWith("+") ? val >= n : val === n;
+};
+
+/**
  * Distance (km) from a recorded landmark. Reads the agent-entered
  * nearby-places data ("Congress Centre · 3.5 km", "Promenade 63 · 0.8 km").
  * Properties without the landmark sort last; meters are converted to km.
@@ -87,11 +99,9 @@ export function filterProperties(properties, filters) {
     if (f.minPrice && p.numericPrice < Number(f.minPrice)) return false;
     if (f.maxPrice && p.numericPrice > Number(f.maxPrice)) return false;
 
-    if (f.bedrooms && p.bedrooms < Number(f.bedrooms)) return false;
-    if (f.bathrooms && p.bathrooms < Number(f.bathrooms)) return false;
-    // Property must accommodate at least the selected number of guests.
-    if (f.guests && (!p.maxGuests || p.maxGuests < Number(f.guests)))
-      return false;
+    if (f.bedrooms && !matchCount(f.bedrooms, p.bedrooms)) return false;
+    if (f.bathrooms && !matchCount(f.bathrooms, p.bathrooms)) return false;
+    if (f.guests && !matchCount(f.guests, p.maxGuests)) return false;
     if (f.minSize && p.numericSize < Number(f.minSize)) return false;
 
     if (f.parking === "yes" && !hasParking(p.parking)) return false;
@@ -104,10 +114,11 @@ export function filterProperties(properties, filters) {
 
   switch (f.sort) {
     case "price-asc":
-      result = sortByValue(result, (p) => p.numericPrice ?? 0, true);
+      // "Price on request" (0 / missing) goes to the end, not the top.
+      result = sortByValue(result, (p) => p.numericPrice || Infinity, true);
       break;
     case "price-desc":
-      result = sortByValue(result, (p) => p.numericPrice ?? 0, false);
+      result = sortByValue(result, (p) => p.numericPrice || 0, false);
       break;
     case "congress-asc":
       result = sortByValue(result, (p) => landmarkKm(p, "congress"), true);
@@ -151,9 +162,9 @@ export function getActiveFilterChips(filters) {
   if (f.furnished) chips.push({ key: "furnished", label: f.furnished });
   if (f.minPrice) chips.push({ key: "minPrice", label: `Min ${Number(f.minPrice).toLocaleString()}` });
   if (f.maxPrice) chips.push({ key: "maxPrice", label: `Max ${Number(f.maxPrice).toLocaleString()}` });
-  if (f.bedrooms) chips.push({ key: "bedrooms", label: `${f.bedrooms}+ Beds` });
-  if (f.bathrooms) chips.push({ key: "bathrooms", label: `${f.bathrooms}+ Washrooms` });
-  if (f.guests) chips.push({ key: "guests", label: `${f.guests}+ Guests` });
+  if (f.bedrooms) chips.push({ key: "bedrooms", label: `${f.bedrooms} Beds` });
+  if (f.bathrooms) chips.push({ key: "bathrooms", label: `${f.bathrooms} Washrooms` });
+  if (f.guests) chips.push({ key: "guests", label: `${f.guests} Guests` });
   if (f.minSize) chips.push({ key: "minSize", label: `${f.minSize}+ m²` });
   if (f.parking === "yes") chips.push({ key: "parking", label: "Parking" });
   if (f.parking === "no") chips.push({ key: "parking", label: "No Parking" });
