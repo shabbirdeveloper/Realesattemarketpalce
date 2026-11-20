@@ -3,10 +3,10 @@
  "title": "Baslerstrasse 2B",
  "address": "Baslerstrasse 2B, Davos",
  "location": "Davos",
- "propertyType": "Chalet",
- "bedrooms": 1,
- "bathrooms": 1,
+ "propertyType": "House",
+ "bedrooms": 4,
+ "bathrooms": 2,
  "maxGuests": null,
- "shortDescription": "Chalet at Baslerstrasse 2B, Davos.",
+ "shortDescription": "House at Baslerstrasse 2B, Davos \u2014 4 bedroom(s).",
  "numericSize": null
 }

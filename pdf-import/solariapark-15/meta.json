@@ -3,10 +3,10 @@
  "title": "Solariapark 15",
  "address": "Solariapark 15, Davos",
  "location": "Davos",
- "propertyType": "Chalet",
- "bedrooms": 1,
- "bathrooms": 1,
+ "propertyType": "House",
+ "bedrooms": 4,
+ "bathrooms": 2,
  "maxGuests": null,
- "shortDescription": "Chalet at Solariapark 15, Davos.",
+ "shortDescription": "House at Solariapark 15, Davos \u2014 4 bedroom(s).",
  "numericSize": null
 }

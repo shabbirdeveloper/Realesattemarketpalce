@@ -3,10 +3,10 @@
  "title": "Edenstrasse",
  "address": "Edenstrasse, Davos",
  "location": "Davos",
- "propertyType": "Chalet",
- "bedrooms": 1,
- "bathrooms": 1,
+ "propertyType": "House",
+ "bedrooms": 6,
+ "bathrooms": 3,
  "maxGuests": null,
- "shortDescription": "Chalet at Edenstrasse, Davos.",
+ "shortDescription": "House at Edenstrasse, Davos \u2014 6 bedroom(s).",
  "numericSize": null
 }

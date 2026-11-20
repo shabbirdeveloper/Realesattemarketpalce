@@ -3,10 +3,10 @@
  "title": "Obere Hofstrasse",
  "address": "Obere Hofstrasse, Davos",
  "location": "Davos",
- "propertyType": "Chalet",
- "bedrooms": 1,
- "bathrooms": 1,
+ "propertyType": "Villa",
+ "bedrooms": 4,
+ "bathrooms": 2,
  "maxGuests": null,
- "shortDescription": "Chalet at Obere Hofstrasse, Davos.",
+ "shortDescription": "Villa at Obere Hofstrasse, Davos \u2014 4 bedroom(s).",
  "numericSize": null
 }
