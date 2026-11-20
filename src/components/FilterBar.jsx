@@ -1,7 +1,7 @@
 import { useState } from "react";
-import { SlidersHorizontal, X, ChevronDown } from "lucide-react";
+import { SlidersHorizontal, X, ChevronDown, ArrowUpDown } from "lucide-react";
 import FilterFields from "./FilterFields.jsx";
-import { getActiveFilterChips } from "../utils/filterProperties.js";
+import { getActiveFilterChips, sortOptions } from "../utils/filterProperties.js";
 
 /**
  * Desktop premium top filter bar with collapsible advanced panel,
@@ -36,17 +36,33 @@ export default function FilterBar({
           </div>
         </div>
 
-        <button
-          onClick={() => setExpanded((v) => !v)}
-          className="btn-outline"
-        >
-          {expanded ? "Hide Filters" : "Advanced Filters"}
-          <ChevronDown
-            className={`h-4 w-4 transition-transform ${
-              expanded ? "rotate-180" : ""
-            }`}
-          />
-        </button>
+        <div className="flex items-center gap-3">
+          {/* Always-visible Sort by */}
+          <div className="relative flex items-center">
+            <ArrowUpDown className="pointer-events-none absolute left-3 h-4 w-4 text-gold" />
+            <select
+              value={filters.sort}
+              onChange={(e) => set("sort", e.target.value)}
+              aria-label="Sort by"
+              className="field-luxe w-auto appearance-none pl-9 pr-8"
+            >
+              {sortOptions.map((o) => (
+                <option key={o.value} value={o.value}>
+                  {o.label}
+                </option>
+              ))}
+            </select>
+          </div>
+
+          <button onClick={() => setExpanded((v) => !v)} className="btn-outline">
+            {expanded ? "Hide Filters" : "Advanced Filters"}
+            <ChevronDown
+              className={`h-4 w-4 transition-transform ${
+                expanded ? "rotate-180" : ""
+              }`}
+            />
+          </button>
+        </div>
       </div>
 
       {expanded && (

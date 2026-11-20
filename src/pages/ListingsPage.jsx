@@ -1,17 +1,18 @@
-import { useState, useEffect, useMemo } from "react";
+import { useState, useEffect, useMemo, useRef } from "react";
 import { useSearchParams } from "react-router-dom";
-import { SlidersHorizontal } from "lucide-react";
+import { Search, SlidersHorizontal, ChevronDown, X } from "lucide-react";
 import PropertyCard from "../components/PropertyCard.jsx";
 import PropertyCardSkeleton from "../components/PropertyCardSkeleton.jsx";
-import FilterBar from "../components/FilterBar.jsx";
-import FilterDrawer from "../components/FilterDrawer.jsx";
+import FilterFields from "../components/FilterFields.jsx";
+import PriceRangeSlider from "../components/PriceRangeSlider.jsx";
 import EmptyState from "../components/EmptyState.jsx";
 import Reveal from "../components/Reveal.jsx";
 import { useProperties } from "../hooks/useProperties.js";
 import {
   filterProperties,
   defaultFilters,
-  countActiveFilters,
+  getActiveFilterChips,
+  sortOptions,
 } from "../utils/filterProperties.js";
 import { useSaved } from "../context/SavedContext.jsx";
 
@@ -34,7 +35,8 @@ export default function ListingsPage() {
 
   const { properties, loading } = useProperties();
   const [filters, setFilters] = useState(() => paramsToFilters(searchParams));
-  const [drawerOpen, setDrawerOpen] = useState(false);
+  const [moreOpen, setMoreOpen] = useState(false);
+  const resultsRef = useRef(null);
 
   // Re-sync when arriving via a new query string (e.g. from hero search / navbar).
   useEffect(() => {
@@ -69,7 +71,32 @@ export default function ListingsPage() {
     return list;
   }, [properties, filters, savedOnly, saved]);
 
-  const activeCount = countActiveFilters(filters);
+  const chips = getActiveFilterChips(filters);
+
+  // Price slider ceiling = highest available price (CHF 100,000 floor).
+  const sliderMax = useMemo(() => {
+    const top = Math.max(
+      100000,
+      ...properties.map((p) => Number(p.numericPrice) || 0)
+    );
+    return Math.ceil(top / 50000) * 50000;
+  }, [properties]);
+  const sliderStep = Math.max(500, Math.ceil(sliderMax / 200 / 500) * 500);
+
+  const priceValue = {
+    min: Number(filters.minPrice) || 0,
+    max: filters.maxPrice ? Number(filters.maxPrice) : sliderMax,
+  };
+
+  const handlePrice = (v) => {
+    set("minPrice", v.min > 0 ? String(v.min) : "");
+    set("maxPrice", v.max < sliderMax ? String(v.max) : "");
+  };
+
+  const scrollToResults = () =>
+    resultsRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+
+  const selectCls = "field-luxe w-full appearance-none";
 
   return (
     <>
@@ -89,38 +116,152 @@ export default function ListingsPage() {
       </section>
 
       <section className="container-luxe py-10">
-        {/* Desktop filter bar */}
-        <div className="hidden lg:block">
-          <FilterBar
-            filters={filters}
-            set={set}
-            resultCount={results.length}
-            onClearAll={clearAll}
-            onClearOne={clearOne}
-          />
-        </div>
+        {/* ---- Find Your Stay panel ---- */}
+        <div className="card-luxe p-5 sm:p-7">
+          <h2 className="mb-5 font-serif text-xl font-semibold text-charcoal">
+            Find Your Stay
+          </h2>
 
-        {/* Mobile filter trigger */}
-        <div className="flex items-center justify-between lg:hidden">
-          <p className="text-sm font-medium text-charcoal">
-            {results.length} {results.length === 1 ? "result" : "results"}
-          </p>
-          <button
-            onClick={() => setDrawerOpen(true)}
-            className="btn-primary"
-          >
-            <SlidersHorizontal className="h-4 w-4" />
-            Filters
-            {activeCount > 0 && (
-              <span className="ml-1 flex h-5 min-w-[20px] items-center justify-center rounded-full bg-white/25 px-1 text-[10px]">
-                {activeCount}
+          <div className="mb-5 rounded-xl bg-cloud px-4 py-3">
+            <PriceRangeSlider
+              min={0}
+              max={sliderMax}
+              step={sliderStep}
+              value={priceValue}
+              onChange={handlePrice}
+            />
+          </div>
+
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+            <label className="flex flex-col gap-1.5">
+              <span className="text-xs font-semibold uppercase tracking-wide text-charcoal/60">
+                No. of Bedrooms
               </span>
-            )}
-          </button>
+              <select
+                value={filters.bedrooms}
+                onChange={(e) => set("bedrooms", e.target.value)}
+                className={selectCls}
+              >
+                <option value="">Any</option>
+                {[1, 2, 3, 4, 5].map((n) => (
+                  <option key={n} value={n}>
+                    {n}+
+                  </option>
+                ))}
+              </select>
+            </label>
+
+            <label className="flex flex-col gap-1.5">
+              <span className="text-xs font-semibold uppercase tracking-wide text-charcoal/60">
+                No. of Washrooms
+              </span>
+              <select
+                value={filters.bathrooms}
+                onChange={(e) => set("bathrooms", e.target.value)}
+                className={selectCls}
+              >
+                <option value="">Any</option>
+                {[1, 2, 3, 4].map((n) => (
+                  <option key={n} value={n}>
+                    {n}+
+                  </option>
+                ))}
+              </select>
+            </label>
+
+            <label className="flex flex-col gap-1.5">
+              <span className="text-xs font-semibold uppercase tracking-wide text-charcoal/60">
+                Max Guests
+              </span>
+              <select
+                value={filters.guests}
+                onChange={(e) => set("guests", e.target.value)}
+                className={selectCls}
+              >
+                <option value="">Any</option>
+                {[1, 2, 3, 4, 5, 6, 8, 10].map((n) => (
+                  <option key={n} value={n}>
+                    {n}+
+                  </option>
+                ))}
+              </select>
+            </label>
+          </div>
+
+          <div className="mt-5 flex flex-col gap-3 sm:flex-row">
+            <button
+              onClick={scrollToResults}
+              className="btn-gold flex-1 py-3.5 text-base"
+            >
+              <Search className="h-5 w-5" />
+              Search
+            </button>
+            <button
+              onClick={() => setMoreOpen((v) => !v)}
+              className="btn-outline py-3.5"
+            >
+              <SlidersHorizontal className="h-4 w-4" />
+              More Filters
+              <ChevronDown
+                className={`h-4 w-4 transition-transform ${
+                  moreOpen ? "rotate-180" : ""
+                }`}
+              />
+            </button>
+          </div>
+
+          {moreOpen && (
+            <div className="mt-6 border-t border-charcoal/[0.06] pt-6">
+              <FilterFields filters={filters} set={set} includeSort={false} />
+            </div>
+          )}
+
+          {chips.length > 0 && (
+            <div className="mt-5 flex flex-wrap items-center gap-2 border-t border-charcoal/[0.06] pt-5">
+              {chips.map((chip) => (
+                <button
+                  key={chip.key + chip.label}
+                  onClick={() => clearOne(chip.key)}
+                  className="group flex items-center gap-1.5 rounded-full bg-cloud px-3 py-1.5 text-xs font-medium text-charcoal transition hover:bg-gold hover:text-white"
+                >
+                  {chip.label}
+                  <X className="h-3.5 w-3.5 opacity-60 group-hover:opacity-100" />
+                </button>
+              ))}
+              <button
+                onClick={clearAll}
+                className="ml-1 text-xs font-semibold text-gold underline-offset-2 hover:underline"
+              >
+                Clear all
+              </button>
+            </div>
+          )}
         </div>
 
-        {/* Grid */}
-        <div className="mt-8">
+        {/* ---- Sort by + results count ---- */}
+        <div ref={resultsRef} className="card-luxe mt-5 scroll-mt-24 p-4 sm:p-5">
+          <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+            <select
+              value={filters.sort}
+              onChange={(e) => set("sort", e.target.value)}
+              aria-label="Sort by"
+              className="field-luxe w-full appearance-none sm:max-w-xs"
+            >
+              {sortOptions.map((o) => (
+                <option key={o.value} value={o.value}>
+                  {o.value === "latest" ? "Sort by" : o.label}
+                </option>
+              ))}
+            </select>
+            <p className="text-base font-bold text-charcoal">
+              {results.length} {results.length === 1 ? "Result" : "Results"}{" "}
+              Found
+            </p>
+          </div>
+        </div>
+
+        {/* ---- Grid ---- */}
+        <div className="mt-6">
           {loading ? (
             <div className="grid grid-cols-1 gap-7 sm:grid-cols-2 lg:grid-cols-3">
               {Array.from({ length: 6 }).map((_, i) => (
@@ -150,15 +291,6 @@ export default function ListingsPage() {
           )}
         </div>
       </section>
-
-      <FilterDrawer
-        open={drawerOpen}
-        onClose={() => setDrawerOpen(false)}
-        filters={filters}
-        set={set}
-        resultCount={results.length}
-        onClearAll={clearAll}
-      />
     </>
   );
 }
