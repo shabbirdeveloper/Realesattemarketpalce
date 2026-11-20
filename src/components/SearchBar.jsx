@@ -1,6 +1,12 @@
 import { useState, useEffect, useRef } from "react";
 import { useNavigate } from "react-router-dom";
-import { Search, MapPin, Home, BedDouble, Bath, Users } from "lucide-react";
+import {
+  Search,
+  MapPin,
+  Home,
+  SlidersHorizontal,
+  ChevronDown,
+} from "lucide-react";
 import { propertyTypes, locations } from "../data/sampleProperties.js";
 import PriceRangeSlider from "./PriceRangeSlider.jsx";
 
@@ -12,10 +18,16 @@ const Wrap = ({ icon: Icon, children }) => (
   </div>
 );
 
+const Label = ({ children }) => (
+  <span className="text-xs font-semibold uppercase tracking-wide text-charcoal/60">
+    {children}
+  </span>
+);
+
 /**
- * Hero search bar. On submit it pushes selected filters to /listings via
- * query string. `maxPrice` comes from the highest available property price
- * (CHF 100,000 fallback while data loads).
+ * Hero "Find Your Stay" panel. On submit it pushes selected filters to
+ * /listings via query string. `maxPrice` comes from the highest available
+ * property price (CHF 100,000 fallback while data loads).
  */
 export default function SearchBar({ maxPrice = 100000 }) {
   const navigate = useNavigate();
@@ -26,6 +38,7 @@ export default function SearchBar({ maxPrice = 100000 }) {
   const [bedrooms, setBedrooms] = useState("");
   const [bathrooms, setBathrooms] = useState("");
   const [guests, setGuests] = useState("");
+  const [moreOpen, setMoreOpen] = useState(false);
   const touchedRef = useRef(false);
 
   // When real data arrives, widen the slider to the actual max price —
@@ -55,13 +68,19 @@ export default function SearchBar({ maxPrice = 100000 }) {
     navigate(`/listings?${params.toString()}`);
   };
 
+  const selectCls = "field-luxe w-full appearance-none";
+
   return (
     <form
       onSubmit={handleSearch}
-      className="w-full rounded-2xl border border-white/40 bg-white/95 p-4 shadow-lift backdrop-blur sm:rounded-3xl sm:p-5"
+      className="w-full rounded-2xl border border-white/40 bg-white/95 p-5 text-left shadow-lift backdrop-blur sm:rounded-3xl sm:p-7"
     >
-      {/* Price range bar (before the search fields) */}
-      <div className="mb-4 rounded-xl bg-cloud px-4 py-3">
+      <h2 className="mb-5 font-serif text-xl font-semibold text-charcoal sm:text-2xl">
+        Find Your Stay
+      </h2>
+
+      {/* Price range */}
+      <div className="mb-5 rounded-xl bg-cloud px-4 py-3">
         <PriceRangeSlider
           min={0}
           max={maxPrice}
@@ -71,95 +90,118 @@ export default function SearchBar({ maxPrice = 100000 }) {
         />
       </div>
 
-      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
-        <Wrap icon={Search}>
-          <input
-            value={keyword}
-            onChange={(e) => setKeyword(e.target.value)}
-            placeholder="Search by keyword"
-            className="field-luxe pl-9"
-          />
-        </Wrap>
-
-        <Wrap icon={MapPin}>
-          <select
-            value={location}
-            onChange={(e) => setLocation(e.target.value)}
-            className="field-luxe pl-9 appearance-none"
-          >
-            <option value="">All Locations</option>
-            {locations.map((l) => (
-              <option key={l} value={l}>
-                {l}
-              </option>
-            ))}
-          </select>
-        </Wrap>
-
-        <Wrap icon={Home}>
-          <select
-            value={propertyType}
-            onChange={(e) => setPropertyType(e.target.value)}
-            className="field-luxe pl-9 appearance-none"
-          >
-            <option value="">All Property Types</option>
-            {propertyTypes.map((t) => (
-              <option key={t} value={t}>
-                {t}
-              </option>
-            ))}
-          </select>
-        </Wrap>
-
-        <Wrap icon={BedDouble}>
+      {/* Bedrooms / Washrooms / Guests */}
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+        <label className="flex flex-col gap-1.5">
+          <Label>No. of Bedrooms</Label>
           <select
             value={bedrooms}
             onChange={(e) => setBedrooms(e.target.value)}
-            className="field-luxe pl-9 appearance-none"
+            className={selectCls}
           >
-            <option value="">Bedrooms</option>
+            <option value="">Any</option>
             {[1, 2, 3, 4, 5].map((n) => (
               <option key={n} value={n}>
-                {n}+ Bedrooms
+                {n}+
               </option>
             ))}
           </select>
-        </Wrap>
+        </label>
 
-        <Wrap icon={Bath}>
+        <label className="flex flex-col gap-1.5">
+          <Label>No. of Washrooms</Label>
           <select
             value={bathrooms}
             onChange={(e) => setBathrooms(e.target.value)}
-            className="field-luxe pl-9 appearance-none"
+            className={selectCls}
           >
-            <option value="">Washrooms</option>
+            <option value="">Any</option>
             {[1, 2, 3, 4].map((n) => (
               <option key={n} value={n}>
-                {n}+ Washrooms
+                {n}+
               </option>
             ))}
           </select>
-        </Wrap>
+        </label>
 
-        <Wrap icon={Users}>
+        <label className="flex flex-col gap-1.5">
+          <Label>Max Guests</Label>
           <select
             value={guests}
             onChange={(e) => setGuests(e.target.value)}
-            className="field-luxe pl-9 appearance-none"
+            className={selectCls}
           >
-            <option value="">Max Guests</option>
+            <option value="">Any</option>
             {[1, 2, 3, 4, 5, 6, 8, 10].map((n) => (
               <option key={n} value={n}>
-                {n}+ Guests
+                {n}+
               </option>
             ))}
           </select>
-        </Wrap>
+        </label>
       </div>
 
-      <button type="submit" className="btn-gold mt-4 w-full py-4 text-base">
+      {/* Optional extras: keyword / location / type */}
+      <button
+        type="button"
+        onClick={() => setMoreOpen((v) => !v)}
+        className="mt-4 flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wide text-charcoal/60 transition hover:text-gold"
+      >
+        <SlidersHorizontal className="h-3.5 w-3.5" />
+        More Filters
+        <ChevronDown
+          className={`h-3.5 w-3.5 transition-transform ${
+            moreOpen ? "rotate-180" : ""
+          }`}
+        />
+      </button>
+
+      {moreOpen && (
+        <div className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-3">
+          <Wrap icon={Search}>
+            <input
+              value={keyword}
+              onChange={(e) => setKeyword(e.target.value)}
+              placeholder="Search by keyword"
+              className="field-luxe pl-9"
+            />
+          </Wrap>
+
+          <Wrap icon={MapPin}>
+            <select
+              value={location}
+              onChange={(e) => setLocation(e.target.value)}
+              className="field-luxe pl-9 appearance-none"
+            >
+              <option value="">All Locations</option>
+              {locations.map((l) => (
+                <option key={l} value={l}>
+                  {l}
+                </option>
+              ))}
+            </select>
+          </Wrap>
+
+          <Wrap icon={Home}>
+            <select
+              value={propertyType}
+              onChange={(e) => setPropertyType(e.target.value)}
+              className="field-luxe pl-9 appearance-none"
+            >
+              <option value="">All Property Types</option>
+              {propertyTypes.map((t) => (
+                <option key={t} value={t}>
+                  {t}
+                </option>
+              ))}
+            </select>
+          </Wrap>
+        </div>
+      )}
+
+      <button type="submit" className="btn-gold mt-5 w-full py-4 text-base">
         <Search className="h-5 w-5" />
-        Search Property
+        Search
       </button>
     </form>
   );

@@ -157,42 +157,15 @@ export default function PropertyDetailPage() {
 
         {/* Action buttons */}
         <div className="mt-6 flex flex-wrap gap-3">
-          <button onClick={() => openRequest("Buy")} className="btn-primary">
-            <ShoppingBag className="h-4 w-4" />
-            Buy / Book / Sell
-          </button>
-          <a href={`tel:${property.agent.phone}`} className="btn-outline">
-            <Phone className="h-4 w-4" />
-            Contact Agent
-          </a>
-          <a
-            href={`https://wa.me/${property.agent.whatsapp.replace(/[^0-9]/g, "")}`}
-            target="_blank"
-            rel="noreferrer"
-            className="btn-gold"
+          <button
+            onClick={handleDownloadBrochure}
+            className="btn bg-red-500 px-8 py-3.5 text-base text-white shadow-soft transition hover:bg-red-600"
           >
-            <MessageCircle className="h-4 w-4" />
-            WhatsApp
-          </a>
-          {property.agentUserId && (
-            <button onClick={messageAgent} className="btn-outline">
-              <MessageSquare className="h-4 w-4" />
-              Message Agent
-            </button>
-          )}
-          <button onClick={handleDownloadBrochure} className="btn-outline">
-            <Download className="h-4 w-4" />
+            <Download className="h-5 w-5" />
             Download Brochure
           </button>
-          <button
-            onClick={() => toggleSaved(property.id)}
-            className="btn-outline"
-          >
-            <Heart className={`h-4 w-4 ${saved ? "fill-gold text-gold" : ""}`} />
-            {saved ? "Saved" : "Save Property"}
-          </button>
-          <button onClick={handleShare} className="btn-ghost border border-charcoal/15">
-            <Share2 className="h-4 w-4" />
+          <button onClick={handleShare} className="btn-outline px-6 py-3.5">
+            <Share2 className="h-5 w-5" />
             Share
           </button>
         </div>
