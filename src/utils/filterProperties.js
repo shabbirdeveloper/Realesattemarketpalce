@@ -11,6 +11,7 @@ export const defaultFilters = {
   maxPrice: "",
   bedrooms: "",
   bathrooms: "",
+  guests: "",
   minSize: "",
   status: "",
   furnished: "",
@@ -21,14 +22,52 @@ export const defaultFilters = {
 
 export const sortOptions = [
   { value: "latest", label: "Latest" },
+  { value: "congress-asc", label: "Distance from Congress" },
+  { value: "promenade-asc", label: "Distance from Promenade 63" },
   { value: "price-asc", label: "Price: Low to High" },
   { value: "price-desc", label: "Price: High to Low" },
+  { value: "ratio-desc", label: "Bedrooms / Bathrooms Ratio" },
   { value: "size-desc", label: "Biggest Size" },
   { value: "distance-asc", label: "Nearest to City Center" },
 ];
 
 const hasParking = (parking) =>
   !!parking && !/^(no|none|on-street)/i.test(parking);
+
+/**
+ * Distance (km) from a recorded landmark. Reads the agent-entered
+ * nearby-places data ("Congress Centre · 3.5 km", "Promenade 63 · 0.8 km").
+ * Properties without the landmark sort last; meters are converted to km.
+ */
+export function landmarkKm(property, keyword) {
+  const entry = (property.nearbyPlaces || []).find((n) =>
+    `${n.type || ""} ${n.name || ""}`.toLowerCase().includes(keyword)
+  );
+  if (!entry || !entry.distance) return Infinity;
+  const s = String(entry.distance).toLowerCase().replace(",", ".");
+  const num = parseFloat(s);
+  if (Number.isNaN(num)) return Infinity;
+  // "800 m" style values -> km; anything with "km" (or unitless) stays as-is
+  if (!s.includes("km") && /\d\s*m\b/.test(s)) return num / 1000;
+  return num;
+}
+
+/** Bedrooms-to-bathrooms ratio; zero/missing bathrooms handled safely. */
+export function bedBathRatio(property) {
+  const beds = Number(property.bedrooms) || 0;
+  const baths = Number(property.bathrooms) || 0;
+  return baths > 0 ? beds / baths : 0;
+}
+
+// Infinity-safe sort (plain subtraction yields NaN for Infinity pairs).
+const sortByValue = (arr, fn, ascending = true) =>
+  [...arr].sort((a, b) => {
+    const x = fn(a);
+    const y = fn(b);
+    if (x === y) return 0;
+    if (ascending) return x < y ? -1 : 1;
+    return x > y ? -1 : 1;
+  });
 
 export function filterProperties(properties, filters) {
   const f = { ...defaultFilters, ...filters };
@@ -50,6 +89,9 @@ export function filterProperties(properties, filters) {
 
     if (f.bedrooms && p.bedrooms < Number(f.bedrooms)) return false;
     if (f.bathrooms && p.bathrooms < Number(f.bathrooms)) return false;
+    // Property must accommodate at least the selected number of guests.
+    if (f.guests && (!p.maxGuests || p.maxGuests < Number(f.guests)))
+      return false;
     if (f.minSize && p.numericSize < Number(f.minSize)) return false;
 
     if (f.parking === "yes" && !hasParking(p.parking)) return false;
@@ -62,20 +104,33 @@ export function filterProperties(properties, filters) {
 
   switch (f.sort) {
     case "price-asc":
-      result = [...result].sort((a, b) => a.numericPrice - b.numericPrice);
+      result = sortByValue(result, (p) => p.numericPrice ?? 0, true);
       break;
     case "price-desc":
-      result = [...result].sort((a, b) => b.numericPrice - a.numericPrice);
+      result = sortByValue(result, (p) => p.numericPrice ?? 0, false);
+      break;
+    case "congress-asc":
+      result = sortByValue(result, (p) => landmarkKm(p, "congress"), true);
+      break;
+    case "promenade-asc":
+      result = sortByValue(result, (p) => landmarkKm(p, "promenade"), true);
+      break;
+    case "ratio-desc":
+      result = sortByValue(result, bedBathRatio, false);
       break;
     case "size-desc":
-      result = [...result].sort((a, b) => b.numericSize - a.numericSize);
+      result = sortByValue(result, (p) => p.numericSize ?? 0, false);
       break;
     case "distance-asc":
-      result = [...result].sort((a, b) => a.numericDistance - b.numericDistance);
+      result = sortByValue(result, (p) => p.numericDistance ?? Infinity, true);
       break;
     case "latest":
     default:
-      result = [...result].sort((a, b) => b.id - a.id);
+      // DB rows arrive already ordered by created_at desc (stable sort keeps
+      // that); numeric sample ids still sort newest-first.
+      result = [...result].sort(
+        (a, b) => (Number(b.id) || 0) - (Number(a.id) || 0)
+      );
       break;
   }
 
@@ -97,7 +152,8 @@ export function getActiveFilterChips(filters) {
   if (f.minPrice) chips.push({ key: "minPrice", label: `Min ${Number(f.minPrice).toLocaleString()}` });
   if (f.maxPrice) chips.push({ key: "maxPrice", label: `Max ${Number(f.maxPrice).toLocaleString()}` });
   if (f.bedrooms) chips.push({ key: "bedrooms", label: `${f.bedrooms}+ Beds` });
-  if (f.bathrooms) chips.push({ key: "bathrooms", label: `${f.bathrooms}+ Baths` });
+  if (f.bathrooms) chips.push({ key: "bathrooms", label: `${f.bathrooms}+ Washrooms` });
+  if (f.guests) chips.push({ key: "guests", label: `${f.guests}+ Guests` });
   if (f.minSize) chips.push({ key: "minSize", label: `${f.minSize}+ m²` });
   if (f.parking === "yes") chips.push({ key: "parking", label: "Parking" });
   if (f.parking === "no") chips.push({ key: "parking", label: "No Parking" });

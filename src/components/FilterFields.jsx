@@ -4,6 +4,7 @@ import {
   Home,
   BedDouble,
   Bath,
+  Users,
   Maximize,
   Tag,
   Sofa,
@@ -115,7 +116,7 @@ export default function FilterFields({ filters, set, includeSort = true }) {
         </IconField>
       </Labelled>
 
-      <Labelled label="Bathrooms">
+      <Labelled label="Washrooms">
         <IconField icon={Bath}>
           <select
             value={filters.bathrooms}
@@ -126,6 +127,23 @@ export default function FilterFields({ filters, set, includeSort = true }) {
             {[1, 2, 3, 4].map((n) => (
               <option key={n} value={n}>
                 {n}+
+              </option>
+            ))}
+          </select>
+        </IconField>
+      </Labelled>
+
+      <Labelled label="Max Guests">
+        <IconField icon={Users}>
+          <select
+            value={filters.guests}
+            onChange={(e) => set("guests", e.target.value)}
+            className="field-luxe pl-9 appearance-none"
+          >
+            <option value="">Any</option>
+            {[1, 2, 3, 4, 5, 6, 8, 10].map((n) => (
+              <option key={n} value={n}>
+                {n}+ Guests
               </option>
             ))}
           </select>

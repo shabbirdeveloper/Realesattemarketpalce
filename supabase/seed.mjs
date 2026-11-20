@@ -73,6 +73,7 @@ async function run() {
           full_description: p.fullDescription,
           bedrooms: p.bedrooms,
           bathrooms: p.bathrooms,
+          max_guests: p.maxGuests ?? null,
           size: p.size,
           numeric_size: p.numericSize,
           distance_from_city_center: p.distanceFromCityCenter,

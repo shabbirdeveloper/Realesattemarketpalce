@@ -77,6 +77,14 @@ export default function HomePage() {
   const { properties, loading } = useProperties();
   const featured = properties.filter((p) => p.featured).slice(0, 6);
 
+  // Slider ceiling = highest available property price (rounded up),
+  // with CHF 100,000 as the floor/reference default.
+  const maxPrice = Math.max(
+    100000,
+    ...properties.map((p) => Number(p.numericPrice) || 0)
+  );
+  const sliderMax = Math.ceil(maxPrice / 50000) * 50000;
+
   return (
     <>
       {/* HERO */}
@@ -114,7 +122,7 @@ export default function HomePage() {
             className="mt-10 w-full max-w-5xl animate-fadeUp"
             style={{ animationDelay: "240ms" }}
           >
-            <SearchBar />
+            <SearchBar maxPrice={sliderMax} />
           </div>
 
           <a

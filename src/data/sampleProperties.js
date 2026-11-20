@@ -18,6 +18,7 @@ const img = (id, w = 1200) =>
  * This is a representative demo set — when the backend is connected, each
  * uploaded photo carries its own label and replaces these per property.
  */
+// (Agents can also record "Promenade 63" as a precise landmark.)
 const ROOM = {
   living: { url: img("photo-1586023492125-27b2c045efd7"), label: "Living Room" },
   lounge: { url: img("photo-1567767292278-a4f21aa2d36e"), label: "Lounge" },
@@ -81,6 +82,7 @@ export const locations = [
 // Common landmarks an agent can record a distance to (nearby places).
 export const landmarkTypes = [
   "Promenade",
+  "Promenade 63",
   "Congress Centre",
   "City Center",
   "Train Station",
@@ -156,6 +158,7 @@ export const sampleProperties = [
       "Set in the heart of Zurich, this impeccably finished apartment blends Swiss precision with contemporary luxury. Expansive living spaces are bathed in natural light through floor-to-ceiling glazing, while a private terrace offers a serene retreat above the city. The residence features a bespoke Italian kitchen, oak herringbone flooring, and integrated smart-home controls throughout. Located moments from premium boutiques, fine dining, and the lake promenade, it represents an exceptional address for those seeking elegance and convenience.",
     bedrooms: 3,
     bathrooms: 2,
+    maxGuests: 6,
     size: "142 m²",
     numericSize: 142,
     distanceFromCityCenter: "0.4 km",
@@ -213,6 +216,7 @@ export const sampleProperties = [
       "This striking contemporary villa in the prestigious district of Cologny offers an unrivalled family lifestyle. Generous open-plan living areas flow seamlessly to landscaped gardens and a heated infinity pool overlooking Lake Geneva. The home comprises five bedroom suites, a private cinema, wine cellar, and a fully equipped chef's kitchen. Premium natural materials, expansive glazing, and meticulous craftsmanship define every space. A gated entrance and integrated security ensure complete privacy in one of Geneva's most coveted neighbourhoods.",
     bedrooms: 5,
     bathrooms: 4,
+    maxGuests: 10,
     size: "420 m²",
     numericSize: 420,
     distanceFromCityCenter: "3.5 km",
@@ -270,6 +274,7 @@ export const sampleProperties = [
       "Perched along the elegant Riva Caccia promenade, this beautifully appointed apartment captures the Mediterranean spirit of Lugano. A wraparound balcony frames uninterrupted views of the lake and surrounding mountains, while interiors are finished in warm natural stone and oak. The open living and dining area opens fully to the outdoors, perfect for relaxed lakeside living. Residents enjoy a private wellness area, concierge service, and secure underground parking — a rare offering in this sought-after waterfront location.",
     bedrooms: 2,
     bathrooms: 2,
+    maxGuests: 4,
     size: "118 m²",
     numericSize: 118,
     distanceFromCityCenter: "1.0 km",
@@ -327,6 +332,7 @@ export const sampleProperties = [
       "An exceptional alpine retreat crafted from aged local timber and natural stone, this Zermatt chalet offers front-row views of the Matterhorn. Four generous bedroom suites, a double-height living room with a sculptural fireplace, and a private spa with sauna and plunge pool create the ultimate mountain sanctuary. Floor-to-ceiling windows flood the interiors with alpine light, while a south-facing terrace invites year-round enjoyment. Ski-in access and a car-free village setting make this one of the most desirable residences in the Alps.",
     bedrooms: 4,
     bathrooms: 4,
+    maxGuests: 8,
     size: "310 m²",
     numericSize: 310,
     distanceFromCityCenter: "0.8 km",
@@ -384,6 +390,7 @@ export const sampleProperties = [
       "A thoughtfully designed studio in the vibrant heart of Basel, moments from the city's renowned museums, galleries, and the Rhine. Clever space planning delivers a comfortable sleeping area, a fully fitted compact kitchen, and a bright living zone with large windows. Premium fixtures, engineered oak flooring, and a calming neutral palette create a refined urban base. With excellent transport links and the old town on the doorstep, it is perfectly suited to professionals or as an elegant city pied-à-terre.",
     bedrooms: 1,
     bathrooms: 1,
+    maxGuests: 2,
     size: "46 m²",
     numericSize: 46,
     distanceFromCityCenter: "0.6 km",
@@ -439,6 +446,7 @@ export const sampleProperties = [
       "Occupying the top floor of a landmark Lausanne residence, this penthouse delivers an extraordinary sense of space and light. A private lift opens directly into a grand reception room that flows onto a wraparound rooftop terrace with 180-degree views of Lake Geneva and the Alps. Three bedroom suites, a designer kitchen, and a media lounge are finished to an exacting standard with natural stone, brushed brass, and bespoke joinery. Climate control, smart-home integration, and two secure parking spaces complete this rare offering at the summit of the city.",
     bedrooms: 3,
     bathrooms: 3,
+    maxGuests: 6,
     size: "238 m²",
     numericSize: 238,
     distanceFromCityCenter: "2.2 km",

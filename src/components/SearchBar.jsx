@@ -1,10 +1,8 @@
-import { useState } from "react";
+import { useState, useEffect, useRef } from "react";
 import { useNavigate } from "react-router-dom";
-import { Search, MapPin, Home, BedDouble, Bath } from "lucide-react";
+import { Search, MapPin, Home, BedDouble, Bath, Users } from "lucide-react";
 import { propertyTypes, locations } from "../data/sampleProperties.js";
 import PriceRangeSlider from "./PriceRangeSlider.jsx";
-
-const PRICE_MAX = 10000000;
 
 // Defined at module scope so the text input is not remounted on each keystroke.
 const Wrap = ({ icon: Icon, children }) => (
@@ -15,16 +13,33 @@ const Wrap = ({ icon: Icon, children }) => (
 );
 
 /**
- * Hero search bar. On submit it pushes selected filters to /listings via query string.
+ * Hero search bar. On submit it pushes selected filters to /listings via
+ * query string. `maxPrice` comes from the highest available property price
+ * (CHF 100,000 fallback while data loads).
  */
-export default function SearchBar() {
+export default function SearchBar({ maxPrice = 100000 }) {
   const navigate = useNavigate();
   const [keyword, setKeyword] = useState("");
   const [location, setLocation] = useState("");
   const [propertyType, setPropertyType] = useState("");
-  const [price, setPrice] = useState({ min: 0, max: PRICE_MAX });
+  const [price, setPrice] = useState({ min: 0, max: maxPrice });
   const [bedrooms, setBedrooms] = useState("");
   const [bathrooms, setBathrooms] = useState("");
+  const [guests, setGuests] = useState("");
+  const touchedRef = useRef(false);
+
+  // When real data arrives, widen the slider to the actual max price —
+  // unless the visitor has already adjusted it.
+  useEffect(() => {
+    if (!touchedRef.current) setPrice({ min: 0, max: maxPrice });
+  }, [maxPrice]);
+
+  const step = Math.max(500, Math.ceil(maxPrice / 200 / 500) * 500);
+
+  const handlePrice = (next) => {
+    touchedRef.current = true;
+    setPrice(next);
+  };
 
   const handleSearch = (e) => {
     e.preventDefault();
@@ -33,9 +48,10 @@ export default function SearchBar() {
     if (location) params.set("location", location);
     if (propertyType) params.set("propertyType", propertyType);
     if (price.min > 0) params.set("minPrice", String(price.min));
-    if (price.max < PRICE_MAX) params.set("maxPrice", String(price.max));
+    if (price.max < maxPrice) params.set("maxPrice", String(price.max));
     if (bedrooms) params.set("bedrooms", bedrooms);
     if (bathrooms) params.set("bathrooms", bathrooms);
+    if (guests) params.set("guests", guests);
     navigate(`/listings?${params.toString()}`);
   };
 
@@ -48,10 +64,10 @@ export default function SearchBar() {
       <div className="mb-4 rounded-xl bg-cloud px-4 py-3">
         <PriceRangeSlider
           min={0}
-          max={PRICE_MAX}
-          step={50000}
+          max={maxPrice}
+          step={step}
           value={price}
-          onChange={setPrice}
+          onChange={handlePrice}
         />
       </div>
 
@@ -116,10 +132,25 @@ export default function SearchBar() {
             onChange={(e) => setBathrooms(e.target.value)}
             className="field-luxe pl-9 appearance-none"
           >
-            <option value="">Bathrooms</option>
+            <option value="">Washrooms</option>
             {[1, 2, 3, 4].map((n) => (
               <option key={n} value={n}>
-                {n}+ Bathrooms
+                {n}+ Washrooms
+              </option>
+            ))}
+          </select>
+        </Wrap>
+
+        <Wrap icon={Users}>
+          <select
+            value={guests}
+            onChange={(e) => setGuests(e.target.value)}
+            className="field-luxe pl-9 appearance-none"
+          >
+            <option value="">Max Guests</option>
+            {[1, 2, 3, 4, 5, 6, 8, 10].map((n) => (
+              <option key={n} value={n}>
+                {n}+ Guests
               </option>
             ))}
           </select>

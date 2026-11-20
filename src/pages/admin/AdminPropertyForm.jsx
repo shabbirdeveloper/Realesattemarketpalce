@@ -37,6 +37,7 @@ const empty = {
   fullDescription: "",
   bedrooms: "",
   bathrooms: "",
+  maxGuests: "",
   size: "",
   numericSize: "",
   distanceFromCityCenter: "",
@@ -97,6 +98,7 @@ export default function AdminPropertyForm({
         setForm({
           ...empty,
           ...p,
+          maxGuests: p.maxGuests ?? "",
           agentId: fixedAgentId || p.agent?.id || "",
           gallery: p.gallery || [],
           nearbyPlaces: p.nearbyPlaces || [],
@@ -307,11 +309,21 @@ export default function AdminPropertyForm({
                 className="field-luxe"
               />
             </Field>
-            <Field label="Bathrooms">
+            <Field label="Bathrooms / Washrooms">
               <input
                 type="number"
                 value={form.bathrooms}
                 onChange={(e) => set("bathrooms", e.target.value)}
+                className="field-luxe"
+              />
+            </Field>
+            <Field label="Max Guests">
+              <input
+                type="number"
+                min="1"
+                value={form.maxGuests}
+                onChange={(e) => set("maxGuests", e.target.value)}
+                placeholder="e.g. 6"
                 className="field-luxe"
               />
             </Field>
