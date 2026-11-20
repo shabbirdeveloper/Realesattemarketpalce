@@ -8,6 +8,7 @@ import {
   ChevronDown,
 } from "lucide-react";
 import { propertyTypes, locations } from "../data/sampleProperties.js";
+import { sortOptions } from "../utils/filterProperties.js";
 import PriceRangeSlider from "./PriceRangeSlider.jsx";
 
 // Defined at module scope so the text input is not remounted on each keystroke.
@@ -38,6 +39,7 @@ export default function SearchBar({ maxPrice = 100000 }) {
   const [bedrooms, setBedrooms] = useState("");
   const [bathrooms, setBathrooms] = useState("");
   const [guests, setGuests] = useState("");
+  const [sort, setSort] = useState("latest");
   const [moreOpen, setMoreOpen] = useState(false);
   const touchedRef = useRef(false);
 
@@ -65,6 +67,7 @@ export default function SearchBar({ maxPrice = 100000 }) {
     if (bedrooms) params.set("bedrooms", bedrooms);
     if (bathrooms) params.set("bathrooms", bathrooms);
     if (guests) params.set("guests", guests);
+    if (sort && sort !== "latest") params.set("sort", sort);
     navigate(`/listings?${params.toString()}`);
   };
 
@@ -90,8 +93,8 @@ export default function SearchBar({ maxPrice = 100000 }) {
         />
       </div>
 
-      {/* Bedrooms / Washrooms / Guests */}
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+      {/* Bedrooms / Washrooms / Guests / Sort */}
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
         <label className="flex flex-col gap-1.5">
           <Label>No. of Bedrooms</Label>
           <select
@@ -135,6 +138,21 @@ export default function SearchBar({ maxPrice = 100000 }) {
             {[1, 2, 3, 4, 5, 6, 8, 10].map((n) => (
               <option key={n} value={n}>
                 {n}+
+              </option>
+            ))}
+          </select>
+        </label>
+
+        <label className="flex flex-col gap-1.5">
+          <Label>Sort By</Label>
+          <select
+            value={sort}
+            onChange={(e) => setSort(e.target.value)}
+            className={selectCls}
+          >
+            {sortOptions.map((o) => (
+              <option key={o.value} value={o.value}>
+                {o.value === "latest" ? "Default" : o.label}
               </option>
             ))}
           </select>
