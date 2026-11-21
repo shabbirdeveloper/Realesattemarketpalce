@@ -12,6 +12,7 @@ import {
 } from "lucide-react";
 import { useSaved } from "../context/SavedContext.jsx";
 import { imgUrl } from "../utils/media.js";
+import AddToDelegationButton from "./AddToDelegationButton.jsx";
 
 export default function PropertyCard({ property }) {
   const { isSaved, toggleSaved } = useSaved();
@@ -54,6 +55,12 @@ export default function PropertyCard({ property }) {
             }`}
           />
         </button>
+
+        {/* Add to delegation (agents) */}
+        <AddToDelegationButton
+          property={property}
+          className="absolute right-4 top-16"
+        />
 
         <div className="absolute bottom-4 left-4">
           <span className="rounded-lg bg-charcoal/85 px-3 py-1.5 text-sm font-semibold text-white backdrop-blur">

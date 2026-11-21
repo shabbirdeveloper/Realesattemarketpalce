@@ -45,7 +45,9 @@ import AgentPriceRequests from "./pages/agent/AgentPriceRequests.jsx";
 import QuotationPage from "./pages/agent/QuotationPage.jsx";
 import AdminPriceRequests from "./pages/admin/AdminPriceRequests.jsx";
 import AdminInventory from "./pages/admin/AdminInventory.jsx";
+import AdminDelegations from "./pages/admin/AdminDelegations.jsx";
 import ProposalPage from "./pages/ProposalPage.jsx";
+import ProposalPropertyPage from "./pages/ProposalPropertyPage.jsx";
 
 import CustomerLogin from "./pages/customer/CustomerLogin.jsx";
 import CustomerSignup from "./pages/customer/CustomerSignup.jsx";
@@ -162,6 +164,7 @@ export default function App() {
                 <Route path="price-requests" element={<AdminPriceRequests />} />
                 <Route path="bookings" element={<AgentBookings admin />} />
                 <Route path="booking-setup" element={<AdminInventory />} />
+                <Route path="delegations" element={<AdminDelegations />} />
               </Route>
 
               {/* Agent portal */}
@@ -191,6 +194,7 @@ export default function App() {
 
               {/* Private proposal (no login, secure token) */}
               <Route path="/proposal/:token" element={<ProposalPage />} />
+              <Route path="/proposal/:token/property/:pid" element={<ProposalPropertyPage />} />
 
               <Route path="*" element={<NotFoundPage />} />
             </Routes>

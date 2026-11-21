@@ -16,6 +16,7 @@ import {
 import Logo from "./Logo.jsx";
 import { useSaved } from "../context/SavedContext.jsx";
 import { useAuth } from "../context/AuthContext.jsx";
+import NavbarBasket from "./NavbarBasket.jsx";
 
 function MenuLink({ to, icon: Icon, children }) {
   return (
@@ -99,6 +100,7 @@ export default function Navbar() {
         </ul>
 
         <div className="flex items-center gap-2 sm:gap-3">
+          <NavbarBasket />
           <Link
             to="/wishlist"
             className="relative flex h-11 w-11 items-center justify-center rounded-full border border-charcoal/10 text-charcoal transition hover:border-gold hover:text-gold"

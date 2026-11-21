@@ -23,6 +23,7 @@ export default function AgentDelegationDetail() {
   const [addOpen, setAddOpen] = useState(false);
   const [busy, setBusy] = useState("");
   const [lastToken, setLastToken] = useState(null);
+  const [lastPdf, setLastPdf] = useState(null);
   const [err, setErr] = useState("");
 
   const load = async () => {
@@ -88,6 +89,7 @@ export default function AgentDelegationDetail() {
       const token = await createShareLink(q.id, 30);
       const url = `${window.location.origin}/proposal/${token}`;
       setLastToken(url);
+      setLastPdf(`/agent/quotations/${q.id}?share=${token}`);
       navigator.clipboard?.writeText(url);
       await load();
     } catch (e) { alert(e.message); }
@@ -129,6 +131,11 @@ export default function AgentDelegationDetail() {
           <span className="font-semibold">Private link (copied):</span>
           <code className="break-all text-xs">{lastToken}</code>
           <button onClick={() => navigator.clipboard?.writeText(lastToken)} className="btn-outline px-2 py-1 text-xs"><Copy className="h-3 w-3" />Copy</button>
+          {lastPdf && (
+            <Link to={lastPdf} className="btn-gold px-3 py-1 text-xs">
+              Open PDF with clickable links
+            </Link>
+          )}
         </div>
       )}
 

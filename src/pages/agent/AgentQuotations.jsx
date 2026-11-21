@@ -8,6 +8,7 @@ export default function AgentQuotations() {
   const { agent, loading: authLoading } = useAuth();
   const [rows, setRows] = useState(null);
   const [lastUrl, setLastUrl] = useState("");
+  const [lastPdf, setLastPdf] = useState("");
 
   const load = () =>
     agent?.id && listQuotations({ agentId: agent.id }).then(setRows).catch(() => setRows([]));
@@ -19,6 +20,7 @@ export default function AgentQuotations() {
       const url = `${window.location.origin}/proposal/${token}`;
       navigator.clipboard?.writeText(url);
       setLastUrl(url);
+      setLastPdf(`/agent/quotations/${q.id}?share=${token}`);
       load();
     } catch (e) { alert(e.message); }
   };
@@ -32,8 +34,9 @@ export default function AgentQuotations() {
     <div className="p-6 lg:p-8">
       <h1 className="mb-6 font-serif text-2xl font-bold text-charcoal">Quotations</h1>
       {lastUrl && (
-        <div className="mb-4 rounded-xl bg-gold/10 p-4 text-sm">
-          <b>Private link copied:</b> <code className="break-all text-xs">{lastUrl}</code>
+        <div className="mb-4 flex flex-wrap items-center gap-3 rounded-xl bg-gold/10 p-4 text-sm">
+          <span><b>Private link copied:</b> <code className="break-all text-xs">{lastUrl}</code></span>
+          {lastPdf && <Link to={lastPdf} className="btn-gold px-3 py-1 text-xs">Open PDF with clickable links</Link>}
         </div>
       )}
       {rows.length === 0 ? (

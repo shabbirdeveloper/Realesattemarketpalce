@@ -21,6 +21,7 @@ import ContactAgentCard from "../components/ContactAgentCard.jsx";
 import PropertyCard from "../components/PropertyCard.jsx";
 import { useProperty, useProperties } from "../hooks/useProperties.js";
 import { useSaved } from "../context/SavedContext.jsx";
+import AddToDelegationButton from "../components/AddToDelegationButton.jsx";
 
 export default function PropertyDetailPage() {
   const { slug } = useParams();
@@ -168,6 +169,11 @@ export default function PropertyDetailPage() {
             <Share2 className="h-5 w-5" />
             Share
           </button>
+          <AddToDelegationButton
+            property={property}
+            variant="button"
+            className="px-6 py-3.5"
+          />
         </div>
 
         {/* Gallery */}

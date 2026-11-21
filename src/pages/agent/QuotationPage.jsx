@@ -1,11 +1,14 @@
 import { useEffect, useState } from "react";
-import { useParams, Link } from "react-router-dom";
+import { useParams, Link, useSearchParams } from "react-router-dom";
 import { ArrowLeft, Printer } from "lucide-react";
 import { getQuotation, chf } from "../../services/booking.js";
 
 /** Print-ready A4 quotation (use browser "Save as PDF", like the brochures). */
 export default function QuotationPage() {
   const { id } = useParams();
+  const [params] = useSearchParams();
+  const share = params.get("share"); // share token → clickable links in the PDF
+  const base = share ? `${window.location.origin}/proposal/${share}` : null;
   const [q, setQ] = useState(null);
   const [err, setErr] = useState("");
 
@@ -84,6 +87,12 @@ export default function QuotationPage() {
                     {it.capacity ? ` · sleeps ${it.capacity}/unit` : ""}
                     {it.guests ? ` · ${it.guests} guests` : ""}
                   </p>
+                  {base && it.property_id && (
+                    <a href={`${base}/property/${it.property_id}`}
+                      className="mt-1 inline-block text-xs font-bold text-gold underline underline-offset-2">
+                      View Property Details →
+                    </a>
+                  )}
                 </div>
                 <div className="shrink-0 text-right">
                   {it.line_total_minor != null && it.show_price ? (
@@ -106,9 +115,21 @@ export default function QuotationPage() {
             </p>
             <p className="font-serif text-3xl font-bold text-gold">{chf(q.total_minor)}</p>
           </div>
+          {base && (
+            <p className="px-8 pt-4 text-center text-sm">
+              <a href={base} className="font-bold text-gold underline underline-offset-2">
+                View Complete Selected Properties Online →
+              </a>
+            </p>
+          )}
           <p className="px-8 py-4 text-center text-[11px] text-charcoal/40">
             SwissProperty · swisproperty.vercel.app · This quotation is valid until {q.valid_until || "further notice"} and subject to availability at the time of confirmation.
           </p>
+          {!base && (
+            <p className="px-8 pb-4 text-center text-[11px] text-amber-600 print:hidden">
+              Tip: pehle Share Link banayen, phir "PDF with links" kholen — tab PDF ke andar har property ka clickable link hoga.
+            </p>
+          )}
         </div>
       </div>
     </div>

@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { useParams } from "react-router-dom";
+import { useParams, Link } from "react-router-dom";
 import { MapPin, Users, Calendar, BedDouble, Printer, Star } from "lucide-react";
 import Logo from "../components/Logo.jsx";
 import { getProposal, chf } from "../services/booking.js";
@@ -96,6 +96,14 @@ export default function ProposalPage() {
                 </span>
                 {it.guests && <span className="flex items-center gap-1.5"><Users className="h-4 w-4 text-gold" />{it.guests} guests</span>}
               </div>
+              {it.property_id && (
+                <Link
+                  to={`/proposal/${token}/property/${it.property_id}`}
+                  className="btn-outline mt-5 px-5 py-2.5 text-sm"
+                >
+                  View Property Details
+                </Link>
+              )}
             </div>
           </div>
         ))}
