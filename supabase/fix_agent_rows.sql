@@ -10,7 +10,8 @@ select
   false
 from auth.users u
 join public.profiles p on p.id = u.id and p.role = 'agent'
-where not exists (select 1 from public.agents a where a.user_id = u.id);
+where not exists (select 1 from public.agents a where a.user_id = u.id)
+  and not exists (select 1 from public.agents a2 where lower(a2.email) = lower(u.email));
 
 -- See all agent accounts and their approval state:
 select a.name, a.email, a.approved, a.suspended_at
