@@ -30,7 +30,7 @@ const Label = ({ children }) => (
  * /listings via query string. `maxPrice` comes from the highest available
  * property price (CHF 100,000 fallback while data loads).
  */
-export default function SearchBar({ maxPrice = 100000 }) {
+export default function SearchBar({ maxPrice = 100000, totalCount = 0 }) {
   const navigate = useNavigate();
   const [keyword, setKeyword] = useState("");
   const [location, setLocation] = useState("");
@@ -78,9 +78,16 @@ export default function SearchBar({ maxPrice = 100000 }) {
       onSubmit={handleSearch}
       className="w-full rounded-2xl border border-white/40 bg-white/95 p-5 text-left shadow-lift backdrop-blur sm:rounded-3xl sm:p-7"
     >
-      <h2 className="mb-5 font-serif text-xl font-semibold text-charcoal sm:text-2xl">
-        Find Your Stay
-      </h2>
+      <div className="mb-5 flex flex-wrap items-center justify-between gap-2">
+        <h2 className="font-serif text-xl font-semibold text-charcoal sm:text-2xl">
+          Find Your Stay
+        </h2>
+        {totalCount > 0 && (
+          <span className="rounded-full bg-gold/10 px-3.5 py-1.5 text-sm font-bold text-gold">
+            {totalCount.toLocaleString()} Properties Found
+          </span>
+        )}
+      </div>
 
       {/* Name / keyword search */}
       <div className="relative mb-4 flex items-center">

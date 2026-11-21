@@ -122,7 +122,7 @@ export default function HomePage() {
             className="mt-10 w-full max-w-5xl animate-fadeUp"
             style={{ animationDelay: "240ms" }}
           >
-            <SearchBar maxPrice={sliderMax} />
+            <SearchBar maxPrice={sliderMax} totalCount={properties.length} />
           </div>
 
           <a
