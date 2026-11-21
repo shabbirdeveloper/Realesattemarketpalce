@@ -4,7 +4,7 @@ import { useAuth } from "../../context/AuthContext.jsx";
 import { listBookings, chf } from "../../services/booking.js";
 
 export default function AgentBookings({ admin = false }) {
-  const { agent } = useAuth();
+  const { agent, loading: authLoading } = useAuth();
   const [rows, setRows] = useState(null);
 
   useEffect(() => {
@@ -12,6 +12,9 @@ export default function AgentBookings({ admin = false }) {
     else if (agent?.id) listBookings({ agentId: agent.id }).then(setRows).catch(() => setRows([]));
   }, [agent?.id, admin]);
 
+  if (!admin && !authLoading && !agent)
+    return <div className="p-8"><div className="card-luxe p-10 text-center text-charcoal/60">
+      Agent profile nahi mila — admin se account approve karwayen.</div></div>;
   if (!rows) return <div className="p-8 text-charcoal/50">Loading…</div>;
 
   return (

@@ -12,7 +12,7 @@ const empty = {
 };
 
 export default function AgentDelegations() {
-  const { agent } = useAuth();
+  const { agent, loading: authLoading } = useAuth();
   const toast = useToast();
   const [rows, setRows] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -31,6 +31,16 @@ export default function AgentDelegations() {
     }
   };
   useEffect(() => { load(); /* eslint-disable-next-line */ }, [agent?.id]);
+
+  if (!authLoading && !agent)
+    return (
+      <div className="p-8">
+        <div className="card-luxe p-10 text-center text-charcoal/60">
+          Aapka agent profile nahi mila ya abhi approve nahi hua. Admin se
+          Agents tab mein apna account approve karwayen, phir dobara login karen.
+        </div>
+      </div>
+    );
 
   const set = (k) => (e) => setForm((f) => ({ ...f, [k]: e.target.value }));
 

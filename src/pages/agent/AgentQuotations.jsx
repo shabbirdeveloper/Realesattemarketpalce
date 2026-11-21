@@ -5,7 +5,7 @@ import { useAuth } from "../../context/AuthContext.jsx";
 import { listQuotations, createShareLink, revokeShareLink, chf } from "../../services/booking.js";
 
 export default function AgentQuotations() {
-  const { agent } = useAuth();
+  const { agent, loading: authLoading } = useAuth();
   const [rows, setRows] = useState(null);
   const [lastUrl, setLastUrl] = useState("");
 
@@ -23,6 +23,9 @@ export default function AgentQuotations() {
     } catch (e) { alert(e.message); }
   };
 
+  if (!authLoading && !agent)
+    return <div className="p-8"><div className="card-luxe p-10 text-center text-charcoal/60">
+      Agent profile nahi mila — admin se account approve karwayen.</div></div>;
   if (!rows) return <div className="p-8 text-charcoal/50">Loading…</div>;
 
   return (
