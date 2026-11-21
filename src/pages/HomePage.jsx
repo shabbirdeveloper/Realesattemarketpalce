@@ -15,6 +15,12 @@ import {
   ArrowRight,
   Star,
   ChevronDown,
+  Hotel,
+  CalendarDays,
+  UtensilsCrossed,
+  Store,
+  Waves,
+  DoorOpen,
 } from "lucide-react";
 import SearchBar from "../components/SearchBar.jsx";
 import PropertyCard from "../components/PropertyCard.jsx";
@@ -24,13 +30,20 @@ import CTASection from "../components/CTASection.jsx";
 import Reveal from "../components/Reveal.jsx";
 import { useProperties } from "../hooks/useProperties.js";
 
-const categories = [
-  { icon: Building2, label: "Apartments", count: 48, type: "Apartment" },
-  { icon: Castle, label: "Villas", count: 22, type: "Villa" },
-  { icon: Home, label: "Houses", count: 31, type: "House" },
-  { icon: Briefcase, label: "Commercial", count: 14, type: "Commercial" },
-  { icon: Trees, label: "Land", count: 9, type: "Land" },
-  { icon: Gem, label: "Luxury Properties", count: 17, type: "Penthouse" },
+// Category definitions — real counts/listings come from the database below.
+const categoryDefs = [
+  { icon: Building2, label: "Apartments", type: "Apartment" },
+  { icon: Home, label: "Chalets", type: "Chalet" },
+  { icon: DoorOpen, label: "Studios", type: "Studio" },
+  { icon: Castle, label: "Villas", type: "Villa" },
+  { icon: Gem, label: "Houses", type: "House" },
+  { icon: Hotel, label: "Hotels", type: "Hotel" },
+  { icon: Briefcase, label: "Offices", type: "Office" },
+  { icon: CalendarDays, label: "Event Spaces", type: "Event Space" },
+  { icon: UtensilsCrossed, label: "Restaurants", type: "Restaurant" },
+  { icon: Store, label: "Shops", type: "Shop" },
+  { icon: Waves, label: "Spa", type: "Spa" },
+  { icon: Trees, label: "Commercial", type: "Commercial" },
 ];
 
 const reasons = [
@@ -76,6 +89,14 @@ const stats = [
 export default function HomePage() {
   const { properties, loading } = useProperties();
   const featured = properties.filter((p) => p.featured).slice(0, 6);
+
+  // Real category data from the database: count + first 4 listings each.
+  const cats = categoryDefs
+    .map((c) => {
+      const items = properties.filter((p) => p.propertyType === c.type);
+      return { ...c, count: items.length, items: items.slice(0, 4) };
+    })
+    .filter((c) => c.count > 0);
 
   // Slider ceiling = highest available property price (rounded up),
   // with CHF 100,000 as the floor/reference default.
@@ -125,6 +146,30 @@ export default function HomePage() {
             <SearchBar maxPrice={sliderMax} totalCount={properties.length} />
           </div>
 
+          {/* Category chips — desktop hero */}
+          {cats.length > 0 && (
+            <div
+              className="mt-8 hidden w-full max-w-5xl animate-fadeUp flex-wrap justify-center gap-3 lg:flex"
+              style={{ animationDelay: "320ms" }}
+            >
+              {cats.map(({ icon: Icon, label, count, type }) => (
+                <Link
+                  key={type}
+                  to={`/listings?propertyType=${encodeURIComponent(type)}`}
+                  className="group flex items-center gap-2.5 rounded-2xl border border-white/20 bg-white/10 px-5 py-3 backdrop-blur transition hover:border-gold hover:bg-gold"
+                >
+                  <Icon className="h-5 w-5 text-gold transition group-hover:text-white" />
+                  <span className="text-base font-bold text-white">
+                    {label}
+                  </span>
+                  <span className="text-sm font-semibold text-white/70 transition group-hover:text-white">
+                    {count}
+                  </span>
+                </Link>
+              ))}
+            </div>
+          )}
+
           <a
             href="#featured"
             aria-label="Scroll to featured properties"
@@ -134,6 +179,38 @@ export default function HomePage() {
           </a>
         </div>
       </section>
+
+      {/* Categories — mobile, right after the hero banner */}
+      {cats.length > 0 && (
+        <section className="bg-cloud py-10 lg:hidden">
+          <div className="container-luxe">
+            <h2 className="mb-6 text-center font-serif text-2xl font-bold text-charcoal">
+              Property Categories
+            </h2>
+            <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
+              {cats.map(({ icon: Icon, label, count, type }) => (
+                <Link
+                  key={type}
+                  to={`/listings?propertyType=${encodeURIComponent(type)}`}
+                  className="group flex items-center gap-3 rounded-2xl border border-charcoal/[0.06] bg-white p-4 shadow-soft transition hover:-translate-y-0.5 hover:shadow-card"
+                >
+                  <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-gold/10 text-gold transition group-hover:bg-gold group-hover:text-white">
+                    <Icon className="h-5 w-5" />
+                  </span>
+                  <span>
+                    <span className="block text-base font-bold leading-tight text-charcoal">
+                      {label}
+                    </span>
+                    <span className="text-sm font-semibold text-charcoal/50">
+                      {count} listings
+                    </span>
+                  </span>
+                </Link>
+              ))}
+            </div>
+          </div>
+        </section>
+      )}
 
       {/* FEATURED */}
       <section id="featured" className="container-luxe scroll-mt-24 py-20">
@@ -164,38 +241,46 @@ export default function HomePage() {
         </div>
       </section>
 
-      {/* CATEGORIES */}
-      <section className="bg-cloud py-20">
-        <div className="container-luxe">
-          <Reveal>
-            <SectionHeading
-              eyebrow="Browse by Type"
-              title="Property Categories"
-              subtitle="Explore our portfolio across every category of premium real estate."
-            />
-          </Reveal>
-          <div className="mt-12 grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-6">
-            {categories.map(({ icon: Icon, label, count, type }, i) => (
-              <Reveal key={label} delay={(i % 6) * 70}>
-                <Link
-                  to={`/listings?propertyType=${encodeURIComponent(type)}`}
-                  className="group flex h-full flex-col items-center rounded-2xl border border-charcoal/[0.06] bg-white p-6 text-center shadow-soft transition duration-300 hover:-translate-y-1 hover:shadow-card"
-                >
-                  <span className="flex h-14 w-14 items-center justify-center rounded-2xl bg-gold/10 text-gold transition duration-300 group-hover:bg-gold group-hover:text-white">
-                    <Icon className="h-6 w-6" />
-                  </span>
-                  <span className="mt-4 text-sm font-semibold text-charcoal">
+      {/* CATEGORY LISTINGS — 4 per category + View All */}
+      {cats.map(({ icon: Icon, label, count, type, items }, idx) => (
+        <section
+          key={type}
+          className={idx % 2 === 0 ? "bg-cloud py-16" : "py-16"}
+        >
+          <div className="container-luxe">
+            <Reveal className="mb-8 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+              <div className="flex items-center gap-4">
+                <span className="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl bg-gold/10 text-gold">
+                  <Icon className="h-7 w-7" />
+                </span>
+                <div>
+                  <h2 className="font-serif text-2xl font-bold uppercase text-charcoal sm:text-3xl">
                     {label}
-                  </span>
-                  <span className="mt-1 text-xs text-charcoal/45">
-                    {count} listings
-                  </span>
-                </Link>
-              </Reveal>
-            ))}
+                  </h2>
+                  <p className="mt-1 text-base font-semibold text-charcoal/50">
+                    {count} {count === 1 ? "listing" : "listings"} available
+                  </p>
+                </div>
+              </div>
+              <Link
+                to={`/listings?propertyType=${encodeURIComponent(type)}`}
+                className="btn-outline shrink-0 text-base font-bold"
+              >
+                View All {label}
+                <ArrowRight className="h-4 w-4" />
+              </Link>
+            </Reveal>
+
+            <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-4">
+              {items.map((p, i) => (
+                <Reveal key={p.id} delay={(i % 4) * 80}>
+                  <PropertyCard property={p} />
+                </Reveal>
+              ))}
+            </div>
           </div>
-        </div>
-      </section>
+        </section>
+      ))}
 
       {/* WHY CHOOSE */}
       <section className="container-luxe py-20">
