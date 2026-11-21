@@ -1,0 +1,138 @@
+import { useEffect, useState } from "react";
+import { useParams } from "react-router-dom";
+import { MapPin, Users, Calendar, BedDouble, Printer, Star } from "lucide-react";
+import Logo from "../components/Logo.jsx";
+import { getProposal, chf } from "../services/booking.js";
+
+/**
+ * Private delegation proposal — opened via secure one-time link, no login.
+ * Shows ONLY the properties snapshotted into the shared quotation.
+ */
+export default function ProposalPage() {
+  const { token } = useParams();
+  const [p, setP] = useState(undefined);
+
+  useEffect(() => {
+    // noindex for shared private pages
+    const meta = document.createElement("meta");
+    meta.name = "robots"; meta.content = "noindex,nofollow";
+    document.head.appendChild(meta);
+    getProposal(token).then(setP).catch(() => setP(null));
+    return () => meta.remove();
+  }, [token]);
+
+  if (p === undefined)
+    return <div className="flex min-h-screen items-center justify-center bg-charcoal text-white/60">Opening proposal…</div>;
+
+  if (!p)
+    return (
+      <div className="flex min-h-screen flex-col items-center justify-center bg-charcoal px-6 text-center">
+        <p className="text-xs uppercase tracking-[0.3em] text-gold">SwissProperty</p>
+        <h1 className="mt-3 font-serif text-2xl font-bold text-white">This proposal link is invalid or has expired</h1>
+        <p className="mt-2 max-w-md text-sm text-white/60">
+          Please contact your SwissProperty advisor to receive a fresh link.
+        </p>
+      </div>
+    );
+
+  const d = p.delegation || {};
+  const nights = (a, b) => (a && b ? Math.round((new Date(b) - new Date(a)) / 86400000) : null);
+
+  return (
+    <div className="min-h-screen bg-cloud print:bg-white">
+      {/* Hero */}
+      <header className="relative bg-charcoal px-6 py-14 text-center text-white">
+        <div className="absolute inset-x-0 bottom-0 h-1 bg-gold" />
+        <div className="mx-auto flex max-w-3xl flex-col items-center">
+          <Logo light />
+          <p className="mt-6 text-xs uppercase tracking-[0.35em] text-gold">Private Proposal</p>
+          <h1 className="mt-3 font-serif text-3xl font-bold uppercase sm:text-4xl">{d.name}</h1>
+          <div className="mt-4 flex flex-wrap justify-center gap-x-6 gap-y-1 text-sm text-white/75">
+            {d.event && <span className="flex items-center gap-1.5"><Star className="h-4 w-4 text-gold" />{d.event}</span>}
+            {d.arrival && <span className="flex items-center gap-1.5"><Calendar className="h-4 w-4 text-gold" />{d.arrival} → {d.departure}</span>}
+            {d.guests && <span className="flex items-center gap-1.5"><Users className="h-4 w-4 text-gold" />{d.guests} guests</span>}
+          </div>
+          {p.provisional && (
+            <p className="mt-4 rounded bg-gold px-3 py-1 text-xs font-bold uppercase text-charcoal">
+              Provisional — some prices pending
+            </p>
+          )}
+        </div>
+      </header>
+
+      {/* Properties */}
+      <main className="mx-auto max-w-3xl space-y-6 px-4 py-10">
+        {(p.items || []).map((it, i) => (
+          <div key={i} className="overflow-hidden rounded-2xl bg-white shadow-soft" style={{ breakInside: "avoid" }}>
+            {it.image && <img src={it.image} alt="" className="h-56 w-full object-cover" />}
+            <div className="p-6">
+              <div className="flex flex-wrap items-start justify-between gap-3">
+                <div>
+                  <h2 className="font-serif text-xl font-bold uppercase text-charcoal">{it.title}</h2>
+                  <p className="mt-1 flex items-center gap-1.5 text-sm text-charcoal/55">
+                    <MapPin className="h-4 w-4 text-gold" />{it.location}{it.group ? ` · ${it.group}` : ""}
+                  </p>
+                </div>
+                {it.line_total_minor != null ? (
+                  <div className="text-right">
+                    <p className="font-serif text-xl font-bold text-charcoal">{chf(it.line_total_minor)}</p>
+                    <p className="text-[11px] text-charcoal/45">{chf(it.unit_price_minor)} / {it.basis}</p>
+                  </div>
+                ) : (
+                  <span className="rounded bg-charcoal/5 px-3 py-1 text-xs font-bold text-charcoal/50">PRICE ON REQUEST</span>
+                )}
+              </div>
+              <div className="mt-4 flex flex-wrap gap-4 text-sm text-charcoal/60">
+                {it.check_in && (
+                  <span className="flex items-center gap-1.5">
+                    <Calendar className="h-4 w-4 text-gold" />
+                    {it.check_in} → {it.check_out}
+                    {nights(it.check_in, it.check_out) ? ` (${nights(it.check_in, it.check_out)} nights)` : ""}
+                  </span>
+                )}
+                <span className="flex items-center gap-1.5">
+                  <BedDouble className="h-4 w-4 text-gold" />{it.units} unit{it.units > 1 ? "s" : ""}
+                  {it.capacity ? ` · sleeps ${it.capacity} each` : ""}
+                </span>
+                {it.guests && <span className="flex items-center gap-1.5"><Users className="h-4 w-4 text-gold" />{it.guests} guests</span>}
+              </div>
+            </div>
+          </div>
+        ))}
+
+        {/* Summary */}
+        <div className="overflow-hidden rounded-2xl bg-charcoal text-white shadow-soft">
+          <div className="flex flex-wrap items-center justify-between gap-3 px-6 py-6">
+            <div>
+              <p className="text-xs uppercase tracking-wide text-white/60">
+                Proposal {p.number} · v{p.version}
+                {p.valid_until ? ` · valid until ${p.valid_until}` : ""}
+              </p>
+              <p className="mt-1 text-sm text-white/75">
+                {p.provisional ? "Provisional total (pending items excluded)" : "Total"}
+              </p>
+            </div>
+            <p className="font-serif text-3xl font-bold text-gold">{chf(p.total_minor)}</p>
+          </div>
+          {p.agent?.name && (
+            <div className="flex flex-wrap items-center gap-3 border-t border-white/10 px-6 py-4 text-sm text-white/80">
+              {p.agent.avatar && <img src={p.agent.avatar} alt="" className="h-10 w-10 rounded-full object-cover" />}
+              <span>Your advisor: <b className="text-white">{p.agent.name}</b></span>
+              {p.agent.phone && <span>· {p.agent.phone}</span>}
+              {p.agent.email && <span>· {p.agent.email}</span>}
+            </div>
+          )}
+        </div>
+
+        <div className="pt-2 text-center print:hidden">
+          <button onClick={() => window.print()} className="btn-outline">
+            <Printer className="h-4 w-4" /> Download PDF
+          </button>
+          <p className="mt-4 text-[11px] text-charcoal/40">
+            This private proposal was prepared by SwissProperty. Prices are subject to availability at confirmation.
+          </p>
+        </div>
+      </main>
+    </div>
+  );
+}

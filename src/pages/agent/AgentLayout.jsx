@@ -7,13 +7,22 @@ import {
   UserCog,
   ExternalLink,
   LogOut,
+  Briefcase,
+  CalendarCheck,
+  FileText,
+  Tag,
 } from "lucide-react";
 import Logo from "../../components/Logo.jsx";
+import NotificationsBell from "../../components/NotificationsBell.jsx";
 import { useAuth } from "../../context/AuthContext.jsx";
 
 const links = [
   { to: "/agent", label: "My Listings", icon: LayoutDashboard, end: true },
   { to: "/agent/new", label: "Add Listing", icon: PlusCircle },
+  { to: "/agent/delegations", label: "Delegations", icon: Briefcase },
+  { to: "/agent/bookings", label: "Bookings", icon: CalendarCheck },
+  { to: "/agent/quotations", label: "Quotations", icon: FileText },
+  { to: "/agent/price-requests", label: "Price Requests", icon: Tag },
   { to: "/agent/requests", label: "Requests", icon: Inbox },
   { to: "/agent/messages", label: "Messages", icon: MessageSquare },
   { to: "/agent/profile", label: "My Profile", icon: UserCog },
@@ -31,11 +40,14 @@ export default function AgentLayout() {
   return (
     <div className="flex min-h-screen flex-col bg-cloud lg:flex-row">
       <aside className="flex shrink-0 flex-col border-b border-charcoal/[0.06] bg-white lg:w-64 lg:border-b-0 lg:border-r">
-        <div className="border-b border-charcoal/[0.06] p-5">
-          <Logo />
-          <span className="mt-2 inline-block rounded-full bg-gold/10 px-2.5 py-0.5 text-[11px] font-semibold text-gold">
-            Agent Portal
-          </span>
+        <div className="flex items-start justify-between border-b border-charcoal/[0.06] p-5">
+          <div>
+            <Logo />
+            <span className="mt-2 inline-block rounded-full bg-gold/10 px-2.5 py-0.5 text-[11px] font-semibold text-gold">
+              Agent Portal
+            </span>
+          </div>
+          <NotificationsBell />
         </div>
         <nav className="flex flex-1 flex-row gap-1 overflow-x-auto p-3 lg:flex-col">
           {links.map(({ to, label, icon: Icon, end }) => (

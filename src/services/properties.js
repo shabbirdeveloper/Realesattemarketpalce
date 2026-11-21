@@ -58,6 +58,12 @@ function normalize(row) {
     heating: row.heating,
     agentId: row.agent_id || null,
     mapImage: row.map_image || "",
+    // Booking platform fields (default-safe if columns don't exist yet)
+    visiblePublic: row.visible_public ?? true,
+    visibleAgents: row.visible_agents ?? true,
+    pricePublic: row.price_public ?? true,
+    bookingMode: row.booking_mode || "enquiry",
+    archivedAt: row.archived_at || null,
     amenities: row.amenities || [],
     highlights: row.highlights || [],
     gallery: images.map((i) => ({ url: i.url, label: i.label || "" })),

@@ -8,8 +8,12 @@ import {
   Mail,
   ExternalLink,
   LogOut,
+  Tag,
+  CalendarCheck,
+  Hotel,
 } from "lucide-react";
 import Logo from "../../components/Logo.jsx";
+import NotificationsBell from "../../components/NotificationsBell.jsx";
 import { useAuth } from "../../context/AuthContext.jsx";
 
 const links = [
@@ -17,6 +21,9 @@ const links = [
   { to: "/admin/new", label: "Add Property", icon: PlusCircle },
   { to: "/admin/agents", label: "Agents", icon: Users },
   { to: "/admin/requests", label: "Requests", icon: Inbox },
+  { to: "/admin/price-requests", label: "Price Requests", icon: Tag },
+  { to: "/admin/bookings", label: "Bookings", icon: CalendarCheck },
+  { to: "/admin/booking-setup", label: "Booking Setup", icon: Hotel },
   { to: "/admin/inbox", label: "Messages", icon: MessageSquare },
   { to: "/admin/messages", label: "Enquiries", icon: Mail },
 ];
@@ -34,8 +41,9 @@ export default function AdminLayout() {
     <div className="flex min-h-screen flex-col bg-cloud lg:flex-row">
       {/* Sidebar */}
       <aside className="flex shrink-0 flex-col border-b border-charcoal/[0.06] bg-white lg:w-64 lg:border-b-0 lg:border-r">
-        <div className="border-b border-charcoal/[0.06] p-5">
+        <div className="flex items-start justify-between border-b border-charcoal/[0.06] p-5">
           <Logo />
+          <NotificationsBell />
         </div>
         <nav className="flex flex-1 flex-row gap-1 overflow-x-auto p-3 lg:flex-col">
           {links.map(({ to, label, icon: Icon, end }) => (

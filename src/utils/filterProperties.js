@@ -85,6 +85,8 @@ export function filterProperties(properties, filters) {
   const f = { ...defaultFilters, ...filters };
 
   let result = properties.filter((p) => {
+    // Hidden or archived properties never appear in public catalog views.
+    if (p.visiblePublic === false || p.archivedAt) return false;
     // Keyword — title, location, type, address
     if (f.keyword) {
       const q = f.keyword.toLowerCase();

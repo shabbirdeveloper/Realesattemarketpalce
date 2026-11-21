@@ -37,6 +37,15 @@ import AgentPropertyForm from "./pages/agent/AgentPropertyForm.jsx";
 import AgentProfileEdit from "./pages/agent/AgentProfileEdit.jsx";
 import AgentRequests from "./pages/agent/AgentRequests.jsx";
 import AgentMessages from "./pages/agent/AgentMessages.jsx";
+import AgentDelegations from "./pages/agent/AgentDelegations.jsx";
+import AgentDelegationDetail from "./pages/agent/AgentDelegationDetail.jsx";
+import AgentBookings from "./pages/agent/AgentBookings.jsx";
+import AgentQuotations from "./pages/agent/AgentQuotations.jsx";
+import AgentPriceRequests from "./pages/agent/AgentPriceRequests.jsx";
+import QuotationPage from "./pages/agent/QuotationPage.jsx";
+import AdminPriceRequests from "./pages/admin/AdminPriceRequests.jsx";
+import AdminInventory from "./pages/admin/AdminInventory.jsx";
+import ProposalPage from "./pages/ProposalPage.jsx";
 
 import CustomerLogin from "./pages/customer/CustomerLogin.jsx";
 import CustomerSignup from "./pages/customer/CustomerSignup.jsx";
@@ -78,6 +87,7 @@ export default function App() {
   const { pathname } = useLocation();
   // Portal/print pages render without the public navbar + footer.
   const isBare =
+    pathname.startsWith("/proposal") ||
     pathname.startsWith("/brochure") ||
     pathname.startsWith("/admin") ||
     pathname === "/agent" ||
@@ -149,6 +159,9 @@ export default function App() {
                 <Route path="requests" element={<AdminRequests />} />
                 <Route path="inbox" element={<AdminInbox />} />
                 <Route path="messages" element={<AdminMessages />} />
+                <Route path="price-requests" element={<AdminPriceRequests />} />
+                <Route path="bookings" element={<AgentBookings admin />} />
+                <Route path="booking-setup" element={<AdminInventory />} />
               </Route>
 
               {/* Agent portal */}
@@ -168,7 +181,16 @@ export default function App() {
                 <Route path="requests" element={<AgentRequests />} />
                 <Route path="messages" element={<AgentMessages />} />
                 <Route path="profile" element={<AgentProfileEdit />} />
+                <Route path="delegations" element={<AgentDelegations />} />
+                <Route path="delegations/:id" element={<AgentDelegationDetail />} />
+                <Route path="bookings" element={<AgentBookings />} />
+                <Route path="quotations" element={<AgentQuotations />} />
+                <Route path="quotations/:id" element={<QuotationPage />} />
+                <Route path="price-requests" element={<AgentPriceRequests />} />
               </Route>
+
+              {/* Private proposal (no login, secure token) */}
+              <Route path="/proposal/:token" element={<ProposalPage />} />
 
               <Route path="*" element={<NotFoundPage />} />
             </Routes>

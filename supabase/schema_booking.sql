@@ -817,6 +817,21 @@ begin
   return v_id;
 end; $$;
 
+-- ============================================================
+-- 13) Enforce public visibility at the database level
+--     (anonymous visitors only see visible, non-archived properties;
+--      signed-in users — admin/agents — still see everything per RLS above)
+-- ============================================================
+drop policy if exists "public read properties" on public.properties;
+create policy "public read properties" on public.properties
+  for select using (
+    (visible_public = true and archived_at is null) or auth.uid() is not null
+  );
+
+drop policy if exists "public read images" on public.property_images;
+create policy "public read images" on public.property_images
+  for select using (visible_public = true or auth.uid() is not null);
+
 -- Done. Verify with:
 --   select count(*) from public.inventory_groups;
 --   select public.group_availability('<group-id>', '2026-12-10', '2026-12-15');
