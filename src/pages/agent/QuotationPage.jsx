@@ -22,7 +22,20 @@ export default function QuotationPage() {
 
   return (
     <div className="min-h-screen bg-cloud py-8 print:bg-white print:py-0">
-      <div className="mx-auto max-w-3xl px-4 print:max-w-none print:px-0">
+      <style>{`
+        @media print {
+          @page { size: A4 portrait; margin: 0; }
+          html, body { background: #fff !important; }
+          * {
+            -webkit-print-color-adjust: exact !important;
+            print-color-adjust: exact !important;
+          }
+          .q-page { width: 210mm; margin: 0 auto; }
+          .q-item { break-inside: avoid; page-break-inside: avoid; }
+          .q-total { break-inside: avoid; page-break-inside: avoid; }
+        }
+      `}</style>
+      <div className="q-page mx-auto max-w-3xl px-4 print:max-w-none print:px-0">
         <div className="mb-4 flex items-center justify-between print:hidden">
           <Link to="/agent/quotations" className="inline-flex items-center gap-1.5 text-sm font-semibold text-charcoal/60 hover:text-gold">
             <ArrowLeft className="h-4 w-4" /> Back
@@ -71,7 +84,7 @@ export default function QuotationPage() {
           {/* Items */}
           <div className="divide-y divide-charcoal/10">
             {(q.quotation_items || []).sort((a, b) => a.sort_order - b.sort_order).map((it) => (
-              <div key={it.id} className="flex gap-4 px-8 py-5" style={{ breakInside: "avoid" }}>
+              <div key={it.id} className="q-item flex gap-4 px-8 py-5">
                 {it.image_url && (
                   <img src={it.image_url} alt="" className="h-20 w-28 shrink-0 rounded-lg object-cover" />
                 )}
@@ -109,11 +122,13 @@ export default function QuotationPage() {
           </div>
 
           {/* Total */}
-          <div className="flex items-center justify-between bg-charcoal px-8 py-6 text-white">
+          <div className="q-total flex items-center justify-between bg-charcoal px-8 py-6 text-white">
             <p className="text-sm uppercase tracking-wide text-white/70">
               {q.provisional ? "Provisional total (pending items excluded)" : "Grand total"}
             </p>
-            <p className="font-serif text-3xl font-bold text-gold">{chf(q.total_minor)}</p>
+            <p className="font-serif text-3xl font-bold text-gold">
+              {q.provisional && !q.total_minor ? "To be confirmed" : chf(q.total_minor)}
+            </p>
           </div>
           {base && (
             <p className="px-8 pt-4 text-center text-sm">

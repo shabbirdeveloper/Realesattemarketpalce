@@ -90,6 +90,7 @@ export default function App() {
   // Portal/print pages render without the public navbar + footer.
   const isBare =
     pathname.startsWith("/proposal") ||
+    pathname.startsWith("/quotation") ||
     pathname.startsWith("/brochure") ||
     pathname.startsWith("/admin") ||
     pathname === "/agent" ||
@@ -188,9 +189,11 @@ export default function App() {
                 <Route path="delegations/:id" element={<AgentDelegationDetail />} />
                 <Route path="bookings" element={<AgentBookings />} />
                 <Route path="quotations" element={<AgentQuotations />} />
-                <Route path="quotations/:id" element={<QuotationPage />} />
                 <Route path="price-requests" element={<AgentPriceRequests />} />
               </Route>
+
+              {/* Quotation A4 print page (bare, like brochures) */}
+              <Route path="/quotation/:id" element={<QuotationPage />} />
 
               {/* Private proposal (no login, secure token) */}
               <Route path="/proposal/:token" element={<ProposalPage />} />

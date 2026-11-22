@@ -20,7 +20,7 @@ export default function AgentQuotations() {
       const url = `${window.location.origin}/proposal/${token}`;
       navigator.clipboard?.writeText(url);
       setLastUrl(url);
-      setLastPdf(`/agent/quotations/${q.id}?share=${token}`);
+      setLastPdf(`/quotation/${q.id}?share=${token}`);
       load();
     } catch (e) { alert(e.message); }
   };
@@ -55,7 +55,7 @@ export default function AgentQuotations() {
               {q.provisional && <span className="rounded-full bg-amber-50 px-2 py-0.5 text-[11px] font-bold text-amber-600">PROVISIONAL</span>}
               <span className="flex-1" />
               <span className="font-serif font-bold">{chf(q.total_minor)}</span>
-              <Link to={`/agent/quotations/${q.id}`} className="btn-outline px-3 py-1.5 text-xs">Open / PDF</Link>
+              <Link to={`/quotation/${q.id}`} className="btn-outline px-3 py-1.5 text-xs">Open / PDF</Link>
               <button onClick={() => share(q)} className="btn-gold px-3 py-1.5 text-xs">
                 <Share2 className="h-3.5 w-3.5" /> Share
               </button>
