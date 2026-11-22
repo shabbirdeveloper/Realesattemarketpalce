@@ -2,16 +2,38 @@ import { useEffect, useState } from "react";
 import { CheckCircle2, FileText, XCircle } from "lucide-react";
 import { useAuth } from "../../context/AuthContext.jsx";
 import { listBookings, cancelBooking, chf } from "../../services/booking.js";
+import { supabase } from "../../lib/supabase.js";
+import { Link } from "react-router-dom";
 
 export default function AgentBookings({ admin = false }) {
   const { agent, loading: authLoading } = useAuth();
   const [rows, setRows] = useState(null);
+  const [pmap, setPmap] = useState({});
 
   const reload = () => {
     if (admin) listBookings().then(setRows).catch(() => setRows([]));
     else if (agent?.id) listBookings({ agentId: agent.id }).then(setRows).catch(() => setRows([]));
   };
   useEffect(() => { reload(); /* eslint-disable-next-line */ }, [agent?.id, admin]);
+
+  useEffect(() => {
+    const ids = [...new Set((rows || []).flatMap((b) =>
+      (b.booking_items || []).map((i) => i.property_id)).filter(Boolean))];
+    if (!ids.length) return;
+    supabase
+      .from("properties")
+      .select("id,slug,bedrooms,bathrooms,location,property_images(url,sort_order)")
+      .in("id", ids)
+      .then(({ data }) => {
+        const m = {};
+        (data || []).forEach((p) => {
+          const img = (p.property_images || [])
+            .sort((a, b) => a.sort_order - b.sort_order)[0]?.url;
+          m[p.id] = { ...p, img };
+        });
+        setPmap(m);
+      });
+  }, [rows]);
 
   async function onCancel(b) {
     if (!window.confirm(`Cancel booking ${b.reference}? Dates will be released.`)) return;
@@ -58,18 +80,41 @@ export default function AgentBookings({ admin = false }) {
                 )}
               </div>
               <div className="divide-y divide-charcoal/[0.06]">
-                {(b.booking_items || []).map((it) => (
-                  <div key={it.id} className="flex flex-wrap items-center gap-2 px-5 py-2.5 text-sm">
-                    <span className="font-semibold text-charcoal">
-                      {it.property_title}{it.group_name ? ` — ${it.group_name}` : ""}
-                    </span>
-                    <span className="text-charcoal/50">
-                      {it.check_in} → {it.check_out} · {it.units} unit{it.units > 1 ? "s" : ""}
-                    </span>
-                    <span className="flex-1" />
-                    <span className="font-semibold">{chf(it.line_total_minor)}</span>
-                  </div>
-                ))}
+                {(b.booking_items || []).map((it) => {
+                  const p = pmap[it.property_id] || {};
+                  return (
+                    <div key={it.id} className="flex flex-wrap items-center gap-3 px-5 py-3 text-sm">
+                      {p.img && (
+                        p.slug
+                          ? <Link to={`/property/${p.slug}`}>
+                              <img src={p.img} alt="" className="h-14 w-20 shrink-0 rounded-lg object-cover" />
+                            </Link>
+                          : <img src={p.img} alt="" className="h-14 w-20 shrink-0 rounded-lg object-cover" />
+                      )}
+                      <div className="min-w-0 flex-1">
+                        {p.slug ? (
+                          <Link to={`/property/${p.slug}`}
+                            className="font-bold text-charcoal hover:text-gold">
+                            {it.property_title}
+                          </Link>
+                        ) : (
+                          <span className="font-bold text-charcoal">{it.property_title}</span>
+                        )}
+                        <p className="text-xs text-charcoal/50">
+                          {p.location || ""}
+                          {p.bedrooms ? ` · ${p.bedrooms} bed` : ""}
+                          {p.bathrooms ? ` · ${p.bathrooms} bath` : ""}
+                          {it.group_name ? ` · ${it.group_name}` : ""}
+                        </p>
+                        <p className="text-xs font-semibold text-charcoal/60">
+                          {it.check_in} → {it.check_out} · {it.units} unit{it.units > 1 ? "s" : ""}
+                          {it.guests ? ` · ${it.guests} guests` : ""}
+                        </p>
+                      </div>
+                      <span className="font-bold text-charcoal">{chf(it.line_total_minor)}</span>
+                    </div>
+                  );
+                })}
               </div>
               {(b.invoices || []).map((inv) => (
                 <div key={inv.id} className="flex items-center gap-2 border-t border-charcoal/[0.06] px-5 py-2.5 text-sm">
