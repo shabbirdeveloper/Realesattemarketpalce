@@ -1,16 +1,23 @@
 import { useEffect, useState } from "react";
-import { CheckCircle2, FileText } from "lucide-react";
+import { CheckCircle2, FileText, XCircle } from "lucide-react";
 import { useAuth } from "../../context/AuthContext.jsx";
-import { listBookings, chf } from "../../services/booking.js";
+import { listBookings, cancelBooking, chf } from "../../services/booking.js";
 
 export default function AgentBookings({ admin = false }) {
   const { agent, loading: authLoading } = useAuth();
   const [rows, setRows] = useState(null);
 
-  useEffect(() => {
+  const reload = () => {
     if (admin) listBookings().then(setRows).catch(() => setRows([]));
     else if (agent?.id) listBookings({ agentId: agent.id }).then(setRows).catch(() => setRows([]));
-  }, [agent?.id, admin]);
+  };
+  useEffect(() => { reload(); /* eslint-disable-next-line */ }, [agent?.id, admin]);
+
+  async function onCancel(b) {
+    if (!window.confirm(`Cancel booking ${b.reference}? Dates will be released.`)) return;
+    try { await cancelBooking(b.id); reload(); }
+    catch (e) { alert("Error: " + (e.message || e)); }
+  }
 
   if (!admin && !authLoading && !agent)
     return <div className="p-8"><div className="card-luxe p-10 text-center text-charcoal/60">
@@ -43,6 +50,12 @@ export default function AgentBookings({ admin = false }) {
                   {b.status}
                 </span>
                 <span className="font-serif text-lg font-bold text-charcoal">{chf(b.total_minor)}</span>
+                {b.status === "Confirmed" && (
+                  <button onClick={() => onCancel(b)}
+                    className="flex items-center gap-1 rounded-full border border-red-200 px-3 py-1 text-xs font-bold text-red-600 hover:bg-red-50">
+                    <XCircle className="h-3.5 w-3.5" /> Cancel
+                  </button>
+                )}
               </div>
               <div className="divide-y divide-charcoal/[0.06]">
                 {(b.booking_items || []).map((it) => (

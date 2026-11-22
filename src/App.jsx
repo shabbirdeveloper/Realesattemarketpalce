@@ -52,6 +52,8 @@ import ProposalPropertyPage from "./pages/ProposalPropertyPage.jsx";
 import SharedPropertyPage from "./pages/SharedPropertyPage.jsx";
 import AllocationListPage from "./pages/AllocationListPage.jsx";
 import AdminDirectory from "./pages/admin/AdminDirectory.jsx";
+import AdminCalendar from "./pages/admin/AdminCalendar.jsx";
+import AdminReport from "./pages/admin/AdminReport.jsx";
 
 import CustomerLogin from "./pages/customer/CustomerLogin.jsx";
 import CustomerSignup from "./pages/customer/CustomerSignup.jsx";
@@ -173,6 +175,8 @@ export default function App() {
                 <Route path="booking-setup" element={<AdminInventory />} />
                 <Route path="delegations" element={<AdminDelegations />} />
                 <Route path="directory" element={<AdminDirectory />} />
+                <Route path="calendar" element={<AdminCalendar />} />
+                <Route path="report" element={<AdminReport />} />
               </Route>
 
               {/* Agent portal */}

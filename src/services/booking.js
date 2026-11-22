@@ -184,6 +184,45 @@ export async function listBookings({ agentId = null } = {}) {
   return data || [];
 }
 
+export async function cancelBooking(bookingId) {
+  need();
+  const { data, error } = await supabase.rpc("cancel_booking", { p_booking: bookingId });
+  if (error) throw error;
+  return data;
+}
+
+/* ---------------- Calendar & blocking (admin) ---------------- */
+export async function getPropertyCalendar(propertyId, from, to) {
+  need();
+  const { data, error } = await supabase.rpc("get_property_calendar", {
+    p_property: propertyId, p_from: from, p_to: to,
+  });
+  if (error) throw error;
+  return data || [];
+}
+
+export async function blockDates(groupId, from, to, note) {
+  need();
+  const { data, error } = await supabase.rpc("admin_block_dates", {
+    p_group: groupId, p_from: from, p_to: to, p_note: note || null,
+  });
+  if (error) throw error;
+  return data;
+}
+
+export async function unblockReservation(reservationId) {
+  need();
+  const { error } = await supabase.rpc("admin_unblock", { p_reservation: reservationId });
+  if (error) throw error;
+}
+
+export async function occupancyReport(from, to) {
+  need();
+  const { data, error } = await supabase.rpc("occupancy_report", { p_from: from, p_to: to });
+  if (error) throw error;
+  return data;
+}
+
 /* ---------------- Quotations & sharing ---------------- */
 
 export async function issueQuotation(delegationId) {
