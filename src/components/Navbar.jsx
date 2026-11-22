@@ -69,26 +69,27 @@ export default function Navbar() {
   }, [location.pathname, location.search]);
 
   return (
+    <>
     <header
-      className={`sticky top-0 z-50 w-full transition-all duration-300 ${
+      className={`fixed left-[12px] right-[12px] top-[10px] z-50 rounded-full border bg-white/95 backdrop-blur-md transition-all duration-300 sm:left-[20px] sm:right-[20px] ${
         scrolled
-          ? "border-b border-charcoal/[0.06] bg-white/90 backdrop-blur-md shadow-soft"
-          : "bg-white/70 backdrop-blur-sm"
+          ? "border-gold/30 shadow-[0_14px_40px_rgba(0,0,0,0.16)]"
+          : "border-gold/20 shadow-[0_10px_30px_rgba(0,0,0,0.10)]"
       }`}
     >
-      <nav className="container-luxe flex h-20 items-center justify-between">
+      <nav className="relative flex h-[64px] items-center justify-between px-4 sm:px-7 lg:h-[88px]">
         <Logo />
 
-        <ul className="hidden items-center gap-7 lg:flex">
+        <ul className="absolute left-1/2 hidden -translate-x-1/2 items-center gap-7 lg:flex">
           {navLinks.map((link) => (
             <li key={link.label}>
               <NavLink
                 to={link.to}
                 end={link.end}
                 className={({ isActive }) =>
-                  `relative text-xs font-semibold uppercase tracking-wider transition-colors duration-200 ${
-                    isActive && link.end
-                      ? "text-charcoal"
+                  `relative pb-1 text-xs font-bold uppercase tracking-wider transition-colors duration-200 ${
+                    isActive
+                      ? "text-charcoal after:absolute after:-bottom-0.5 after:left-0 after:h-[2px] after:w-full after:rounded-full after:bg-gold"
                       : "text-charcoal/70 hover:text-gold"
                   }`
                 }
@@ -184,10 +185,10 @@ export default function Navbar() {
         </div>
       </nav>
 
-      {/* Mobile menu */}
+      {/* Mobile menu — floating rounded panel under the capsule */}
       {open && (
-        <div className="border-t border-charcoal/[0.06] bg-white lg:hidden">
-          <ul className="container-luxe flex flex-col py-4">
+        <div className="absolute inset-x-0 top-full mt-2 max-h-[70vh] overflow-y-auto rounded-3xl border border-gold/20 bg-white shadow-[0_14px_40px_rgba(0,0,0,0.16)] lg:hidden">
+          <ul className="flex flex-col px-4 py-4">
             {navLinks.map((link) => (
               <li key={link.label}>
                 <Link
@@ -241,5 +242,8 @@ export default function Navbar() {
         </div>
       )}
     </header>
+    {/* Spacer so the floating navbar never covers page content */}
+    <div className="h-[84px] lg:h-[108px]" />
+    </>
   );
 }
