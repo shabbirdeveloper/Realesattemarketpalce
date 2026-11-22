@@ -81,10 +81,7 @@ export default function AllocationListPage() {
           <div className="mt-[3px] h-px w-full bg-gold" />
           <div className="flex flex-wrap items-end justify-between gap-2 py-4">
             <div>
-              <p className="text-[9px] font-semibold uppercase tracking-[0.35em] text-gold">
-                SwissProperty · Premium Real Estate
-              </p>
-              <h1 className="mt-1 font-serif text-2xl font-bold uppercase tracking-wide text-charcoal">
+              <h1 className="font-serif text-2xl font-bold uppercase tracking-wide text-charcoal">
                 {data.title || "Allocation List"}
               </h1>
             </div>
@@ -157,9 +154,8 @@ export default function AllocationListPage() {
         <div className="px-12 pb-6">
           <div className="h-px w-full bg-gold" />
           <div className="mt-[3px] h-[2px] w-full bg-charcoal/80" />
-          <div className="mt-2.5 flex items-center justify-between text-[8.5px] uppercase tracking-[0.28em] text-charcoal/40">
-            <span>SwissProperty</span>
-            <span>swisproperty.vercel.app</span>
+          <div className="mt-2.5 flex items-center justify-between gap-4 text-[8.5px] uppercase tracking-[0.28em] text-charcoal/40">
+            <span>Allocation List</span>
             <span className="text-gold">Private & Confidential</span>
           </div>
         </div>

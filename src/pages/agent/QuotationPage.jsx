@@ -49,8 +49,7 @@ export default function QuotationPage() {
           {/* Header band */}
           <div className="relative bg-charcoal px-8 py-8 text-white">
             <div className="absolute inset-x-0 bottom-0 h-1 bg-gold" />
-            <p className="text-xs uppercase tracking-[0.3em] text-gold">SwissProperty</p>
-            <h1 className="mt-2 font-serif text-3xl font-bold uppercase">Quotation</h1>
+                        <h1 className="mt-2 font-serif text-3xl font-bold uppercase">Quotation</h1>
             <div className="mt-4 flex flex-wrap gap-x-8 gap-y-1 text-sm text-white/80">
               <span>No: <b className="text-white">{q.number}</b></span>
               <span>Version: <b className="text-white">v{q.version}</b></span>
@@ -173,7 +172,7 @@ export default function QuotationPage() {
             </p>
           )}
           <p className="px-8 py-4 text-center text-[11px] text-charcoal/40">
-            SwissProperty · swisproperty.vercel.app · This quotation is valid until {q.valid_until || "further notice"} and subject to availability at the time of confirmation.
+            This quotation is valid until {q.valid_until || "further notice"} and subject to availability at the time of confirmation.
           </p>
           {!base && (
             <p className="px-8 pb-4 text-center text-[11px] text-amber-600 print:hidden">
