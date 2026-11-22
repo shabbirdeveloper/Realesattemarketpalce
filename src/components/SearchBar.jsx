@@ -1,5 +1,6 @@
-import { useState, useEffect, useRef } from "react";
+import { useState, useEffect, useRef, useMemo } from "react";
 import { useNavigate } from "react-router-dom";
+import { useProperties } from "../hooks/useProperties.js";
 import {
   Search,
   MapPin,
@@ -41,7 +42,30 @@ export default function SearchBar({ maxPrice = 100000, totalCount = 0 }) {
   const [guests, setGuests] = useState("");
   const [sort, setSort] = useState("latest");
   const [moreOpen, setMoreOpen] = useState(false);
+  const [focused, setFocused] = useState(false);
   const touchedRef = useRef(false);
+  const { properties } = useProperties();
+
+  // Live suggestions: every word must match name / address / area / type /
+  // code (P155) / slug / id — instant result cards while typing.
+  const suggestions = useMemo(() => {
+    const q = keyword.trim().toLowerCase();
+    if (q.length < 2) return [];
+    const words = q.split(/\s+/).filter(Boolean);
+    const scored = [];
+    for (const p of properties) {
+      if (p.visiblePublic === false || p.archivedAt) continue;
+      const hay = `${p.title} ${p.address || ""} ${p.location || ""} ${
+        p.propertyType || ""} ${p.slug || ""} ${p.id || ""}`.toLowerCase();
+      if (!words.every((w) => hay.includes(w))) continue;
+      const t = `${p.title}`.toLowerCase();
+      scored.push({ p, s: t.startsWith(q) ? 0 : t.includes(q) ? 1 : 2 });
+    }
+    scored.sort((a, b) => a.s - b.s);
+    return scored.map((x) => x.p);
+  }, [keyword, properties]);
+
+  const showDrop = focused && keyword.trim().length >= 2;
 
   // When real data arrives, widen the slider to the actual max price —
   // unless the visitor has already adjusted it.
@@ -89,15 +113,75 @@ export default function SearchBar({ maxPrice = 100000, totalCount = 0 }) {
         )}
       </div>
 
-      {/* Name / keyword search */}
-      <div className="relative mb-4 flex items-center">
-        <Search className="pointer-events-none absolute left-3 h-4 w-4 text-gold" />
-        <input
-          value={keyword}
-          onChange={(e) => setKeyword(e.target.value)}
-          placeholder="Search by property name, address or area…"
-          className="field-luxe w-full pl-9"
-        />
+      {/* Name / keyword search with instant results */}
+      <div className="relative mb-4">
+        <div className="relative flex items-center">
+          <Search className="pointer-events-none absolute left-3 h-4 w-4 text-gold" />
+          <input
+            value={keyword}
+            onChange={(e) => setKeyword(e.target.value)}
+            onFocus={() => setFocused(true)}
+            onBlur={() => setTimeout(() => setFocused(false), 150)}
+            onKeyDown={(e) => { if (e.key === "Escape") setFocused(false); }}
+            placeholder="Search anything — name, street, area, type or ID…"
+            className="field-luxe w-full pl-9"
+          />
+        </div>
+
+        {showDrop && (
+          <div className="absolute inset-x-0 top-full z-50 mt-2 overflow-hidden rounded-2xl border border-charcoal/10 bg-white shadow-lift">
+            {suggestions.length === 0 ? (
+              <p className="px-5 py-4 text-sm text-charcoal/50">
+                No properties match “{keyword.trim()}”.
+              </p>
+            ) : (
+              <>
+                <div className="max-h-80 overflow-y-auto">
+                  {suggestions.slice(0, 6).map((p) => (
+                    <button
+                      key={p.id}
+                      type="button"
+                      onMouseDown={(e) => {
+                        e.preventDefault();
+                        navigate(`/property/${p.slug}`);
+                      }}
+                      className="flex w-full items-center gap-3 border-b border-charcoal/[0.06] px-4 py-3 text-left transition hover:bg-cloud"
+                    >
+                      {p.gallery?.[0]?.url && (
+                        <img src={p.gallery[0].url} alt=""
+                          className="h-12 w-16 shrink-0 rounded-lg object-cover" />
+                      )}
+                      <span className="min-w-0 flex-1">
+                        <span className="block truncate text-sm font-bold text-charcoal">
+                          {p.title}
+                        </span>
+                        <span className="block truncate text-xs text-charcoal/50">
+                          {p.location}{p.propertyType ? ` · ${p.propertyType}` : ""}
+                          {p.bedrooms ? ` · ${p.bedrooms} bed` : ""}
+                        </span>
+                      </span>
+                      <span className="shrink-0 rounded-full bg-gold/10 px-2.5 py-1 text-[11px] font-bold text-gold">
+                        View →
+                      </span>
+                    </button>
+                  ))}
+                </div>
+                {suggestions.length > 6 && (
+                  <button
+                    type="button"
+                    onMouseDown={(e) => {
+                      e.preventDefault();
+                      navigate(`/listings?keyword=${encodeURIComponent(keyword.trim())}`);
+                    }}
+                    className="block w-full bg-charcoal px-4 py-3 text-center text-sm font-bold text-white transition hover:bg-gold"
+                  >
+                    View all {suggestions.length} results →
+                  </button>
+                )}
+              </>
+            )}
+          </div>
+        )}
       </div>
 
       {/* Price range */}
