@@ -43,15 +43,16 @@ export default function AllocationListPage() {
           .al-section { break-inside: avoid-page; }
           .al-sechead { break-after: avoid; }
         }
-        .al-table { border-collapse: collapse; width: 100%; font-size: 11.5px; }
+        .al-table { border-collapse: collapse; width: 100%; font-size: 13px; }
         .al-table th {
-          padding: 8px 10px 7px; text-align: left; color: #9a8a6f;
-          font-weight: 700; font-size: 9px; letter-spacing: .14em; text-transform: uppercase;
-          border-bottom: 1.5px solid #B8924A;
+          padding: 9px 10px 8px; text-align: left; color: #8a6d35;
+          font-weight: 800; font-size: 10.5px; letter-spacing: .1em; text-transform: uppercase;
+          border-bottom: 2px solid #B8924A;
         }
         .al-table td {
-          padding: 10px; vertical-align: top; color: #3a3a3a;
-          border-bottom: 1px solid rgba(26,26,26,.07);
+          padding: 11px 10px; vertical-align: top; color: #1a1a1a;
+          font-weight: 500; line-height: 1.45;
+          border-bottom: 1px solid rgba(26,26,26,.12);
         }
         .al-link { color: #1a56db; font-weight: 700; text-decoration: underline; text-underline-offset: 3px; }
         .al-link:hover { color: #0f3ea8; }
@@ -74,11 +75,11 @@ export default function AllocationListPage() {
               <p className="text-[9px] font-semibold uppercase tracking-[0.35em] text-gold">
                 SwissProperty · Premium Real Estate
               </p>
-              <h1 className="mt-1 font-serif text-xl font-semibold uppercase tracking-wide text-charcoal">
+              <h1 className="mt-1 font-serif text-2xl font-bold uppercase tracking-wide text-charcoal">
                 {data.title || "Allocation List"}
               </h1>
             </div>
-            <div className="text-right text-[10.5px] leading-relaxed text-charcoal/55">
+            <div className="text-right text-xs font-medium leading-relaxed text-charcoal/70">
               {data.dates && <p>Rental dates · <b className="text-charcoal">{data.dates}</b></p>}
               <p>
                 Properties · <b className="text-charcoal">{data.rows.length}</b>
@@ -95,11 +96,11 @@ export default function AllocationListPage() {
           {beds.map((b) => (
             <div key={b} className="al-section mb-8">
               <div className="al-sechead mb-1 flex items-baseline gap-4">
-                <h2 className="font-serif text-base font-semibold uppercase tracking-[0.12em] text-charcoal">
+                <h2 className="font-serif text-lg font-bold uppercase tracking-[0.1em] text-charcoal">
                   {WORDS[b] || `${b} Bedrooms`}
                 </h2>
-                <span className="h-px flex-1 bg-charcoal/10" />
-                <span className="text-[10px] font-semibold uppercase tracking-wide text-charcoal/40">
+                <span className="h-px flex-1 bg-charcoal/15" />
+                <span className="text-[11px] font-bold uppercase tracking-wide text-charcoal/55">
                   {groups[b].length} propert{groups[b].length === 1 ? "y" : "ies"}
                 </span>
               </div>
@@ -137,7 +138,7 @@ export default function AllocationListPage() {
             </div>
           ))}
 
-          <div className="mt-2 flex items-center justify-between pt-1 text-[10px] text-charcoal/45">
+          <div className="mt-2 flex items-center justify-between pt-1 text-[11px] font-semibold text-charcoal/60">
             <span>excl. Swiss VAT 3.8%</span>
             <span>Prices subject to availability at confirmation</span>
           </div>
