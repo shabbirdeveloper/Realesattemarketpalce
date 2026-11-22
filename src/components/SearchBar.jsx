@@ -70,6 +70,16 @@ export default function SearchBar({ maxPrice = 100000, totalCount = 0 }) {
   const previewP =
     suggestions.find((p) => p.id === hoverId) || suggestions[0] || null;
 
+  // Preview photos auto-slide every 0.5s
+  const [imgIdx, setImgIdx] = useState(0);
+  useEffect(() => { setImgIdx(0); }, [previewP?.id]);
+  useEffect(() => {
+    const n = previewP?.gallery?.length || 0;
+    if (!showDrop || n < 2) return;
+    const t = setInterval(() => setImgIdx((i) => (i + 1) % n), 500);
+    return () => clearInterval(t);
+  }, [previewP?.id, showDrop]);
+
   // When real data arrives, widen the slider to the actual max price —
   // unless the visitor has already adjusted it.
   useEffect(() => {
@@ -139,13 +149,23 @@ export default function SearchBar({ maxPrice = 100000, totalCount = 0 }) {
               </p>
             ) : (
               <>
-                <div className="grid grid-cols-1 sm:grid-cols-[300px_1fr]">
+                <div className="grid grid-cols-1 sm:grid-cols-[1fr_300px]">
                   {/* Hover preview — left side (desktop) */}
                   {previewP && (
-                    <div className="hidden border-r border-charcoal/[0.08] bg-cloud/60 p-4 sm:block">
-                      {previewP.gallery?.[0]?.url && (
-                        <img src={previewP.gallery[0].url} alt=""
-                          className="h-36 w-full rounded-xl object-cover" />
+                    <div className="hidden border-l border-charcoal/[0.08] bg-cloud/60 p-4 sm:block sm:order-2">
+                      {previewP.gallery?.length > 0 && (
+                        <div className="relative">
+                          <img
+                            src={previewP.gallery[imgIdx % previewP.gallery.length]?.url}
+                            alt=""
+                            className="h-36 w-full rounded-xl object-cover"
+                          />
+                          {previewP.gallery.length > 1 && (
+                            <span className="absolute bottom-1.5 right-2 rounded bg-charcoal/70 px-1.5 py-0.5 text-[10px] font-bold text-white">
+                              {(imgIdx % previewP.gallery.length) + 1}/{previewP.gallery.length}
+                            </span>
+                          )}
+                        </div>
                       )}
                       <p className="mt-3 font-serif text-lg font-bold leading-snug text-charcoal">
                         {previewP.title}
@@ -190,7 +210,7 @@ export default function SearchBar({ maxPrice = 100000, totalCount = 0 }) {
                   )}
 
                   {/* Result cards — right side */}
-                  <div className="max-h-96 overflow-y-auto">
+                  <div className="max-h-96 overflow-y-auto sm:order-1">
                     {suggestions.slice(0, 8).map((p) => (
                       <button
                         key={p.id}
