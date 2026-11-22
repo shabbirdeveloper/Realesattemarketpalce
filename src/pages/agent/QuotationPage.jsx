@@ -142,16 +142,6 @@ export default function QuotationPage() {
                     </tr>
                   ))}
               </tbody>
-              <tfoot>
-                <tr className="q-total">
-                  <td colSpan={8} className="border border-charcoal bg-charcoal px-3 py-3 text-right text-xs font-bold uppercase tracking-wide text-white">
-                    {q.provisional ? "Provisional Total (pending items excluded)" : "Grand Total"}
-                  </td>
-                  <td className="border border-charcoal bg-charcoal px-3 py-3 text-right font-serif text-lg font-bold text-gold whitespace-nowrap">
-                    {q.provisional && !q.total_minor ? "TBC" : chf(q.total_minor)}
-                  </td>
-                </tr>
-              </tfoot>
             </table>
           </div>
 
@@ -171,14 +161,7 @@ export default function QuotationPage() {
               </a>
             </p>
           )}
-          <p className="px-8 py-4 text-center text-[11px] text-charcoal/40">
-            This quotation is valid until {q.valid_until || "further notice"} and subject to availability at the time of confirmation.
-          </p>
-          {!base && (
-            <p className="px-8 pb-4 text-center text-[11px] text-amber-600 print:hidden">
-              Tip: create a Share Link first, then open "PDF with links" — the PDF will contain a clickable link for every property.
-            </p>
-          )}
+          <div className="pb-6" />
         </div>
       </div>
     </div>
