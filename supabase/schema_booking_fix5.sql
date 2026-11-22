@@ -135,7 +135,7 @@ as $$
     'reservation_id', ur.id,
     'group_id',   g.id,
     'group_name', g.name,
-    'unit_label', u.label,
+    'unit_label', 'Unit ' || u.unit_no,
     'kind',       ur.kind,
     'check_in',   lower(ur.stay),
     'check_out',  upper(ur.stay),

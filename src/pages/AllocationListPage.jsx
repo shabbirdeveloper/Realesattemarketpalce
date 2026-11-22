@@ -43,17 +43,26 @@ export default function AllocationListPage() {
           .al-section { break-inside: avoid-page; }
           .al-sechead { break-after: avoid; }
         }
-        .al-table { border-collapse: collapse; width: 100%; font-size: 13px; }
+        .al-table {
+          border-collapse: separate; border-spacing: 0; width: 100%; font-size: 13px;
+          border: 1px solid rgba(26,26,26,.14); border-radius: 10px; overflow: hidden;
+        }
         .al-table th {
-          padding: 9px 10px 8px; text-align: left; color: #8a6d35;
-          font-weight: 800; font-size: 10.5px; letter-spacing: .1em; text-transform: uppercase;
+          padding: 10px 12px; text-align: left; color: #6e5526;
+          background: #f6efe2;                     /* soft gold band */
+          font-weight: 800; font-size: 10.5px; letter-spacing: .09em; text-transform: uppercase;
           border-bottom: 2px solid #B8924A;
         }
+        .al-table th + th { border-left: 1px solid rgba(184,146,74,.25); }
         .al-table td {
-          padding: 11px 10px; vertical-align: top; color: #1a1a1a;
+          padding: 11px 12px; vertical-align: top; color: #1a1a1a;
           font-weight: 500; line-height: 1.45;
-          border-bottom: 1px solid rgba(26,26,26,.12);
+          border-bottom: 1px solid rgba(26,26,26,.1);
+          background: #fff;
         }
+        .al-table td + td { border-left: 1px solid rgba(26,26,26,.06); }
+        .al-table tbody tr:nth-child(even) td { background: #faf8f4; }  /* zebra */
+        .al-table tbody tr:last-child td { border-bottom: none; }
         .al-link { color: #1a56db; font-weight: 700; text-decoration: underline; text-underline-offset: 3px; }
         .al-link:hover { color: #0f3ea8; }
       `}</style>
