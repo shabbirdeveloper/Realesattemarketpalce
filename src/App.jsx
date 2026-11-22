@@ -102,7 +102,8 @@ export default function App() {
     pathname.startsWith("/brochure") ||
     pathname.startsWith("/admin") ||
     pathname === "/agent" ||
-    pathname.startsWith("/agent/") ||
+    (pathname.startsWith("/agent/") &&
+      !/^\/agent\/(delegations|bookings|quotations)/.test(pathname)) ||
     pathname === "/account" ||
     pathname.startsWith("/account/") ||
     pathname.startsWith("/customer/") ||
@@ -197,12 +198,18 @@ export default function App() {
                 <Route path="requests" element={<AgentRequests />} />
                 <Route path="messages" element={<AgentMessages />} />
                 <Route path="profile" element={<AgentProfileEdit />} />
-                <Route path="delegations" element={<AgentDelegations />} />
-                <Route path="delegations/:id" element={<AgentDelegationDetail />} />
-                <Route path="bookings" element={<AgentBookings />} />
-                <Route path="quotations" element={<AgentQuotations />} />
                 <Route path="price-requests" element={<AgentPriceRequests />} />
               </Route>
+
+              {/* Agent workspace inside the MAIN website layout */}
+              <Route path="/agent/delegations" element={
+                <RequireRole role="agent"><div className="container-luxe py-6"><AgentDelegations /></div></RequireRole>} />
+              <Route path="/agent/delegations/:id" element={
+                <RequireRole role="agent"><div className="container-luxe py-6"><AgentDelegationDetail /></div></RequireRole>} />
+              <Route path="/agent/bookings" element={
+                <RequireRole role="agent"><div className="container-luxe py-6"><AgentBookings /></div></RequireRole>} />
+              <Route path="/agent/quotations" element={
+                <RequireRole role="agent"><div className="container-luxe py-6"><AgentQuotations /></div></RequireRole>} />
 
               {/* Quotation A4 print page (bare, like brochures) */}
               <Route path="/quotation/:id" element={<QuotationPage />} />

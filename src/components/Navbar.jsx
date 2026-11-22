@@ -17,6 +17,7 @@ import Logo from "./Logo.jsx";
 import { useSaved } from "../context/SavedContext.jsx";
 import { useAuth } from "../context/AuthContext.jsx";
 import NavbarBasket from "./NavbarBasket.jsx";
+import { useFullAccess } from "./AgentLock.jsx";
 
 function MenuLink({ to, icon: Icon, children }) {
   return (
@@ -29,6 +30,15 @@ function MenuLink({ to, icon: Icon, children }) {
     </Link>
   );
 }
+
+const agentNavLinks = [
+  { to: "/", label: "Home", end: true },
+  { to: "/listings", label: "Properties" },
+  { to: "/agent/delegations", label: "Delegations" },
+  { to: "/agent/bookings", label: "Bookings" },
+  { to: "/agent/quotations", label: "Quotations" },
+  { to: "/wishlist", label: "Wishlist" },
+];
 
 const navLinks = [
   { to: "/", label: "Home", end: true },
@@ -47,6 +57,8 @@ export default function Navbar() {
   const [scrolled, setScrolled] = useState(false);
   const { count } = useSaved();
   const { user, role, signOut } = useAuth();
+  const full = useFullAccess();
+  const links = full && role === "agent" ? agentNavLinks : navLinks;
   const location = useLocation();
   const navigate = useNavigate();
 
@@ -81,7 +93,7 @@ export default function Navbar() {
         <Logo />
 
         <ul className="absolute left-1/2 hidden -translate-x-1/2 items-center gap-7 lg:flex">
-          {navLinks.map((link) => (
+          {links.map((link) => (
             <li key={link.label}>
               <NavLink
                 to={link.to}
@@ -189,7 +201,7 @@ export default function Navbar() {
       {open && (
         <div className="absolute inset-x-0 top-full mt-2 max-h-[70vh] overflow-y-auto rounded-3xl border border-gold/20 bg-white shadow-[0_14px_40px_rgba(0,0,0,0.16)] lg:hidden">
           <ul className="flex flex-col px-4 py-4">
-            {navLinks.map((link) => (
+            {links.map((link) => (
               <li key={link.label}>
                 <Link
                   to={link.to}
