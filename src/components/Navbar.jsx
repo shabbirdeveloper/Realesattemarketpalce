@@ -2,6 +2,10 @@ import { useState, useEffect } from "react";
 import { Link, NavLink, useLocation, useNavigate } from "react-router-dom";
 import {
   Heart,
+  Home as HomeIcon,
+  Building2,
+  CalendarCheck,
+  FileText,
   Menu,
   X,
   User,
@@ -32,12 +36,12 @@ function MenuLink({ to, icon: Icon, children }) {
 }
 
 const agentNavLinks = [
-  { to: "/", label: "Home", end: true },
-  { to: "/listings", label: "Properties" },
-  { to: "/agent/delegations", label: "Delegations" },
-  { to: "/agent/bookings", label: "Bookings" },
-  { to: "/agent/quotations", label: "Quotations" },
-  { to: "/wishlist", label: "Wishlist" },
+  { to: "/", label: "Home", end: true, icon: HomeIcon },
+  { to: "/listings", label: "Properties", icon: Building2 },
+  { to: "/agent/delegations", label: "Delegations", img: "/delegation-icon2.png" },
+  { to: "/agent/bookings", label: "Bookings", icon: CalendarCheck },
+  { to: "/agent/quotations", label: "Quotations", icon: FileText },
+  { to: "/wishlist", label: "Wishlist", icon: Heart },
 ];
 
 const navLinks = [
@@ -106,7 +110,11 @@ export default function Navbar() {
                   }`
                 }
               >
-                {link.label}
+                <span className="flex items-center gap-1.5">
+                  {link.img && <img src={link.img} alt="" className="h-4 w-4 object-contain" />}
+                  {link.icon && <link.icon className="h-4 w-4 text-gold" />}
+                  {link.label}
+                </span>
               </NavLink>
             </li>
           ))}
@@ -205,8 +213,10 @@ export default function Navbar() {
               <li key={link.label}>
                 <Link
                   to={link.to}
-                  className="block rounded-lg px-2 py-3 text-sm font-semibold uppercase tracking-wider text-charcoal/80 transition hover:bg-cloud hover:text-gold"
+                  className="flex items-center gap-2.5 rounded-lg px-2 py-3 text-sm font-semibold uppercase tracking-wider text-charcoal/80 transition hover:bg-cloud hover:text-gold"
                 >
+                  {link.img && <img src={link.img} alt="" className="h-4 w-4 object-contain" />}
+                  {link.icon && <link.icon className="h-4 w-4 text-gold" />}
                   {link.label}
                 </Link>
               </li>
