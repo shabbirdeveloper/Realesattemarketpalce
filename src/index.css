@@ -7,7 +7,7 @@
     scroll-behavior: smooth;
   }
   body {
-    @apply bg-cloud text-charcoal font-sans antialiased;
+    @apply bg-cloud text-charcoal font-sans font-medium antialiased;
     font-feature-settings: "ss01", "cv01", "cv11";
     text-rendering: optimizeLegibility;
   }
@@ -21,11 +21,11 @@
     text-wrap: balance;
   }
   h1 {
-    @apply font-bold leading-[1.05];
+    @apply font-extrabold leading-[1.05];
     letter-spacing: 0;
   }
   h2 {
-    @apply font-bold leading-[1.1];
+    @apply font-extrabold leading-[1.1];
   }
   ::selection {
     @apply bg-gold/20 text-charcoal;

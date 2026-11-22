@@ -28,7 +28,7 @@ export default {
         // (Booking Sans is proprietary; Mulish is the closest free match.)
         // Both slots point to it so headings and body share one typeface.
         sans: ['"Mulish"', "system-ui", "sans-serif"],
-        serif: ['"Cormorant Garamond"', "Georgia", "serif"],
+        serif: ['"Playfair Display"', "Georgia", "serif"],
       },
       boxShadow: {
         soft: "0 10px 40px -12px rgba(26, 26, 26, 0.12)",
