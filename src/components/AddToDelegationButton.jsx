@@ -37,11 +37,11 @@ export default function AddToDelegationButton({ property, variant = "icon", clas
       {variant === "icon" ? (
         <button onClick={onClick} aria-label="Add to delegation"
           className={`flex h-10 w-10 items-center justify-center rounded-full bg-white/95 text-charcoal shadow-soft transition hover:scale-110 hover:text-gold ${className}`}>
-          <Briefcase className="h-5 w-5" />
+          <img src="/delegation-icon.png" alt="" className="h-5 w-5 object-contain" />
         </button>
       ) : (
         <button onClick={onClick} className={`btn-outline ${className}`}>
-          <Briefcase className="h-5 w-5" /> Add to Delegation
+          <img src="/delegation-icon.png" alt="" className="h-5 w-5 object-contain" /> Add to Delegation
         </button>
       )}
 
@@ -61,7 +61,7 @@ export default function AddToDelegationButton({ property, variant = "icon", clas
 
             {mode === "auth" && (
               <div className="p-6 text-center">
-                <Briefcase className="mx-auto h-10 w-10 text-gold" />
+                <img src="/delegation-icon.png" alt="" className="mx-auto h-12 w-12 object-contain" />
                 <p className="mt-4 text-sm leading-relaxed text-charcoal/65">
                   Register as an Agent to access complete property details and
                   manage delegation bookings.
@@ -251,7 +251,7 @@ function Picker({ property, agent, onDone, adminLinks = false }) {
               <div key={d.id}
                 className={`flex items-center gap-3 rounded-xl border px-4 py-3 ${
                   already ? "border-gold/40 bg-gold/5" : "border-charcoal/10 bg-white"}`}>
-                <Briefcase className="h-4 w-4 shrink-0 text-gold" />
+                <img src="/delegation-icon.png" alt="" className="h-6 w-6 shrink-0 object-contain" />
                 <div className="min-w-0 flex-1">
                   <p className="truncate text-sm font-bold text-charcoal">{d.name}</p>
                   <p className="truncate text-xs text-charcoal/50">
