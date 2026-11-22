@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { Briefcase, X, Check, Plus } from "lucide-react";
 import { useAuth } from "../context/AuthContext.jsx";
+import { supabase } from "../lib/supabase.js";
 import {
   listDelegations, addItem, listGroups, groupAvailability, delegationsWithProperty,
 } from "../services/booking.js";
@@ -18,7 +19,10 @@ export default function AddToDelegationButton({ property, variant = "icon", clas
   const [done, setDone] = useState(false);
 
   const approved = role === "agent" && agent?.approved && !agent?.suspended_at;
-  const mode = !user || role === "customer" ? "auth" : approved ? "pick" : "pending";
+  const mode =
+    role === "admin" ? "admin"
+    : !user || role === "customer" ? "auth"
+    : approved ? "pick" : "pending";
 
   const onClick = (e) => {
     e.preventDefault();
@@ -46,7 +50,10 @@ export default function AddToDelegationButton({ property, variant = "icon", clas
           <div className="w-full max-w-md overflow-hidden rounded-2xl bg-white shadow-lift">
             <div className="flex items-center justify-between border-b border-charcoal/[0.06] px-5 py-4">
               <h3 className="font-serif text-lg font-bold text-charcoal">
-                {mode === "auth" ? "Agent Access Required" : mode === "pending" ? "Awaiting Approval" : "Add to Delegation"}
+                {mode === "auth" ? "Agent Access Required"
+                  : mode === "pending" ? "Awaiting Approval"
+                  : mode === "admin" ? "Add to Delegation (Admin)"
+                  : "Add to Delegation"}
               </h3>
               <button onClick={() => setOpen(false)}><X className="h-5 w-5 text-charcoal/50" /></button>
             </div>
@@ -72,6 +79,21 @@ export default function AddToDelegationButton({ property, variant = "icon", clas
               </p>
             )}
 
+            {mode === "admin" && (
+              done ? (
+                <div className="p-8 text-center">
+                  <Check className="mx-auto h-10 w-10 text-gold" />
+                  <p className="mt-3 font-semibold text-charcoal">Added to delegation basket</p>
+                  <Link to="/admin/delegations" className="btn-gold mt-5 w-full py-3">Open Delegations</Link>
+                </div>
+              ) : (
+                <AdminPicker property={property} onDone={() => {
+                  setDone(true);
+                  window.dispatchEvent(new Event("basket-changed"));
+                }} />
+              )
+            )}
+
             {mode === "pick" && (
               done ? (
                 <div className="p-8 text-center">
@@ -93,7 +115,46 @@ export default function AddToDelegationButton({ property, variant = "icon", clas
   );
 }
 
-function Picker({ property, agent, onDone }) {
+/** Admin flow: pehle agent chuno, phir usi ki delegations list. */
+function AdminPicker({ property, onDone }) {
+  const [agents, setAgents] = useState(null);
+  const [agentId, setAgentId] = useState("");
+
+  useEffect(() => {
+    supabase
+      .from("agents")
+      .select("id,name,email")
+      .eq("approved", true)
+      .is("suspended_at", null)
+      .order("name")
+      .then(({ data }) => setAgents(data || []));
+  }, []);
+
+  if (agents === null) return <p className="p-6 text-sm text-charcoal/50">Loading agents…</p>;
+  if (agents.length === 0)
+    return <p className="p-6 text-center text-sm text-charcoal/55">Koi approved agent nahi hai.</p>;
+
+  return (
+    <div>
+      <div className="px-5 pt-4">
+        <label className="block text-xs font-semibold text-charcoal/50">Agent — kis ki delegation mein add karna hai?
+          <select className="field-luxe mt-1 w-full" value={agentId}
+            onChange={(e) => setAgentId(e.target.value)}>
+            <option value="">Select agent…</option>
+            {agents.map((a) => (
+              <option key={a.id} value={a.id}>{a.name} ({a.email})</option>
+            ))}
+          </select>
+        </label>
+      </div>
+      {agentId
+        ? <Picker key={agentId} property={property} agent={{ id: agentId }} onDone={onDone} adminLinks />
+        : <p className="px-5 pb-5 pt-3 text-xs text-charcoal/45">Agent select karte hi uski delegations yahan aa jayengi.</p>}
+    </div>
+  );
+}
+
+function Picker({ property, agent, onDone, adminLinks = false }) {
   const [dels, setDels] = useState(null);
   const [groups, setGroups] = useState([]);
   const [groupId, setGroupId] = useState("");
@@ -118,7 +179,7 @@ function Picker({ property, agent, onDone }) {
         const free = await groupAvailability(groupId, d.arrival, d.departure);
         if (free < 1) { alert("In dates par yeh property available nahi."); setAddingId(null); return; }
       }
-      localStorage.setItem("sp_active_delegation", d.id);
+      if (!adminLinks) localStorage.setItem("sp_active_delegation", d.id);
       await addItem({
         delegation_id: d.id, property_id: property.id,
         group_id: groupId || null, units: 1,
@@ -150,7 +211,7 @@ function Picker({ property, agent, onDone }) {
       {dels.length === 0 ? (
         <div className="mt-4 rounded-xl bg-cloud p-4 text-center text-sm text-charcoal/60">
           Abhi koi delegation nahi hai.
-          <Link to="/agent/delegations" className="mt-3 block font-bold text-gold hover:underline">
+          <Link to={adminLinks ? "/admin/delegations" : "/agent/delegations"} className="mt-3 block font-bold text-gold hover:underline">
             + Create your first delegation
           </Link>
         </div>
@@ -183,7 +244,7 @@ function Picker({ property, agent, onDone }) {
                     <Check className="h-4 w-4" /> Added
                   </span>
                 ) : noDates ? (
-                  <Link to={`/agent/delegations/${d.id}`}
+                  <Link to={adminLinks ? "/admin/delegations" : `/agent/delegations/${d.id}`}
                     className="whitespace-nowrap text-xs font-bold text-charcoal/45 hover:text-gold">
                     Set dates →
                   </Link>
@@ -200,7 +261,7 @@ function Picker({ property, agent, onDone }) {
       )}
 
       <div className="mt-4 flex items-center justify-between text-xs">
-        <Link to="/agent/delegations" className="font-bold text-gold hover:underline">
+        <Link to={adminLinks ? "/admin/delegations" : "/agent/delegations"} className="font-bold text-gold hover:underline">
           + New delegation
         </Link>
         {addedIds.length > 0 && (
