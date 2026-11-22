@@ -177,7 +177,7 @@ export default function QuotationPage() {
           </p>
           {!base && (
             <p className="px-8 pb-4 text-center text-[11px] text-amber-600 print:hidden">
-              Tip: pehle Share Link banayen, phir "PDF with links" kholen — tab PDF ke andar har property ka clickable link hoga.
+              Tip: create a Share Link first, then open "PDF with links" — the PDF will contain a clickable link for every property.
             </p>
           )}
         </div>

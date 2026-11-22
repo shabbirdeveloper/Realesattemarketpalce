@@ -21,7 +21,7 @@ export default function AgentBookings({ admin = false }) {
 
   if (!admin && !authLoading && !agent)
     return <div className="p-8"><div className="card-luxe p-10 text-center text-charcoal/60">
-      Agent profile nahi mila — admin se account approve karwayen.</div></div>;
+      Agent profile not found — please ask the admin to approve your account.</div></div>;
   if (!rows) return <div className="p-8 text-charcoal/50">Loading…</div>;
 
   return (

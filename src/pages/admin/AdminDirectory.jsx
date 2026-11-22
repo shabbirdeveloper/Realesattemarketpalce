@@ -83,7 +83,7 @@ export default function AdminDirectory() {
         <div>
           <h1 className="font-serif text-2xl font-bold text-charcoal">Property Directory</h1>
           <p className="text-sm text-charcoal/55">
-            {rows.length} properties — "Copy Link" se share link banta hai jo koi bhi bina login khol sakta hai.
+            {rows.length} properties — "Copy Link" creates a private link anyone can open without logging in.
           </p>
         </div>
         <input className="field-luxe w-72" placeholder="Search…" value={q} onChange={(e) => setQ(e.target.value)} />

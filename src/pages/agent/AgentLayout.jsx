@@ -1,5 +1,7 @@
 import { NavLink, Outlet, useNavigate } from "react-router-dom";
+import { useEffect, useState } from "react";
 import {
+  ShieldAlert,
   LayoutDashboard,
   PlusCircle,
   Inbox,
@@ -15,6 +17,7 @@ import {
 import Logo from "../../components/Logo.jsx";
 import NotificationsBell from "../../components/NotificationsBell.jsx";
 import { useAuth } from "../../context/AuthContext.jsx";
+import { logLogin } from "../../services/booking.js";
 
 const links = [
   { to: "/agent", label: "Dashboard", icon: LayoutDashboard, end: true },
@@ -32,6 +35,23 @@ const links = [
 export default function AgentLayout() {
   const { signOut, user, agent } = useAuth();
   const navigate = useNavigate();
+  const [secAlert, setSecAlert] = useState(
+    sessionStorage.getItem("sp_sec_alert") === "1"
+  );
+
+  // Login security: record IP/device once per browser session.
+  useEffect(() => {
+    if (!user || sessionStorage.getItem("sp_login_logged")) return;
+    sessionStorage.setItem("sp_login_logged", "1");
+    logLogin()
+      .then((r) => {
+        if (r?.new_ip || r?.concurrent) {
+          sessionStorage.setItem("sp_sec_alert", "1");
+          setSecAlert(true);
+        }
+      })
+      .catch(() => {});
+  }, [user]);
 
   const handleSignOut = async () => {
     await signOut();
@@ -88,6 +108,24 @@ export default function AgentLayout() {
       </aside>
 
       <main className="flex-1 p-5 sm:p-8">
+        {secAlert && (
+          <div className="mb-6 flex items-start gap-3 rounded-xl border border-amber-300 bg-amber-50 p-4">
+            <ShieldAlert className="mt-0.5 h-5 w-5 shrink-0 text-amber-600" />
+            <div className="text-sm text-amber-900">
+              <p className="font-bold">Login from a new device/IP detected.</p>
+              <p className="mt-0.5">
+                If this was you, no action is needed. Remember: your login is
+                strictly personal — sharing it with anyone else may lead to your
+                account being suspended by the admin.
+              </p>
+            </div>
+            <button
+              onClick={() => { sessionStorage.removeItem("sp_sec_alert"); setSecAlert(false); }}
+              className="ml-auto text-xs font-bold text-amber-700 hover:underline">
+              OK
+            </button>
+          </div>
+        )}
         {(agent?.name || user?.email) && (
           <p className="mb-6 text-sm text-charcoal/50">
             Signed in as{" "}

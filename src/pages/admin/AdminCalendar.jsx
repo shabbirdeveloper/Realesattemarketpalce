@@ -183,7 +183,7 @@ export default function AdminCalendar() {
               <Ban className="h-5 w-5 text-gold" /> Block dates
             </h3>
             <p className="mt-1 text-sm text-charcoal/55">
-              Maintenance ya bahar se aayi booking ke liye — in dates par koi book nahi kar sakega.
+              For maintenance or external bookings — these dates will be closed for booking.
             </p>
             <form onSubmit={doBlock} className="mt-4 flex flex-wrap items-end gap-3">
               <label className="text-xs font-bold uppercase text-charcoal/55">
@@ -212,7 +212,7 @@ export default function AdminCalendar() {
             {msg && <p className="mt-3 text-sm font-semibold text-charcoal/70">{msg}</p>}
             {groups.length === 0 && (
               <p className="mt-3 text-sm text-charcoal/50">
-                Is property par inventory set nahi hai — pehle Booking Setup se group banayen.
+                No inventory configured for this property — create a group in Booking Setup first.
               </p>
             )}
           </div>
@@ -221,7 +221,7 @@ export default function AdminCalendar() {
           <div className="card-luxe mt-6 p-5">
             <h3 className="font-serif text-lg font-bold text-charcoal">This month's reservations</h3>
             {listRows.length === 0 ? (
-              <p className="mt-3 text-sm text-charcoal/50">Is mahine koi booking ya block nahi.</p>
+              <p className="mt-3 text-sm text-charcoal/50">No bookings or blocks this month.</p>
             ) : (
               <div className="mt-3 divide-y divide-charcoal/10">
                 {listRows.map((r) => (
@@ -257,7 +257,7 @@ export default function AdminCalendar() {
 
       {!sel && (
         <p className="mt-8 text-center text-charcoal/50">
-          Upar se property select karein — uska poora calendar yahan khulega.
+          Select a property above to see its full calendar here.
         </p>
       )}
     </div>

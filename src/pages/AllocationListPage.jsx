@@ -19,8 +19,8 @@ export default function AllocationListPage() {
   if (!data || !data.rows?.length)
     return (
       <div className="flex min-h-screen items-center justify-center bg-cloud p-6 text-center text-charcoal/55">
-        Koi selection nahi mili — Admin → Property Table se properties select kar ke
-        "Allocation PDF" dabayen.
+        No selection found — select properties in Admin → Property Table and
+        click "Allocation PDF".
       </div>
     );
 

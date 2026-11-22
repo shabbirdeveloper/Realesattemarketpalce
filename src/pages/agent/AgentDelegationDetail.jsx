@@ -361,20 +361,20 @@ function SmartMatchModal({ delegation, onClose, onAdded }) {
         {need != null && results && (
           <div className={`px-5 py-2.5 text-sm font-bold ${remaining === 0 ? "bg-emerald-50 text-emerald-700" : "bg-gold/10 text-charcoal"}`}>
             {remaining === 0
-              ? `✓ Sab ${need} guests cover ho gaye!`
-              : `${covered} / ${need} guests covered — ${remaining} baqi`}
+              ? `✓ All ${need} guests covered!`
+              : `${covered} / ${need} guests covered — ${remaining} remaining`}
           </div>
         )}
 
         <div className="min-h-0 flex-1 overflow-y-auto">
           {results === null ? (
             <p className="p-10 text-center text-sm text-charcoal/45">
-              Dates aur guests dein, phir "Find Matches" — sirf wohi properties aayengi
-              jo un dates par available hain.
+              Enter dates and guests, then "Find Matches" — only properties
+              available on those dates will appear.
             </p>
           ) : results.length === 0 ? (
             <p className="p-10 text-center text-sm text-charcoal/45">
-              In dates par koi available inventory nahi mili. (Admin → Booking Setup mein
+              No available inventory found for these dates. (Configure inventory in
               rooms/units configure hone zaroori hain.)
             </p>
           ) : (

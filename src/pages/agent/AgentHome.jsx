@@ -26,7 +26,7 @@ export default function AgentHome() {
 
   if (!authLoading && !agent)
     return <div className="p-8"><div className="card-luxe p-10 text-center text-charcoal/60">
-      Agent profile nahi mila — admin se account approve karwayen.</div></div>;
+      Agent profile not found — please ask the admin to approve your account.</div></div>;
   if (!d) return <div className="p-8 text-charcoal/50">Loading dashboard…</div>;
 
   const { dels, bookings, quotes, prs } = d;
@@ -128,7 +128,7 @@ export default function AgentHome() {
           </div>
           {activity.length === 0 ? (
             <div className="p-8 text-center text-sm text-charcoal/45">
-              <p>Abhi koi activity nahi.</p>
+              <p>No activity yet.</p>
               <Link to="/agent/delegations" className="btn-gold mt-4 inline-flex">
                 <Plus className="h-4 w-4" /> Create your first delegation
               </Link>

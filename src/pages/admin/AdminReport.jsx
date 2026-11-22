@@ -75,7 +75,7 @@ export default function AdminReport() {
               <Building2 className="h-5 w-5 text-gold" /> Top properties by revenue
             </h2>
             {(data.top_properties || []).length === 0 ? (
-              <p className="mt-3 text-sm text-charcoal/50">Is mahine koi confirmed booking nahi.</p>
+              <p className="mt-3 text-sm text-charcoal/50">No confirmed bookings this month.</p>
             ) : (
               <div className="mt-4 space-y-3">
                 {data.top_properties.map((t, i) => (
@@ -103,7 +103,7 @@ export default function AdminReport() {
           <div className="card-luxe mt-6 p-6">
             <h2 className="font-serif text-lg font-bold text-charcoal">Top agents</h2>
             {(data.top_agents || []).length === 0 ? (
-              <p className="mt-3 text-sm text-charcoal/50">Koi data nahi.</p>
+              <p className="mt-3 text-sm text-charcoal/50">No data yet.</p>
             ) : (
               <table className="mt-4 w-full text-sm">
                 <thead>

@@ -37,8 +37,8 @@ export default function AgentDelegations() {
     return (
       <div className="p-8">
         <div className="card-luxe p-10 text-center text-charcoal/60">
-          Aapka agent profile nahi mila ya abhi approve nahi hua. Admin se
-          Agents tab mein apna account approve karwayen, phir dobara login karen.
+          Your agent profile was not found or is not approved yet. Please ask the
+          admin to approve your account in the Agents tab, then log in again.
         </div>
       </div>
     );

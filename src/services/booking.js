@@ -184,6 +184,14 @@ export async function listBookings({ agentId = null } = {}) {
   return data || [];
 }
 
+/** Security: record this login's IP/device; returns { new_ip, concurrent }. */
+export async function logLogin() {
+  need();
+  const { data, error } = await supabase.rpc("log_login");
+  if (error) throw error;
+  return data;
+}
+
 /** IDs of this agent's delegations that already contain the property. */
 export async function delegationsWithProperty(propertyId, agentId) {
   need();

@@ -133,12 +133,12 @@ function AdminPicker({ property, onDone }) {
 
   if (agents === null) return <p className="p-6 text-sm text-charcoal/50">Loading agents…</p>;
   if (agents.length === 0)
-    return <p className="p-6 text-center text-sm text-charcoal/55">Koi approved agent nahi hai.</p>;
+    return <p className="p-6 text-center text-sm text-charcoal/55">No approved agents yet.</p>;
 
   return (
     <div>
       <div className="px-5 pt-4">
-        <label className="block text-xs font-semibold text-charcoal/50">Agent — kis ki delegation mein add karna hai?
+        <label className="block text-xs font-semibold text-charcoal/50">Agent — whose delegation should this go to?
           <select className="field-luxe mt-1 w-full" value={agentId}
             onChange={(e) => setAgentId(e.target.value)}>
             <option value="">Select agent…</option>
@@ -150,7 +150,7 @@ function AdminPicker({ property, onDone }) {
       </div>
       {agentId
         ? <Picker key={agentId} property={property} agent={{ id: agentId }} onDone={onDone} adminLinks />
-        : <p className="px-5 pb-5 pt-3 text-xs text-charcoal/45">Agent select karte hi uski delegations yahan aa jayengi.</p>}
+        : <p className="px-5 pb-5 pt-3 text-xs text-charcoal/45">Select an agent to see their delegations here.</p>}
     </div>
   );
 }
@@ -182,8 +182,8 @@ function Picker({ property, agent, onDone, adminLinks = false }) {
       .map((x) => x.name);
     if (others.length > 0) {
       const ok = window.confirm(
-        `Yeh property pehle se "${others.join('", "')}" mein add hai.\n` +
-        `Kya "${d.name}" mein bhi add karni hai?`
+        `This property is already added to "${others.join('", "')}".\n` +
+        `Add it to "${d.name}" as well?`
       );
       if (!ok) return;
     }
@@ -191,7 +191,7 @@ function Picker({ property, agent, onDone, adminLinks = false }) {
     try {
       if (groupId && d.arrival && d.departure) {
         const free = await groupAvailability(groupId, d.arrival, d.departure);
-        if (free < 1) { alert("In dates par yeh property available nahi."); setAddingId(null); return; }
+        if (free < 1) { alert("This property is not available for these dates."); setAddingId(null); return; }
       }
       if (!adminLinks) localStorage.setItem("sp_active_delegation", d.id);
       await addItem({
@@ -207,7 +207,7 @@ function Picker({ property, agent, onDone, adminLinks = false }) {
   };
 
   const removeFrom = async (d) => {
-    if (!window.confirm(`"${d.name}" se yeh property remove karein?`)) return;
+    if (!window.confirm(`Remove this property from "${d.name}"?`)) return;
     setAddingId(d.id);
     try {
       await removePropertyFromDelegation(d.id, property.id);
@@ -236,7 +236,7 @@ function Picker({ property, agent, onDone, adminLinks = false }) {
 
       {dels.length === 0 ? (
         <div className="mt-4 rounded-xl bg-cloud p-4 text-center text-sm text-charcoal/60">
-          Abhi koi delegation nahi hai.
+          You have no delegations yet.
           <Link to={adminLinks ? "/admin/delegations" : "/agent/delegations"} className="mt-3 block font-bold text-gold hover:underline">
             + Create your first delegation
           </Link>
@@ -261,7 +261,7 @@ function Picker({ property, agent, onDone, adminLinks = false }) {
                   </p>
                   {already && (
                     <p className="mt-0.5 text-[11px] font-bold text-gold">
-                      ✓ Yeh property is delegation mein pehle se hai
+                      ✓ Already added to this delegation
                     </p>
                   )}
                 </div>
