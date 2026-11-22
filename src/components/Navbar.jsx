@@ -77,7 +77,7 @@ export default function Navbar() {
           : "border-gold/20 shadow-[0_10px_30px_rgba(0,0,0,0.10)]"
       }`}
     >
-      <nav className="relative flex h-[64px] items-center justify-between px-4 sm:px-7 lg:h-[88px]">
+      <nav className="relative flex h-[56px] items-center justify-between px-4 sm:px-7 lg:h-[68px]">
         <Logo />
 
         <ul className="absolute left-1/2 hidden -translate-x-1/2 items-center gap-7 lg:flex">
@@ -243,7 +243,7 @@ export default function Navbar() {
       )}
     </header>
     {/* Spacer so the floating navbar never covers page content */}
-    <div className="h-[84px] lg:h-[108px]" />
+    <div className="h-[76px] lg:h-[88px]" />
     </>
   );
 }
