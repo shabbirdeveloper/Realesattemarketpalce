@@ -50,6 +50,7 @@ import AdminDelegations from "./pages/admin/AdminDelegations.jsx";
 import ProposalPage from "./pages/ProposalPage.jsx";
 import ProposalPropertyPage from "./pages/ProposalPropertyPage.jsx";
 import SharedPropertyPage from "./pages/SharedPropertyPage.jsx";
+import AllocationListPage from "./pages/AllocationListPage.jsx";
 import AdminDirectory from "./pages/admin/AdminDirectory.jsx";
 
 import CustomerLogin from "./pages/customer/CustomerLogin.jsx";
@@ -95,6 +96,7 @@ export default function App() {
     pathname.startsWith("/proposal") ||
     pathname.startsWith("/quotation") ||
     pathname.startsWith("/p/") ||
+    pathname.startsWith("/allocation-list") ||
     pathname.startsWith("/brochure") ||
     pathname.startsWith("/admin") ||
     pathname === "/agent" ||
@@ -205,6 +207,7 @@ export default function App() {
               <Route path="/proposal/:token" element={<ProposalPage />} />
               <Route path="/proposal/:token/property/:pid" element={<ProposalPropertyPage />} />
               <Route path="/p/:token" element={<SharedPropertyPage />} />
+              <Route path="/allocation-list" element={<AllocationListPage />} />
 
               <Route path="*" element={<NotFoundPage />} />
             </Routes>

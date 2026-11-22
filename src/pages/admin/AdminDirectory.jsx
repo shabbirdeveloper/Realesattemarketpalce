@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
-import { Copy, ExternalLink, Pencil, Check } from "lucide-react";
+import { Copy, ExternalLink, Pencil, Check, FileText } from "lucide-react";
 import { getAllProperties } from "../../services/properties.js";
 import { supabase } from "../../lib/supabase.js";
 
@@ -13,6 +13,10 @@ export default function AdminDirectory() {
   const [rows, setRows] = useState(null);
   const [q, setQ] = useState("");
   const [copied, setCopied] = useState("");
+  const [sel, setSel] = useState({});          // propertyId -> true
+  const [listTitle, setListTitle] = useState("Allocation List");
+  const [listDates, setListDates] = useState("");
+  const [genBusy, setGenBusy] = useState(false);
 
   useEffect(() => { getAllProperties().then(setRows).catch(() => setRows([])); }, []);
 
@@ -29,7 +33,44 @@ export default function AdminDirectory() {
     } catch (e) { alert(e.message); }
   };
 
+  const generateAllocation = async () => {
+    const chosen = rows.filter((p) => sel[p.id]);
+    if (chosen.length === 0) return alert("Pehle properties select karen (checkbox).");
+    setGenBusy(true);
+    try {
+      const out = [];
+      for (const p of chosen) {
+        let link = null;
+        try {
+          const { data: token } = await supabase.rpc("create_property_link", {
+            p_property: p.id, p_days: 180,
+          });
+          if (token) link = `${window.location.origin}/p/${token}`;
+        } catch { /* link optional */ }
+        const congress = (p.nearbyPlaces || []).find((n) =>
+          `${n.type} ${n.name}`.toLowerCase().includes("congress"));
+        out.push({
+          title: p.title,
+          bedrooms: p.bedrooms,
+          congress: congress ? `${congress.distance} to Congress Center` : null,
+          description: p.shortDescription || p.fullDescription || "",
+          price: p.price,
+          link,
+        });
+      }
+      sessionStorage.setItem("sp_allocation", JSON.stringify({
+        title: listTitle || "Allocation List",
+        dates: listDates || "",
+        rows: out,
+      }));
+      window.open("/allocation-list", "_blank");
+    } catch (e) { alert(e.message); }
+    setGenBusy(false);
+  };
+
   if (!rows) return <div className="p-8 text-charcoal/50">Loading…</div>;
+
+  const selCount = Object.values(sel).filter(Boolean).length;
 
   const filtered = rows.filter((p) =>
     `${p.title} ${p.location} ${p.propertyType} ${p.address}`
@@ -48,10 +89,42 @@ export default function AdminDirectory() {
         <input className="field-luxe w-72" placeholder="Search…" value={q} onChange={(e) => setQ(e.target.value)} />
       </div>
 
+      {/* Allocation PDF toolbar */}
+      <div className="mb-4 flex flex-wrap items-end gap-3 rounded-2xl border border-gold/30 bg-gold/5 p-4">
+        <label className="text-xs font-semibold text-charcoal/50">List title
+          <input className="field-luxe mt-1 w-56" value={listTitle} onChange={(e) => setListTitle(e.target.value)} />
+        </label>
+        <label className="text-xs font-semibold text-charcoal/50">Rental dates (e.g. 16.01.–22.01.2027)
+          <input className="field-luxe mt-1 w-56" placeholder="16.01.–22.01.2027" value={listDates} onChange={(e) => setListDates(e.target.value)} />
+        </label>
+        <button disabled={genBusy || selCount === 0} onClick={generateAllocation}
+          className="btn-gold py-2.5 disabled:opacity-40">
+          <FileText className="h-4 w-4" />
+          {genBusy ? "Generating links…" : `Allocation PDF (${selCount} selected)`}
+        </button>
+        {selCount > 0 && (
+          <button onClick={() => setSel({})} className="text-xs font-semibold text-charcoal/50 underline">
+            clear selection
+          </button>
+        )}
+      </div>
+
       <div className="card-luxe overflow-x-auto">
         <table className="w-full min-w-[980px] text-sm">
           <thead>
             <tr className="border-b border-charcoal/[0.08] bg-cloud text-left text-[11px] font-bold uppercase tracking-wide text-charcoal/50">
+              <th className="px-3 py-3">
+                <input type="checkbox"
+                  checked={filtered.length > 0 && filtered.every((p) => sel[p.id])}
+                  onChange={(e) => {
+                    const v = e.target.checked;
+                    setSel((s) => {
+                      const n = { ...s };
+                      filtered.forEach((p) => { n[p.id] = v; });
+                      return n;
+                    });
+                  }} />
+              </th>
               <th className="px-4 py-3">Property</th>
               <th className="px-3 py-3">Location</th>
               <th className="px-3 py-3">Type</th>
@@ -68,6 +141,10 @@ export default function AdminDirectory() {
           <tbody className="divide-y divide-charcoal/[0.05]">
             {filtered.map((p) => (
               <tr key={p.id} className="hover:bg-cloud/60">
+                <td className="px-3 py-2.5">
+                  <input type="checkbox" checked={!!sel[p.id]}
+                    onChange={(e) => setSel((s) => ({ ...s, [p.id]: e.target.checked }))} />
+                </td>
                 <td className="px-4 py-2.5">
                   <div className="flex items-center gap-3">
                     {p.gallery?.[0]?.url && (
