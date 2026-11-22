@@ -74,20 +74,41 @@ export default function QuotationPage() {
 
         <div className="overflow-hidden rounded-2xl bg-white shadow-soft print:rounded-none print:shadow-none">
           {/* Header band */}
-          <div className="relative bg-charcoal px-8 py-5 text-white">
+          <div className="relative bg-charcoal px-8 py-6 text-white">
             <div className="absolute inset-x-0 bottom-0 h-1 bg-gold" />
-            <h1 className="font-serif text-3xl font-bold uppercase tracking-wide">Quotation</h1>
-            <div className="mt-4 flex flex-wrap gap-x-8 gap-y-1 text-sm text-white/80">
-              <span>No: <b className="text-white">{q.number}</b></span>
-              <span>Version: <b className="text-white">v{q.version}</b></span>
-              <span>Date: <b className="text-white">{new Date(q.created_at).toLocaleDateString("en-GB")}</b></span>
-              {q.valid_until && <span>Valid until: <b className="text-white">{q.valid_until}</b></span>}
+            <div className="flex flex-wrap items-center justify-between gap-4">
+              <div>
+                <p className="text-[10px] font-bold uppercase tracking-[0.35em] text-gold">
+                  Private &amp; Confidential
+                </p>
+                <h1 className="mt-1 font-serif text-3xl font-bold uppercase tracking-wide">
+                  Quotation
+                </h1>
+                {q.provisional && (
+                  <p className="mt-2 inline-block rounded bg-gold px-3 py-1 text-[11px] font-bold uppercase tracking-wide text-charcoal">
+                    Provisional — prices pending
+                  </p>
+                )}
+              </div>
+              <div className="grid grid-cols-2 gap-x-10 gap-y-2 text-right text-sm">
+                <div>
+                  <p className="text-[10px] uppercase tracking-wide text-white/50">No</p>
+                  <p className="font-bold text-white">{q.number}</p>
+                </div>
+                <div>
+                  <p className="text-[10px] uppercase tracking-wide text-white/50">Version</p>
+                  <p className="font-bold text-white">v{q.version}</p>
+                </div>
+                <div>
+                  <p className="text-[10px] uppercase tracking-wide text-white/50">Date</p>
+                  <p className="font-bold text-white">{new Date(q.created_at).toLocaleDateString("en-GB")}</p>
+                </div>
+                <div>
+                  <p className="text-[10px] uppercase tracking-wide text-white/50">Valid until</p>
+                  <p className="font-bold text-white">{q.valid_until || "—"}</p>
+                </div>
+              </div>
             </div>
-            {q.provisional && (
-              <p className="mt-3 inline-block rounded bg-gold px-3 py-1 text-xs font-bold uppercase tracking-wide text-charcoal">
-                Provisional — prices pending
-              </p>
-            )}
           </div>
 
           {/* Parties */}
