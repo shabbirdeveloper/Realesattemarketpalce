@@ -184,6 +184,19 @@ export async function listBookings({ agentId = null } = {}) {
   return data || [];
 }
 
+/** IDs of this agent's delegations that already contain the property. */
+export async function delegationsWithProperty(propertyId, agentId) {
+  need();
+  const { data, error } = await supabase
+    .from("delegation_items")
+    .select("delegation_id, delegations!inner(agent_id)")
+    .eq("property_id", propertyId)
+    .neq("status", "removed")
+    .eq("delegations.agent_id", agentId);
+  if (error) throw error;
+  return [...new Set((data || []).map((r) => r.delegation_id))];
+}
+
 export async function cancelBooking(bookingId) {
   need();
   const { data, error } = await supabase.rpc("cancel_booking", { p_booking: bookingId });

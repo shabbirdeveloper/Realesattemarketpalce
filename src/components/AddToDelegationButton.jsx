@@ -3,7 +3,7 @@ import { Link } from "react-router-dom";
 import { Briefcase, X, Check, Plus } from "lucide-react";
 import { useAuth } from "../context/AuthContext.jsx";
 import {
-  listDelegations, createDelegation, addItem, listGroups, groupAvailability,
+  listDelegations, addItem, listGroups, groupAvailability, delegationsWithProperty,
 } from "../services/booking.js";
 
 /**
@@ -95,85 +95,51 @@ export default function AddToDelegationButton({ property, variant = "icon", clas
 
 function Picker({ property, agent, onDone }) {
   const [dels, setDels] = useState(null);
-  const [delId, setDelId] = useState(localStorage.getItem("sp_active_delegation") || "");
-  const [newName, setNewName] = useState("");
   const [groups, setGroups] = useState([]);
   const [groupId, setGroupId] = useState("");
-  const [checkIn, setCheckIn] = useState("");
-  const [checkOut, setCheckOut] = useState("");
-  const [units, setUnits] = useState(1);
-  const [guests, setGuests] = useState("");
-  const [remaining, setRemaining] = useState(null);
-  const [saving, setSaving] = useState(false);
+  const [addingId, setAddingId] = useState(null);
+  const [addedIds, setAddedIds] = useState([]);
+  const [inIds, setInIds] = useState([]);   // delegations that already have this property
 
   useEffect(() => {
-    listDelegations(agent.id).then((d) => {
-      setDels(d);
-      if (!delId && d[0]) setDelId(d[0].id);
-    }).catch(() => setDels([]));
+    listDelegations(agent.id).then(setDels).catch(() => setDels([]));
+    delegationsWithProperty(property.id, agent.id).then(setInIds).catch(() => {});
     listGroups(property.id).then((gs) => {
       setGroups(gs);
-      if (gs.length === 1) setGroupId(gs[0].id);
+      if (gs[0]) setGroupId(gs[0].id);
     }).catch(() => {});
     // eslint-disable-next-line
   }, []);
 
-  useEffect(() => {
-    const d = (dels || []).find((x) => x.id === delId);
-    if (d) { setCheckIn(d.arrival || ""); setCheckOut(d.departure || ""); }
-  }, [delId, dels]);
-
-  useEffect(() => {
-    if (groupId && checkIn && checkOut && checkOut > checkIn)
-      groupAvailability(groupId, checkIn, checkOut).then(setRemaining).catch(() => {});
-    else setRemaining(null);
-  }, [groupId, checkIn, checkOut]);
-
-  const add = async () => {
-    setSaving(true);
+  const addTo = async (d) => {
+    setAddingId(d.id);
     try {
-      let id = delId;
-      if (id === "__new__" || !id) {
-        if (!newName.trim()) { alert("Delegation ka naam likhen."); setSaving(false); return; }
-        const d = await createDelegation({ agent_id: agent.id, name: newName.trim() });
-        id = d.id;
+      if (groupId && d.arrival && d.departure) {
+        const free = await groupAvailability(groupId, d.arrival, d.departure);
+        if (free < 1) { alert("In dates par yeh property available nahi."); setAddingId(null); return; }
       }
-      if (!checkIn || !checkOut || checkOut <= checkIn) {
-        alert("Sahi check-in / check-out dates chunen."); setSaving(false); return;
-      }
-      localStorage.setItem("sp_active_delegation", id);
+      localStorage.setItem("sp_active_delegation", d.id);
       await addItem({
-        delegation_id: id, property_id: property.id,
-        group_id: groupId || null, units: Number(units) || 1,
-        check_in: checkIn, check_out: checkOut,
-        guests: guests ? Number(guests) : null,
+        delegation_id: d.id, property_id: property.id,
+        group_id: groupId || null, units: 1,
+        check_in: d.arrival, check_out: d.departure,
+        guests: d.total_guests || null,
       });
-      onDone();
+      setAddedIds((a) => [...a, d.id]);
+      window.dispatchEvent(new Event("basket-changed"));
     } catch (e) { alert(e.message); }
-    setSaving(false);
+    setAddingId(null);
   };
 
   if (dels === null) return <p className="p-6 text-sm text-charcoal/50">Loading…</p>;
 
   return (
-    <div className="space-y-3 p-5">
+    <div className="p-5">
       <p className="text-sm font-semibold text-charcoal">{property.title}</p>
 
-      <label className="block text-xs font-semibold text-charcoal/50">Delegation
-        <select className="field-luxe mt-1 w-full" value={delId} onChange={(e) => setDelId(e.target.value)}>
-          {dels.map((d) => <option key={d.id} value={d.id}>{d.name}</option>)}
-          <option value="__new__">+ New delegation…</option>
-        </select>
-      </label>
-      {(delId === "__new__" || dels.length === 0) && (
-        <input className="field-luxe w-full" placeholder="New delegation name"
-          value={newName} onChange={(e) => setNewName(e.target.value)} />
-      )}
-
-      {groups.length > 0 && (
-        <label className="block text-xs font-semibold text-charcoal/50">Room / Unit type
+      {groups.length > 1 && (
+        <label className="mt-3 block text-xs font-semibold text-charcoal/50">Room / Unit type
           <select className="field-luxe mt-1 w-full" value={groupId} onChange={(e) => setGroupId(e.target.value)}>
-            <option value="">Select…</option>
             {groups.map((g) => (
               <option key={g.id} value={g.id}>{g.name} — sleeps {g.capacity}</option>
             ))}
@@ -181,30 +147,69 @@ function Picker({ property, agent, onDone }) {
         </label>
       )}
 
-      <div className="grid grid-cols-2 gap-3">
-        <label className="text-xs font-semibold text-charcoal/50">Check-in
-          <input type="date" className="field-luxe mt-1" value={checkIn} onChange={(e) => setCheckIn(e.target.value)} />
-        </label>
-        <label className="text-xs font-semibold text-charcoal/50">Check-out
-          <input type="date" className="field-luxe mt-1" value={checkOut} onChange={(e) => setCheckOut(e.target.value)} />
-        </label>
-        <label className="text-xs font-semibold text-charcoal/50">Units / rooms
-          <input type="number" min="1" className="field-luxe mt-1" value={units} onChange={(e) => setUnits(e.target.value)} />
-        </label>
-        <label className="text-xs font-semibold text-charcoal/50">Guests
-          <input type="number" min="1" className="field-luxe mt-1" value={guests} onChange={(e) => setGuests(e.target.value)} />
-        </label>
-      </div>
-
-      {remaining != null && (
-        <p className={`text-xs font-bold ${remaining >= units ? "text-emerald-600" : "text-red-500"}`}>
-          {remaining === 0 ? "Sold out for these dates" : `${remaining} available for these dates`}
-        </p>
+      {dels.length === 0 ? (
+        <div className="mt-4 rounded-xl bg-cloud p-4 text-center text-sm text-charcoal/60">
+          Abhi koi delegation nahi hai.
+          <Link to="/agent/delegations" className="mt-3 block font-bold text-gold hover:underline">
+            + Create your first delegation
+          </Link>
+        </div>
+      ) : (
+        <div className="mt-3 max-h-72 space-y-2 overflow-y-auto">
+          {dels.map((d) => {
+            const added = addedIds.includes(d.id);
+            const already = !added && inIds.includes(d.id);
+            const noDates = !d.arrival || !d.departure;
+            return (
+              <div key={d.id}
+                className={`flex items-center gap-3 rounded-xl border px-4 py-3 ${
+                  already ? "border-gold/40 bg-gold/5" : "border-charcoal/10 bg-white"}`}>
+                <Briefcase className="h-4 w-4 shrink-0 text-gold" />
+                <div className="min-w-0 flex-1">
+                  <p className="truncate text-sm font-bold text-charcoal">{d.name}</p>
+                  <p className="truncate text-xs text-charcoal/50">
+                    {noDates ? "No dates set" : `${d.arrival} → ${d.departure}`}
+                    {d.total_guests ? ` · ${d.total_guests} guests` : ""}
+                    {d.country ? ` · ${d.country}` : ""}
+                  </p>
+                  {already && (
+                    <p className="mt-0.5 text-[11px] font-bold text-gold">
+                      ✓ Yeh property is delegation mein pehle se hai
+                    </p>
+                  )}
+                </div>
+                {added ? (
+                  <span className="flex items-center gap-1 text-xs font-bold text-emerald-600">
+                    <Check className="h-4 w-4" /> Added
+                  </span>
+                ) : noDates ? (
+                  <Link to={`/agent/delegations/${d.id}`}
+                    className="whitespace-nowrap text-xs font-bold text-charcoal/45 hover:text-gold">
+                    Set dates →
+                  </Link>
+                ) : (
+                  <button onClick={() => addTo(d)} disabled={addingId === d.id}
+                    className={`whitespace-nowrap px-3 py-1.5 text-xs ${already ? "btn-outline" : "btn-gold"}`}>
+                    <Plus className="h-3.5 w-3.5" /> {addingId === d.id ? "…" : already ? "Add again" : "Add"}
+                  </button>
+                )}
+              </div>
+            );
+          })}
+        </div>
       )}
 
-      <button disabled={saving} onClick={add} className="btn-gold w-full py-3">
-        <Plus className="h-4 w-4" /> {saving ? "Adding…" : "Add to Basket"}
-      </button>
+      <div className="mt-4 flex items-center justify-between text-xs">
+        <Link to="/agent/delegations" className="font-bold text-gold hover:underline">
+          + New delegation
+        </Link>
+        {addedIds.length > 0 && (
+          <button onClick={onDone} className="font-bold text-charcoal/60 hover:text-charcoal">
+            Done
+          </button>
+        )}
+      </div>
     </div>
   );
 }
+
