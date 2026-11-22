@@ -97,6 +97,15 @@ export async function groupAvailability(groupId, checkIn, checkOut) {
   return data ?? 0;
 }
 
+export async function findMatchingProperties(checkIn, checkOut, guests = null, location = null) {
+  need();
+  const { data, error } = await supabase.rpc("find_matching_properties", {
+    p_in: checkIn, p_out: checkOut, p_guests: guests, p_location: location || null,
+  });
+  if (error) throw error;
+  return Array.isArray(data) ? data : [];
+}
+
 export async function shortlistCount(propertyId) {
   need();
   const { data, error } = await supabase.rpc("shortlist_count", { p_property: propertyId });

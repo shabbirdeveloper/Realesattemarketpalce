@@ -81,44 +81,79 @@ export default function QuotationPage() {
             </div>
           </div>
 
-          {/* Items */}
-          <div className="divide-y divide-charcoal/10">
-            {(q.quotation_items || []).sort((a, b) => a.sort_order - b.sort_order).map((it) => (
-              <div key={it.id} className="q-item flex gap-4 px-8 py-5">
-                {it.image_url && (
-                  <img src={it.image_url} alt="" className="h-20 w-28 shrink-0 rounded-lg object-cover" />
-                )}
-                <div className="min-w-0 flex-1">
-                  <p className="font-serif font-bold uppercase text-charcoal">{it.property_title}</p>
-                  <p className="text-sm text-charcoal/55">
-                    {it.location}{it.group_name ? ` · ${it.group_name}` : ""}
-                  </p>
-                  <p className="mt-1 text-xs text-charcoal/50">
-                    {it.check_in} → {it.check_out}
-                    {nights(it.check_in, it.check_out) ? ` · ${nights(it.check_in, it.check_out)} nights` : ""}
-                    · {it.units} unit{it.units > 1 ? "s" : ""}
-                    {it.capacity ? ` · sleeps ${it.capacity}/unit` : ""}
-                    {it.guests ? ` · ${it.guests} guests` : ""}
-                  </p>
-                  {base && it.property_id && (
-                    <a href={`${base}/property/${it.property_id}`}
-                      className="mt-1 inline-block text-xs font-bold text-gold underline underline-offset-2">
-                      View Property Details →
-                    </a>
-                  )}
-                </div>
-                <div className="shrink-0 text-right">
-                  {it.line_total_minor != null && it.show_price ? (
-                    <>
-                      <p className="font-serif text-lg font-bold text-charcoal">{chf(it.line_total_minor)}</p>
-                      <p className="text-[11px] text-charcoal/45">{chf(it.unit_price_minor)} / {it.basis}</p>
-                    </>
-                  ) : (
-                    <p className="rounded bg-amber-50 px-2 py-1 text-[11px] font-bold text-amber-600">PRICE PENDING</p>
-                  )}
-                </div>
-              </div>
-            ))}
+          {/* Items — professional table */}
+          <div className="px-8 py-6">
+            <table className="w-full border-collapse text-sm">
+              <thead>
+                <tr className="bg-charcoal text-left text-[10px] font-bold uppercase tracking-wider text-white">
+                  <th className="border border-charcoal px-2 py-2.5">#</th>
+                  <th className="border border-charcoal px-3 py-2.5">Property</th>
+                  <th className="border border-charcoal px-3 py-2.5">Room / Unit</th>
+                  <th className="border border-charcoal px-3 py-2.5">Dates</th>
+                  <th className="border border-charcoal px-2 py-2.5 text-center">Nights</th>
+                  <th className="border border-charcoal px-2 py-2.5 text-center">Units</th>
+                  <th className="border border-charcoal px-2 py-2.5 text-center">Guests</th>
+                  <th className="border border-charcoal px-3 py-2.5 text-right">Rate</th>
+                  <th className="border border-charcoal px-3 py-2.5 text-right">Total</th>
+                </tr>
+              </thead>
+              <tbody>
+                {(q.quotation_items || [])
+                  .sort((a, b) => a.sort_order - b.sort_order)
+                  .map((it, idx) => (
+                    <tr key={it.id} className="q-item align-top odd:bg-white even:bg-cloud/60">
+                      <td className="border border-charcoal/15 px-2 py-2.5 text-charcoal/50">{idx + 1}</td>
+                      <td className="border border-charcoal/15 px-3 py-2.5">
+                        <div className="flex items-center gap-2.5">
+                          {it.image_url && (
+                            <img src={it.image_url} alt="" className="h-12 w-16 shrink-0 rounded object-cover" />
+                          )}
+                          <div className="min-w-0">
+                            <p className="font-bold uppercase leading-tight text-charcoal">{it.property_title}</p>
+                            <p className="text-[11px] text-charcoal/50">{it.location}</p>
+                            {base && it.property_id && (
+                              <a href={`${base}/property/${it.property_id}`}
+                                className="text-[11px] font-bold text-gold underline underline-offset-2">
+                                View Property Details →
+                              </a>
+                            )}
+                          </div>
+                        </div>
+                      </td>
+                      <td className="border border-charcoal/15 px-3 py-2.5 text-charcoal/70">
+                        {it.group_name || "—"}
+                        {it.capacity ? <span className="block text-[10px] text-charcoal/45">sleeps {it.capacity}</span> : null}
+                      </td>
+                      <td className="border border-charcoal/15 px-3 py-2.5 whitespace-nowrap text-charcoal/70">
+                        {it.check_in}<br />→ {it.check_out}
+                      </td>
+                      <td className="border border-charcoal/15 px-2 py-2.5 text-center">
+                        {nights(it.check_in, it.check_out) ?? "—"}
+                      </td>
+                      <td className="border border-charcoal/15 px-2 py-2.5 text-center">{it.units}</td>
+                      <td className="border border-charcoal/15 px-2 py-2.5 text-center">{it.guests ?? "—"}</td>
+                      <td className="border border-charcoal/15 px-3 py-2.5 text-right whitespace-nowrap">
+                        {it.unit_price_minor != null && it.show_price
+                          ? <>{chf(it.unit_price_minor)}<span className="block text-[10px] text-charcoal/45">per {it.basis}</span></>
+                          : <span className="text-[10px] font-bold text-amber-600">PENDING</span>}
+                      </td>
+                      <td className="border border-charcoal/15 px-3 py-2.5 text-right font-bold whitespace-nowrap">
+                        {it.line_total_minor != null && it.show_price ? chf(it.line_total_minor) : "—"}
+                      </td>
+                    </tr>
+                  ))}
+              </tbody>
+              <tfoot>
+                <tr className="q-total">
+                  <td colSpan={8} className="border border-charcoal bg-charcoal px-3 py-3 text-right text-xs font-bold uppercase tracking-wide text-white">
+                    {q.provisional ? "Provisional Total (pending items excluded)" : "Grand Total"}
+                  </td>
+                  <td className="border border-charcoal bg-charcoal px-3 py-3 text-right font-serif text-lg font-bold text-gold whitespace-nowrap">
+                    {q.provisional && !q.total_minor ? "TBC" : chf(q.total_minor)}
+                  </td>
+                </tr>
+              </tfoot>
+            </table>
           </div>
 
           {/* Total */}

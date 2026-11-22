@@ -2,16 +2,17 @@ import { useEffect, useMemo, useState } from "react";
 import { useParams, Link } from "react-router-dom";
 import {
   ArrowLeft, Plus, Trash2, Calendar, Users, Tag, Share2,
-  FileText, CheckCircle2, AlertCircle, X, Copy,
+  FileText, CheckCircle2, AlertCircle, X, Copy, Sparkles,
 } from "lucide-react";
 import { useAuth } from "../../context/AuthContext.jsx";
 import {
   getDelegation, addItem, removeItem, itemPrice, listGroups,
   groupAvailability, shortlistCount, createPriceRequest,
   confirmBooking, issueQuotation, listQuotations, createShareLink,
-  revokeShareLink, chf,
+  revokeShareLink, chf, findMatchingProperties,
 } from "../../services/booking.js";
 import { getAllProperties } from "../../services/properties.js";
+import { locations } from "../../data/sampleProperties.js";
 
 export default function AgentDelegationDetail() {
   const { id } = useParams();
@@ -21,6 +22,7 @@ export default function AgentDelegationDetail() {
   const [avail, setAvail] = useState({});      // itemId -> remaining units
   const [quotes, setQuotes] = useState([]);
   const [addOpen, setAddOpen] = useState(false);
+  const [matchOpen, setMatchOpen] = useState(false);
   const [busy, setBusy] = useState("");
   const [lastToken, setLastToken] = useState(null);
   const [lastPdf, setLastPdf] = useState(null);
@@ -115,9 +117,15 @@ export default function AgentDelegationDetail() {
             {d.total_guests && <span className="flex items-center gap-1"><Users className="h-4 w-4 text-gold" />{d.total_guests} guests</span>}
           </p>
         </div>
-        <button onClick={() => setAddOpen(true)} className="btn-gold">
-          <Plus className="h-4 w-4" /> Add Property
-        </button>
+        <div className="flex gap-2">
+          <button onClick={() => setMatchOpen(true)}
+            className="btn bg-charcoal text-white hover:bg-gold">
+            <Sparkles className="h-4 w-4" /> Smart Match
+          </button>
+          <button onClick={() => setAddOpen(true)} className="btn-gold">
+            <Plus className="h-4 w-4" /> Add Property
+          </button>
+        </div>
       </div>
 
       {err && (
@@ -251,6 +259,169 @@ export default function AgentDelegationDetail() {
           onAdded={() => { setAddOpen(false); load(); }}
         />
       )}
+
+      {matchOpen && (
+        <SmartMatchModal
+          delegation={d}
+          onClose={() => setMatchOpen(false)}
+          onAdded={() => load()}
+        />
+      )}
+    </div>
+  );
+}
+
+/* ---------- Smart Match modal ---------- */
+function SmartMatchModal({ delegation, onClose, onAdded }) {
+  const [checkIn, setCheckIn] = useState(delegation.arrival || "");
+  const [checkOut, setCheckOut] = useState(delegation.departure || "");
+  const [guests, setGuests] = useState(delegation.total_guests || "");
+  const [loc, setLoc] = useState("");
+  const [results, setResults] = useState(null);
+  const [covered, setCovered] = useState(0);   // guests covered by items added now
+  const [addedIds, setAddedIds] = useState({}); // group_id -> units added
+  const [busy, setBusy] = useState("");
+
+  const search = async () => {
+    if (!checkIn || !checkOut || checkOut <= checkIn)
+      return alert("Sahi check-in / check-out dates dein.");
+    setBusy("search");
+    try {
+      const rows = await findMatchingProperties(
+        checkIn, checkOut, guests ? Number(guests) : null, loc || null
+      );
+      setResults(rows);
+      setCovered(0); setAddedIds({});
+    } catch (e) { alert(e.message); }
+    setBusy("");
+  };
+
+  const need = guests ? Number(guests) : null;
+  const remaining = need != null ? Math.max(0, need - covered) : null;
+
+  const suggestedUnits = (r) => {
+    if (remaining == null || remaining === 0) return 1;
+    return Math.min(r.free_units, Math.max(1, Math.ceil(remaining / r.capacity)));
+  };
+
+  const addRow = async (r, units) => {
+    setBusy(r.group_id);
+    try {
+      await addItem({
+        delegation_id: delegation.id,
+        property_id: r.property_id,
+        group_id: r.group_id,
+        units,
+        check_in: checkIn, check_out: checkOut,
+        guests: Math.min(units * r.capacity, remaining ?? units * r.capacity) || null,
+      });
+      setCovered((c) => c + units * r.capacity);
+      setAddedIds((m) => ({ ...m, [r.group_id]: units }));
+      window.dispatchEvent(new Event("basket-changed"));
+      onAdded();
+    } catch (e) { alert(e.message); }
+    setBusy("");
+  };
+
+  const nightsN = checkIn && checkOut ? Math.round((new Date(checkOut) - new Date(checkIn)) / 86400000) : 0;
+
+  return (
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-charcoal/50 p-4">
+      <div className="flex max-h-[90vh] w-full max-w-3xl flex-col overflow-hidden rounded-2xl bg-white shadow-lift">
+        <div className="flex items-center justify-between border-b border-charcoal/[0.06] px-5 py-4">
+          <h2 className="flex items-center gap-2 font-serif text-lg font-bold text-charcoal">
+            <Sparkles className="h-5 w-5 text-gold" /> Smart Match — {delegation.name}
+          </h2>
+          <button onClick={onClose}><X className="h-5 w-5 text-charcoal/50" /></button>
+        </div>
+
+        <div className="grid grid-cols-2 gap-3 border-b border-charcoal/[0.06] p-4 sm:grid-cols-5">
+          <label className="text-xs font-semibold text-charcoal/50">Check-in
+            <input type="date" className="field-luxe mt-1" value={checkIn} onChange={(e) => setCheckIn(e.target.value)} />
+          </label>
+          <label className="text-xs font-semibold text-charcoal/50">Check-out
+            <input type="date" className="field-luxe mt-1" value={checkOut} onChange={(e) => setCheckOut(e.target.value)} />
+          </label>
+          <label className="text-xs font-semibold text-charcoal/50">Total guests
+            <input type="number" min="1" className="field-luxe mt-1" value={guests} onChange={(e) => setGuests(e.target.value)} />
+          </label>
+          <label className="text-xs font-semibold text-charcoal/50">Location / Area
+            <select className="field-luxe mt-1" value={loc} onChange={(e) => setLoc(e.target.value)}>
+              <option value="">All Locations</option>
+              {locations.map((l) => <option key={l} value={l}>{l}</option>)}
+            </select>
+          </label>
+          <div className="flex items-end">
+            <button disabled={busy === "search"} onClick={search} className="btn-gold w-full py-2.5">
+              {busy === "search" ? "Searching…" : "Find Matches"}
+            </button>
+          </div>
+        </div>
+
+        {need != null && results && (
+          <div className={`px-5 py-2.5 text-sm font-bold ${remaining === 0 ? "bg-emerald-50 text-emerald-700" : "bg-gold/10 text-charcoal"}`}>
+            {remaining === 0
+              ? `✓ Sab ${need} guests cover ho gaye!`
+              : `${covered} / ${need} guests covered — ${remaining} baqi`}
+          </div>
+        )}
+
+        <div className="min-h-0 flex-1 overflow-y-auto">
+          {results === null ? (
+            <p className="p-10 text-center text-sm text-charcoal/45">
+              Dates aur guests dein, phir "Find Matches" — sirf wohi properties aayengi
+              jo un dates par available hain.
+            </p>
+          ) : results.length === 0 ? (
+            <p className="p-10 text-center text-sm text-charcoal/45">
+              In dates par koi available inventory nahi mili. (Admin → Booking Setup mein
+              rooms/units configure hone zaroori hain.)
+            </p>
+          ) : (
+            <div className="divide-y divide-charcoal/[0.05]">
+              {results.map((r) => {
+                const added = addedIds[r.group_id];
+                const su = suggestedUnits(r);
+                return (
+                  <div key={r.group_id} className="flex flex-wrap items-center gap-3 px-5 py-3">
+                    {r.image && <img src={r.image} alt="" className="h-12 w-16 shrink-0 rounded-lg object-cover" />}
+                    <div className="min-w-[180px] flex-1">
+                      <p className="font-bold leading-tight text-charcoal">{r.title}</p>
+                      <p className="text-xs text-charcoal/50">
+                        {r.location} · {r.group_name} · sleeps {r.capacity}/unit
+                        {r.instant ? " · Instant" : " · Enquiry"}
+                      </p>
+                    </div>
+                    <span className="rounded-full bg-emerald-50 px-2.5 py-1 text-[11px] font-bold text-emerald-700">
+                      {r.free_units} free
+                    </span>
+                    <span className="w-28 text-right text-sm font-semibold">
+                      {r.price_minor != null
+                        ? <>{chf(r.price_minor)}<span className="block text-[10px] font-normal text-charcoal/45">/{r.basis}{r.basis === "night" && nightsN ? ` × ${nightsN}n` : ""}</span></>
+                        : <span className="text-[10px] font-bold text-amber-600">PRICE ON REQUEST</span>}
+                    </span>
+                    {added ? (
+                      <span className="flex items-center gap-1 rounded-full bg-charcoal px-3 py-1.5 text-xs font-bold text-white">
+                        <CheckCircle2 className="h-3.5 w-3.5" /> {added} added
+                      </span>
+                    ) : (
+                      <button disabled={busy === r.group_id} onClick={() => addRow(r, su)}
+                        className="btn-gold px-3 py-1.5 text-xs">
+                        <Plus className="h-3.5 w-3.5" /> Add {su} unit{su > 1 ? "s" : ""}
+                        {need != null ? ` (${Math.min(su * r.capacity, remaining || su * r.capacity)} guests)` : ""}
+                      </button>
+                    )}
+                  </div>
+                );
+              })}
+            </div>
+          )}
+        </div>
+
+        <div className="border-t border-charcoal/[0.06] p-4 text-right">
+          <button onClick={onClose} className="btn-outline px-6 py-2.5">Done</button>
+        </div>
+      </div>
     </div>
   );
 }
