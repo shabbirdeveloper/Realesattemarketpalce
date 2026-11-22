@@ -17,7 +17,8 @@ import NotificationsBell from "../../components/NotificationsBell.jsx";
 import { useAuth } from "../../context/AuthContext.jsx";
 
 const links = [
-  { to: "/agent", label: "My Listings", icon: LayoutDashboard, end: true },
+  { to: "/agent", label: "Dashboard", icon: LayoutDashboard, end: true },
+  { to: "/agent/listings", label: "My Listings", icon: PlusCircle },
   { to: "/agent/new", label: "Add Listing", icon: PlusCircle },
   { to: "/agent/delegations", label: "Delegations", icon: Briefcase },
   { to: "/agent/bookings", label: "Bookings", icon: CalendarCheck },

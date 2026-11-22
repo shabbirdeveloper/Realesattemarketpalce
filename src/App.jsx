@@ -37,6 +37,7 @@ import AgentPropertyForm from "./pages/agent/AgentPropertyForm.jsx";
 import AgentProfileEdit from "./pages/agent/AgentProfileEdit.jsx";
 import AgentRequests from "./pages/agent/AgentRequests.jsx";
 import AgentMessages from "./pages/agent/AgentMessages.jsx";
+import AgentHome from "./pages/agent/AgentHome.jsx";
 import AgentDelegations from "./pages/agent/AgentDelegations.jsx";
 import AgentDelegationDetail from "./pages/agent/AgentDelegationDetail.jsx";
 import AgentBookings from "./pages/agent/AgentBookings.jsx";
@@ -179,7 +180,8 @@ export default function App() {
                   </RequireRole>
                 }
               >
-                <Route index element={<AgentDashboard />} />
+                <Route index element={<AgentHome />} />
+                <Route path="listings" element={<AgentDashboard />} />
                 <Route path="new" element={<AgentPropertyForm />} />
                 <Route path="edit/:slug" element={<AgentPropertyForm />} />
                 <Route path="requests" element={<AgentRequests />} />
