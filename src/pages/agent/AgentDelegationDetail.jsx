@@ -5,6 +5,7 @@ import {
   FileText, CheckCircle2, AlertCircle, X, Copy, Sparkles,
 } from "lucide-react";
 import { useAuth } from "../../context/AuthContext.jsx";
+import { supabase } from "../../lib/supabase.js";
 import { ACTIVE_LOCATIONS } from "./AgentDelegations.jsx";
 import {
   getDelegation, addItem, removeItem, itemPrice, listGroups,
@@ -28,6 +29,7 @@ export default function AgentDelegationDetail() {
   const [lastToken, setLastToken] = useState(null);
   const [lastPdf, setLastPdf] = useState(null);
   const [err, setErr] = useState("");
+  const [pimg, setPimg] = useState({}); // property_id -> {img, slug}
 
   const load = async () => {
     const data = await getDelegation(id);
@@ -43,6 +45,27 @@ export default function AgentDelegationDetail() {
     }
   };
   useEffect(() => { load().catch((e) => setErr(e.message)); /* eslint-disable-next-line */ }, [id]);
+
+  useEffect(() => {
+    const ids = [...new Set((d?.delegation_items || [])
+      .map((i) => i.property_id).filter(Boolean))];
+    if (!ids.length) return;
+    supabase
+      .from("properties")
+      .select("id,slug,property_images(url,sort_order)")
+      .in("id", ids)
+      .then(({ data }) => {
+        const m = {};
+        (data || []).forEach((pr) => {
+          m[pr.id] = {
+            slug: pr.slug,
+            img: (pr.property_images || [])
+              .sort((a, b) => a.sort_order - b.sort_order)[0]?.url,
+          };
+        });
+        setPimg(m);
+      });
+  }, [d]);
 
   const items = useMemo(
     () => (d?.delegation_items || []).filter((i) => i.status !== "removed"),
@@ -161,9 +184,23 @@ export default function AgentDelegationDetail() {
               const p = prices[it.id]; const a = avail[it.id];
               return (
                 <div key={it.id} className="flex flex-wrap items-center gap-3 px-5 py-4">
+                  {pimg[it.property_id]?.img && (
+                    pimg[it.property_id]?.slug ? (
+                      <Link to={`/property/${pimg[it.property_id].slug}`} className="shrink-0">
+                        <img src={pimg[it.property_id].img} alt=""
+                          className="h-14 w-20 rounded-lg object-cover" />
+                      </Link>
+                    ) : (
+                      <img src={pimg[it.property_id].img} alt=""
+                        className="h-14 w-20 shrink-0 rounded-lg object-cover" />
+                    )
+                  )}
                   <div className="min-w-[220px] flex-1">
                     <p className="font-bold text-charcoal">
-                      {it.properties?.title}
+                      {pimg[it.property_id]?.slug ? (
+                        <Link to={`/property/${pimg[it.property_id].slug}`}
+                          className="hover:text-gold">{it.properties?.title}</Link>
+                      ) : it.properties?.title}
                       {it.inventory_groups?.name ? ` — ${it.inventory_groups.name}` : ""}
                     </p>
                     <p className="text-xs text-charcoal/55">
