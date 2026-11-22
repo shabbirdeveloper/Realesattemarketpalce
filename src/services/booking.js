@@ -197,6 +197,18 @@ export async function delegationsWithProperty(propertyId, agentId) {
   return [...new Set((data || []).map((r) => r.delegation_id))];
 }
 
+/** Remove a property from a delegation's basket (all its selected items). */
+export async function removePropertyFromDelegation(delegationId, propertyId) {
+  need();
+  const { error } = await supabase
+    .from("delegation_items")
+    .update({ status: "removed" })
+    .eq("delegation_id", delegationId)
+    .eq("property_id", propertyId)
+    .eq("status", "selected");
+  if (error) throw error;
+}
+
 export async function cancelBooking(bookingId) {
   need();
   const { data, error } = await supabase.rpc("cancel_booking", { p_booking: bookingId });

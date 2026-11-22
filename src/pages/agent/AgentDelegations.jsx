@@ -1,3 +1,4 @@
+import { EVENT_DATES } from "../../config/event.js";
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { Plus, Users, Calendar, X } from "lucide-react";
@@ -7,7 +8,7 @@ import { listDelegations, createDelegation } from "../../services/booking.js";
 
 const empty = {
   name: "", client_name: "", client_contact: "", country: "",
-  event_name: "", arrival: "", departure: "", total_guests: "",
+  event_name: "", arrival: EVENT_DATES.from, departure: EVENT_DATES.to, total_guests: "",
   rooms_required: "", requirements: "",
 };
 

@@ -1,3 +1,4 @@
+import { EVENT_DATES } from "../config/event.js";
 import { Link } from "react-router-dom";
 import {
   Star,
@@ -114,7 +115,7 @@ export default function ContactAgentCard({
             value={`SP-${String(property.id).padStart(4, "0")}`}
           />
           <InfoRow label="Status" value={property.status} />
-          <InfoRow label="Availability" value={property.availability} />
+          <InfoRow label="Event Dates" value={EVENT_DATES.label} />
           <InfoRow label="Year Built" value={property.yearBuilt} />
           <InfoRow
             label="Floor"

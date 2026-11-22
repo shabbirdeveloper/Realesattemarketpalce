@@ -5,6 +5,7 @@ import { useAuth } from "../context/AuthContext.jsx";
 import { supabase } from "../lib/supabase.js";
 import {
   listDelegations, addItem, listGroups, groupAvailability, delegationsWithProperty,
+  removePropertyFromDelegation,
 } from "../services/booking.js";
 
 /**
@@ -172,7 +173,20 @@ function Picker({ property, agent, onDone, adminLinks = false }) {
     // eslint-disable-next-line
   }, []);
 
+  const inAny = (id) => addedIds.includes(id) || inIds.includes(id);
+
   const addTo = async (d) => {
+    // Confirm when property is already in other delegations
+    const others = (dels || [])
+      .filter((x) => x.id !== d.id && inAny(x.id))
+      .map((x) => x.name);
+    if (others.length > 0) {
+      const ok = window.confirm(
+        `Yeh property pehle se "${others.join('", "')}" mein add hai.\n` +
+        `Kya "${d.name}" mein bhi add karni hai?`
+      );
+      if (!ok) return;
+    }
     setAddingId(d.id);
     try {
       if (groupId && d.arrival && d.departure) {
@@ -187,6 +201,18 @@ function Picker({ property, agent, onDone, adminLinks = false }) {
         guests: d.total_guests || null,
       });
       setAddedIds((a) => [...a, d.id]);
+      window.dispatchEvent(new Event("basket-changed"));
+    } catch (e) { alert(e.message); }
+    setAddingId(null);
+  };
+
+  const removeFrom = async (d) => {
+    if (!window.confirm(`"${d.name}" se yeh property remove karein?`)) return;
+    setAddingId(d.id);
+    try {
+      await removePropertyFromDelegation(d.id, property.id);
+      setInIds((a) => a.filter((x) => x !== d.id));
+      setAddedIds((a) => a.filter((x) => x !== d.id));
       window.dispatchEvent(new Event("basket-changed"));
     } catch (e) { alert(e.message); }
     setAddingId(null);
@@ -239,21 +265,29 @@ function Picker({ property, agent, onDone, adminLinks = false }) {
                     </p>
                   )}
                 </div>
-                {added ? (
-                  <span className="flex items-center gap-1 text-xs font-bold text-emerald-600">
-                    <Check className="h-4 w-4" /> Added
-                  </span>
-                ) : noDates ? (
-                  <Link to={adminLinks ? "/admin/delegations" : `/agent/delegations/${d.id}`}
-                    className="whitespace-nowrap text-xs font-bold text-charcoal/45 hover:text-gold">
-                    Set dates →
-                  </Link>
-                ) : (
-                  <button onClick={() => addTo(d)} disabled={addingId === d.id}
-                    className={`whitespace-nowrap px-3 py-1.5 text-xs ${already ? "btn-outline" : "btn-gold"}`}>
-                    <Plus className="h-3.5 w-3.5" /> {addingId === d.id ? "…" : already ? "Add again" : "Add"}
-                  </button>
-                )}
+                <div className="flex shrink-0 flex-col items-end gap-1">
+                  {added ? (
+                    <span className="flex items-center gap-1 text-xs font-bold text-emerald-600">
+                      <Check className="h-4 w-4" /> Added
+                    </span>
+                  ) : noDates ? (
+                    <Link to={adminLinks ? "/admin/delegations" : `/agent/delegations/${d.id}`}
+                      className="whitespace-nowrap text-xs font-bold text-charcoal/45 hover:text-gold">
+                      Set dates →
+                    </Link>
+                  ) : (
+                    <button onClick={() => addTo(d)} disabled={addingId === d.id}
+                      className={`whitespace-nowrap px-3 py-1.5 text-xs ${already ? "btn-outline" : "btn-gold"}`}>
+                      <Plus className="h-3.5 w-3.5" /> {addingId === d.id ? "…" : already ? "Add again" : "Add"}
+                    </button>
+                  )}
+                  {(already || added) && (
+                    <button onClick={() => removeFrom(d)} disabled={addingId === d.id}
+                      className="flex items-center gap-0.5 text-[11px] font-bold text-red-500 hover:underline">
+                      <X className="h-3 w-3" /> Remove
+                    </button>
+                  )}
+                </div>
               </div>
             );
           })}

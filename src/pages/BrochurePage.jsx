@@ -1,3 +1,4 @@
+import { EVENT_DATES } from "../config/event.js";
 import { useState } from "react";
 import { useParams, Link } from "react-router-dom";
 import { Printer, ArrowLeft } from "lucide-react";
@@ -105,7 +106,7 @@ export default function BrochurePage() {
     ["Property Type", property.propertyType],
     ["Property ID", `SP-${String(property.id).padStart(4, "0")}`],
     ["Status", property.status],
-    ["Availability", property.availability],
+    ["Event Dates", EVENT_DATES.label],
     ["Year Built", property.yearBuilt],
     ["Floor", property.floor === 0 ? "Ground" : property.floor],
     ["Total Floors", property.totalFloors],
