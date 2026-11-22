@@ -186,6 +186,10 @@ export default function PropertyDetailPage() {
             variant="button"
             className="px-6 py-3.5"
           />
+          <button onClick={() => toggleSaved(property.id)} className="btn-outline px-6 py-3.5">
+            <Heart className={`h-5 w-5 ${isSaved(property.id) ? "fill-red-500 text-red-500" : ""}`} />
+            {isSaved(property.id) ? "Saved" : "Wishlist"}
+          </button>
         </div>
 
         {/* Gallery — guests see only the first photo */}

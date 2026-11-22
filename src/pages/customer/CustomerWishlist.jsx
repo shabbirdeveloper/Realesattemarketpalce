@@ -1,6 +1,7 @@
 import { Heart } from "lucide-react";
 import { Link } from "react-router-dom";
 import PropertyCard from "../../components/PropertyCard.jsx";
+import AddToDelegationButton from "../../components/AddToDelegationButton.jsx";
 import { useProperties } from "../../hooks/useProperties.js";
 import { useSaved } from "../../context/SavedContext.jsx";
 
@@ -29,7 +30,11 @@ export default function CustomerWishlist() {
       ) : (
         <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 xl:grid-cols-3">
           {wishlisted.map((p) => (
-            <PropertyCard key={p.id} property={p} />
+            <div key={p.id}>
+              <PropertyCard property={p} />
+              <AddToDelegationButton property={p} variant="button"
+                className="mt-3 w-full justify-center" />
+            </div>
           ))}
         </div>
       )}

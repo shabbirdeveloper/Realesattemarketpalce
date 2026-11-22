@@ -1,6 +1,7 @@
 import { Heart, Search } from "lucide-react";
 import { Link } from "react-router-dom";
 import PropertyCard from "../components/PropertyCard.jsx";
+import AddToDelegationButton from "../components/AddToDelegationButton.jsx";
 import PropertyCardSkeleton from "../components/PropertyCardSkeleton.jsx";
 import Reveal from "../components/Reveal.jsx";
 import { useProperties } from "../hooks/useProperties.js";
@@ -58,6 +59,8 @@ export default function WishlistPage() {
             {wishlisted.map((p, i) => (
               <Reveal key={p.id} delay={(i % 3) * 80}>
                 <PropertyCard property={p} />
+                <AddToDelegationButton property={p} variant="button"
+                  className="mt-3 w-full justify-center" />
               </Reveal>
             ))}
           </div>

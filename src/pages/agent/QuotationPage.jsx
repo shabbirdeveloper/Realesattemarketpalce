@@ -133,11 +133,11 @@ export default function QuotationPage() {
                   .sort((a, b) => a.sort_order - b.sort_order)
                   .map((it) => {
                     const p = pmap[it.property_id] || {};
-                    const autoGuests = it.guests ?? p.bedrooms ?? "—";
+                    const autoGuests = p.bedrooms ?? it.guests ?? "—";
                     return (
                     <tr key={it.id} className="q-item align-top odd:bg-white even:bg-cloud/60">
                       <td className="border border-charcoal/15 px-2 py-2.5 text-center align-middle">
-                        <img src="/delegation-icon.png" alt="" className="mx-auto h-9 w-9 object-contain" />
+                        <img src="/delegation-icon2.png" alt="" className="mx-auto h-9 w-9 object-contain" />
                         <p className="mt-1 text-[10px] font-bold uppercase tracking-wide text-charcoal">{d.name}</p>
                       </td>
                       <td className="border border-charcoal/15 px-2.5 py-2.5">
