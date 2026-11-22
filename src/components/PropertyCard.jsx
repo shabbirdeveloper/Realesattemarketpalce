@@ -13,9 +13,12 @@ import {
 import { useSaved } from "../context/SavedContext.jsx";
 import { imgUrl } from "../utils/media.js";
 import AddToDelegationButton from "./AddToDelegationButton.jsx";
+import { useFullAccess } from "./AgentLock.jsx";
+import { Lock } from "lucide-react";
 
 export default function PropertyCard({ property }) {
   const { isSaved, toggleSaved } = useSaved();
+  const { full } = useFullAccess();
   const saved = isSaved(property.id);
 
   return (
@@ -63,9 +66,15 @@ export default function PropertyCard({ property }) {
         />
 
         <div className="absolute bottom-4 left-4">
-          <span className="rounded-lg bg-charcoal/85 px-3 py-1.5 text-sm font-semibold text-white backdrop-blur">
-            {property.price}
-          </span>
+          {full ? (
+            <span className="rounded-lg bg-charcoal/85 px-3 py-1.5 text-sm font-semibold text-white backdrop-blur">
+              {property.price}
+            </span>
+          ) : (
+            <span className="flex items-center gap-1.5 rounded-lg bg-charcoal/85 px-3 py-1.5 text-sm font-semibold text-white backdrop-blur">
+              <Lock className="h-3.5 w-3.5 text-gold" /> Price for agents
+            </span>
+          )}
         </div>
       </div>
 

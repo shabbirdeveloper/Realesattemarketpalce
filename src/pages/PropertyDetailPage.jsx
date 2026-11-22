@@ -22,6 +22,8 @@ import PropertyCard from "../components/PropertyCard.jsx";
 import { useProperty, useProperties } from "../hooks/useProperties.js";
 import { useSaved } from "../context/SavedContext.jsx";
 import AddToDelegationButton from "../components/AddToDelegationButton.jsx";
+import AgentLock, { useFullAccess } from "../components/AgentLock.jsx";
+import { Lock } from "lucide-react";
 
 export default function PropertyDetailPage() {
   const { slug } = useParams();
@@ -30,6 +32,7 @@ export default function PropertyDetailPage() {
   const { properties: allProperties } = useProperties();
   const { isSaved, toggleSaved } = useSaved();
   const { role } = useAuth();
+  const { full } = useFullAccess();
   const [requestOpen, setRequestOpen] = useState(false);
   const [requestType, setRequestType] = useState("Buy");
 
@@ -146,9 +149,15 @@ export default function PropertyDetailPage() {
             <p className="text-xs uppercase tracking-wide text-charcoal/45">
               {property.status === "For Rent" ? "Monthly Rent" : "Asking Price"}
             </p>
-            <p className="font-serif text-3xl font-semibold text-charcoal sm:text-4xl">
-              {property.price}
-            </p>
+            {full ? (
+              <p className="font-serif text-3xl font-semibold text-charcoal sm:text-4xl">
+                {property.price}
+              </p>
+            ) : (
+              <p className="flex items-center gap-2 font-serif text-2xl font-semibold text-charcoal/50 lg:justify-end">
+                <Lock className="h-5 w-5 text-gold" /> Agents only
+              </p>
+            )}
           </div>
         </div>
 
@@ -158,13 +167,15 @@ export default function PropertyDetailPage() {
 
         {/* Action buttons */}
         <div className="mt-6 flex flex-wrap gap-3">
-          <button
-            onClick={handleDownloadBrochure}
-            className="btn bg-red-500 px-8 py-3.5 text-base text-white shadow-soft transition hover:bg-red-600"
-          >
-            <Download className="h-5 w-5" />
-            Download Brochure
-          </button>
+          {full && (
+            <button
+              onClick={handleDownloadBrochure}
+              className="btn bg-red-500 px-8 py-3.5 text-base text-white shadow-soft transition hover:bg-red-600"
+            >
+              <Download className="h-5 w-5" />
+              Download Brochure
+            </button>
+          )}
           <button onClick={handleShare} className="btn-outline px-6 py-3.5">
             <Share2 className="h-5 w-5" />
             Share
@@ -176,9 +187,18 @@ export default function PropertyDetailPage() {
           />
         </div>
 
-        {/* Gallery */}
-        <div className="mt-8">
-          <PropertyGallery images={property.gallery} title={property.title} />
+        {/* Gallery — guests see only the first photo */}
+        <div className="relative mt-8">
+          <PropertyGallery
+            images={full ? property.gallery : property.gallery.slice(0, 1)}
+            title={property.title}
+          />
+          {!full && property.gallery.length > 1 && (
+            <div className="pointer-events-none absolute bottom-4 right-4 flex items-center gap-2 rounded-xl bg-charcoal/85 px-4 py-2 text-sm font-semibold text-white backdrop-blur">
+              <Lock className="h-4 w-4 text-gold" />
+              +{property.gallery.length - 1} photos — register as agent to view
+            </div>
+          )}
         </div>
 
         {/* Feature cards */}
@@ -186,7 +206,15 @@ export default function PropertyDetailPage() {
           <PropertyFeatureCards property={property} />
         </div>
 
-        {/* Two-column content */}
+        {/* Locked content for guests */}
+        {!full && (
+          <div className="mt-10">
+            <AgentLock />
+          </div>
+        )}
+
+        {/* Two-column content — agents/admin only */}
+        {full && (
         <div className="mt-10 grid grid-cols-1 gap-8 lg:grid-cols-3">
           <div className="space-y-8 lg:col-span-2">
             <PropertyTabs property={property} />
@@ -220,6 +248,7 @@ export default function PropertyDetailPage() {
             />
           </div>
         </div>
+        )}
 
         {/* Related */}
         <div className="mt-16">

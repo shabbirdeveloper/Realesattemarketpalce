@@ -11,6 +11,7 @@ import {
 } from "lucide-react";
 import { useProperty } from "../hooks/useProperties.js";
 import { imgUrl, imgLabel } from "../utils/media.js";
+import AgentLock, { useFullAccess } from "../components/AgentLock.jsx";
 
 /**
  * Print-ready A4 property brochure.
@@ -58,6 +59,18 @@ export default function BrochurePage() {
   const { slug } = useParams();
   const { property, loading } = useProperty(slug);
   const [mapFailed, setMapFailed] = useState(false);
+  const { full, loading: authLoading } = useFullAccess();
+
+  // Brochures carry full details — registered agents / admin only.
+  if (!authLoading && !full) {
+    return (
+      <div className="flex min-h-screen items-center justify-center bg-cloud p-6">
+        <div className="w-full max-w-lg">
+          <AgentLock title="Brochures are available to registered agents" />
+        </div>
+      </div>
+    );
+  }
 
   if (loading) {
     return (
