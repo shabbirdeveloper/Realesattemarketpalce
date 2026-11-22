@@ -49,6 +49,8 @@ import AdminInventory from "./pages/admin/AdminInventory.jsx";
 import AdminDelegations from "./pages/admin/AdminDelegations.jsx";
 import ProposalPage from "./pages/ProposalPage.jsx";
 import ProposalPropertyPage from "./pages/ProposalPropertyPage.jsx";
+import SharedPropertyPage from "./pages/SharedPropertyPage.jsx";
+import AdminDirectory from "./pages/admin/AdminDirectory.jsx";
 
 import CustomerLogin from "./pages/customer/CustomerLogin.jsx";
 import CustomerSignup from "./pages/customer/CustomerSignup.jsx";
@@ -92,6 +94,7 @@ export default function App() {
   const isBare =
     pathname.startsWith("/proposal") ||
     pathname.startsWith("/quotation") ||
+    pathname.startsWith("/p/") ||
     pathname.startsWith("/brochure") ||
     pathname.startsWith("/admin") ||
     pathname === "/agent" ||
@@ -167,6 +170,7 @@ export default function App() {
                 <Route path="bookings" element={<AgentBookings admin />} />
                 <Route path="booking-setup" element={<AdminInventory />} />
                 <Route path="delegations" element={<AdminDelegations />} />
+                <Route path="directory" element={<AdminDirectory />} />
               </Route>
 
               {/* Agent portal */}
@@ -200,6 +204,7 @@ export default function App() {
               {/* Private proposal (no login, secure token) */}
               <Route path="/proposal/:token" element={<ProposalPage />} />
               <Route path="/proposal/:token/property/:pid" element={<ProposalPropertyPage />} />
+              <Route path="/p/:token" element={<SharedPropertyPage />} />
 
               <Route path="*" element={<NotFoundPage />} />
             </Routes>

@@ -12,6 +12,7 @@ import {
   CalendarCheck,
   Hotel,
   Briefcase,
+  Table2,
 } from "lucide-react";
 import Logo from "../../components/Logo.jsx";
 import NotificationsBell from "../../components/NotificationsBell.jsx";
@@ -22,6 +23,7 @@ const links = [
   { to: "/admin/new", label: "Add Property", icon: PlusCircle },
   { to: "/admin/agents", label: "Agents", icon: Users },
   { to: "/admin/requests", label: "Requests", icon: Inbox },
+  { to: "/admin/directory", label: "Property Table", icon: Table2 },
   { to: "/admin/delegations", label: "Delegations", icon: Briefcase },
   { to: "/admin/price-requests", label: "Price Requests", icon: Tag },
   { to: "/admin/bookings", label: "Bookings", icon: CalendarCheck },
