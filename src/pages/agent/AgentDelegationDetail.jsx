@@ -5,6 +5,7 @@ import {
   FileText, CheckCircle2, AlertCircle, X, Copy, Sparkles,
 } from "lucide-react";
 import { useAuth } from "../../context/AuthContext.jsx";
+import { ACTIVE_LOCATIONS } from "./AgentDelegations.jsx";
 import {
   getDelegation, addItem, removeItem, itemPrice, listGroups,
   groupAvailability, shortlistCount, createPriceRequest,
@@ -276,35 +277,74 @@ function SmartMatchModal({ delegation, onClose, onAdded }) {
   const [checkIn, setCheckIn] = useState(delegation.arrival || "");
   const [checkOut, setCheckOut] = useState(delegation.departure || "");
   const [guests, setGuests] = useState(delegation.total_guests || "");
-  const [loc, setLoc] = useState("");
+  const [loc, setLoc] = useState(delegation.preferred_location || "");
   const [results, setResults] = useState(null);
   const [covered, setCovered] = useState(0);   // guests covered by items added now
+  const [bedsCovered, setBedsCovered] = useState(0); // bedrooms allocated now
   const [addedIds, setAddedIds] = useState({}); // group_id -> units added
   const [busy, setBusy] = useState("");
 
+  const bedNeed = delegation.rooms_required ? Number(delegation.rooms_required) : null;
+  const maxPerUnit = delegation.max_guests_per_unit
+    ? Number(delegation.max_guests_per_unit) : null;
+  const pref = delegation.accommodation_preference || "anywhere";
+  // Bedrooms one unit contributes: whole apartment/chalet = property's
+  // bedrooms; a hotel room counts as 1 bedroom.
+  const bedPerUnit = (r) =>
+    (r.group_name || "").toLowerCase().includes("entire")
+      ? Math.max(1, Number(r.bedrooms) || 1) : 1;
+
   const search = async () => {
     if (!checkIn || !checkOut || checkOut <= checkIn)
-      return alert("Sahi check-in / check-out dates dein.");
+      return alert("Please choose valid check-in / check-out dates.");
     setBusy("search");
     try {
       const rows = await findMatchingProperties(
         checkIn, checkOut, guests ? Number(guests) : null, loc || null
       );
-      setResults(rows);
-      setCovered(0); setAddedIds({});
+      // One-property preference: combinations that can host everyone first
+      const needN = guests ? Number(guests) : null;
+      const sorted = [...rows].sort((a, b) => {
+        const fits = (r) => (needN ? r.free_units * r.capacity >= needN : false);
+        if (pref === "one_property") return (fits(b) ? 1 : 0) - (fits(a) ? 1 : 0);
+        return 0;
+      });
+      setResults(sorted);
+      setCovered(0); setBedsCovered(0); setAddedIds({});
     } catch (e) { alert(e.message); }
     setBusy("");
   };
 
   const need = guests ? Number(guests) : null;
   const remaining = need != null ? Math.max(0, need - covered) : null;
+  const bedsRemaining = bedNeed != null ? Math.max(0, bedNeed - bedsCovered) : null;
+  const done = (remaining === 0 || remaining == null) &&
+               (bedsRemaining === 0 || bedsRemaining == null) &&
+               (remaining === 0 || bedsRemaining === 0);
+
+  // Effective guests one unit can take (respects Max Guests Per Unit)
+  const effCap = (r) => Math.max(1, Math.min(r.capacity || 1, maxPerUnit || r.capacity || 1));
 
   const suggestedUnits = (r) => {
-    if (remaining == null || remaining === 0) return 1;
-    return Math.min(r.free_units, Math.max(1, Math.ceil(remaining / r.capacity)));
+    let su = 1;
+    if (remaining != null && remaining > 0)
+      su = Math.max(1, Math.ceil(remaining / effCap(r)));
+    if (bedsRemaining != null && bedsRemaining > 0)
+      su = Math.max(su, 1);
+    if (bedsRemaining != null)
+      su = Math.min(su, Math.max(1, Math.ceil((bedsRemaining || 1) / bedPerUnit(r))));
+    return Math.min(r.free_units, su);
   };
 
   const addRow = async (r, units) => {
+    if (bedsRemaining === 0 && remaining === 0) {
+      alert("Requirement already fully allocated."); return;
+    }
+    if (bedsRemaining != null && units * bedPerUnit(r) > bedsRemaining) {
+      const ok = window.confirm(
+        `This adds ${units * bedPerUnit(r)} bedrooms but only ${bedsRemaining} are still required. Add anyway?`);
+      if (!ok) return;
+    }
     setBusy(r.group_id);
     try {
       await addItem({
@@ -313,9 +353,10 @@ function SmartMatchModal({ delegation, onClose, onAdded }) {
         group_id: r.group_id,
         units,
         check_in: checkIn, check_out: checkOut,
-        guests: Math.min(units * r.capacity, remaining ?? units * r.capacity) || null,
+        guests: Math.min(units * effCap(r), remaining ?? units * effCap(r)) || null,
       });
-      setCovered((c) => c + units * r.capacity);
+      setCovered((c) => c + units * effCap(r));
+      setBedsCovered((b) => b + units * bedPerUnit(r));
       setAddedIds((m) => ({ ...m, [r.group_id]: units }));
       window.dispatchEvent(new Event("basket-changed"));
       onAdded();
@@ -348,7 +389,7 @@ function SmartMatchModal({ delegation, onClose, onAdded }) {
           <label className="text-xs font-semibold text-charcoal/50">Location / Area
             <select className="field-luxe mt-1" value={loc} onChange={(e) => setLoc(e.target.value)}>
               <option value="">All Locations</option>
-              {locations.map((l) => <option key={l} value={l}>{l}</option>)}
+              {ACTIVE_LOCATIONS.map((l) => <option key={l} value={l}>{l}</option>)}
             </select>
           </label>
           <div className="flex items-end">
@@ -363,6 +404,12 @@ function SmartMatchModal({ delegation, onClose, onAdded }) {
             {remaining === 0
               ? `✓ All ${need} guests covered!`
               : `${covered} / ${need} guests covered — ${remaining} remaining`}
+            {bedNeed != null && (
+              <span className="ml-4">
+                🛏 {bedsCovered} / {bedNeed} bedrooms allocated
+                {bedsRemaining === 0 ? " ✓" : ` — ${bedsRemaining} remaining`}
+              </span>
+            )}
           </div>
         )}
 
@@ -374,8 +421,7 @@ function SmartMatchModal({ delegation, onClose, onAdded }) {
             </p>
           ) : results.length === 0 ? (
             <p className="p-10 text-center text-sm text-charcoal/45">
-              No available inventory found for these dates. (Configure inventory in
-              rooms/units configure hone zaroori hain.)
+              No available inventory found for these dates. Configure rooms/units in Admin → Booking Setup first.
             </p>
           ) : (
             <div className="divide-y divide-charcoal/[0.05]">
@@ -389,8 +435,16 @@ function SmartMatchModal({ delegation, onClose, onAdded }) {
                       <p className="font-bold leading-tight text-charcoal">{r.title}</p>
                       <p className="text-xs text-charcoal/50">
                         {r.location} · {r.group_name} · sleeps {r.capacity}/unit
+                        {r.bedrooms ? ` · ${r.bedrooms} bed` : ""}
                         {r.instant ? " · Instant" : " · Enquiry"}
                       </p>
+                      {(r.promenade || r.congress) && (
+                        <p className="text-[11px] text-charcoal/45">
+                          {r.promenade ? `Promenade ${r.promenade}` : ""}
+                          {r.promenade && r.congress ? " · " : ""}
+                          {r.congress ? `Congress ${r.congress}` : ""}
+                        </p>
+                      )}
                     </div>
                     <span className="rounded-full bg-emerald-50 px-2.5 py-1 text-[11px] font-bold text-emerald-700">
                       {r.free_units} free

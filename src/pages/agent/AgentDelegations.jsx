@@ -9,8 +9,21 @@ import { listDelegations, createDelegation } from "../../services/booking.js";
 const empty = {
   name: "", client_name: "", client_contact: "", country: "",
   event_name: "", arrival: EVENT_DATES.from, departure: EVENT_DATES.to, total_guests: "",
-  rooms_required: "", requirements: "",
+  rooms_required: "", max_guests_per_unit: "", preferred_location: "",
+  accommodation_preference: "anywhere", requirements: "",
 };
+
+import { ACTIVE_LOCATIONS } from "../../config/locations.js";
+export { ACTIVE_LOCATIONS };
+
+const ACCOM_PREFS = [
+  { value: "one_property", title: "All at One Property",
+    desc: "Whole delegation in a single property (hotel rooms OK)." },
+  { value: "clustered", title: "Close Vicinity / Clustered",
+    desc: "Multiple nearby properties. A small surcharge applies." },
+  { value: "anywhere", title: "Anywhere",
+    desc: "Any suitable property in the selected locations." },
+];
 
 export default function AgentDelegations() {
   const { agent, loading: authLoading } = useAuth();
@@ -61,6 +74,9 @@ export default function AgentDelegations() {
         departure: form.departure || null,
         total_guests: form.total_guests ? Number(form.total_guests) : null,
         rooms_required: form.rooms_required ? Number(form.rooms_required) : null,
+        max_guests_per_unit: form.max_guests_per_unit ? Number(form.max_guests_per_unit) : null,
+        preferred_location: form.preferred_location || null,
+        accommodation_preference: form.accommodation_preference || "anywhere",
         requirements: form.requirements || null,
       });
       setOpen(false); setForm(empty); load();
@@ -141,14 +157,52 @@ export default function AgentDelegations() {
               <input className="field-luxe" placeholder="Client contact (email/phone)" value={form.client_contact} onChange={set("client_contact")} />
               <input className="field-luxe" placeholder="Country" value={form.country} onChange={set("country")} />
               <input className="field-luxe" placeholder="Event name" value={form.event_name} onChange={set("event_name")} />
+
+              <label className="text-xs font-semibold text-charcoal/50">Total Guests
+                <input type="number" min="1" className="field-luxe mt-1" placeholder="e.g. 20" value={form.total_guests} onChange={set("total_guests")} />
+              </label>
+              <label className="text-xs font-semibold text-charcoal/50">Bedrooms Required
+                <input type="number" min="1" className="field-luxe mt-1" placeholder="e.g. 20" value={form.rooms_required} onChange={set("rooms_required")} />
+              </label>
+              <label className="text-xs font-semibold text-charcoal/50">Max Guests Per Unit
+                <input type="number" min="1" className="field-luxe mt-1" placeholder="e.g. 4" value={form.max_guests_per_unit} onChange={set("max_guests_per_unit")} />
+              </label>
+              <label className="text-xs font-semibold text-charcoal/50">Preferred Location
+                <select className="field-luxe mt-1 w-full" value={form.preferred_location} onChange={set("preferred_location")}>
+                  <option value="">Any location</option>
+                  {ACTIVE_LOCATIONS.map((l) => <option key={l} value={l}>{l}</option>)}
+                </select>
+              </label>
               <label className="text-xs font-semibold text-charcoal/50">Arrival
                 <input type="date" className="field-luxe mt-1" value={form.arrival} onChange={set("arrival")} />
               </label>
               <label className="text-xs font-semibold text-charcoal/50">Departure
                 <input type="date" className="field-luxe mt-1" value={form.departure} onChange={set("departure")} />
               </label>
-              <input type="number" min="1" className="field-luxe" placeholder="Total guests" value={form.total_guests} onChange={set("total_guests")} />
-              <input type="number" min="1" className="field-luxe" placeholder="Rooms required" value={form.rooms_required} onChange={set("rooms_required")} />
+
+              {/* Accommodation preference — radio cards */}
+              <div className="sm:col-span-2">
+                <p className="mb-1.5 text-xs font-semibold text-charcoal/50">Accommodation Preference</p>
+                <div className="grid grid-cols-1 gap-2">
+                  {ACCOM_PREFS.map((o) => (
+                    <button key={o.value} type="button"
+                      onClick={() => setForm((f) => ({ ...f, accommodation_preference: o.value }))}
+                      className={`rounded-xl border p-3 text-left transition ${
+                        form.accommodation_preference === o.value
+                          ? "border-gold bg-gold/5 ring-1 ring-gold/40"
+                          : "border-charcoal/10 bg-white hover:border-gold/40"}`}>
+                      <span className="flex items-center justify-between">
+                        <span className="text-sm font-bold text-charcoal">{o.title}</span>
+                        <span className={`h-3.5 w-3.5 rounded-full border-2 ${
+                          form.accommodation_preference === o.value
+                            ? "border-gold bg-gold" : "border-charcoal/25"}`} />
+                      </span>
+                      <span className="mt-0.5 block text-xs text-charcoal/55">{o.desc}</span>
+                    </button>
+                  ))}
+                </div>
+              </div>
+
               <textarea className="field-luxe sm:col-span-2" rows="2" placeholder="Special requirements" value={form.requirements} onChange={set("requirements")} />
             </div>
             <button disabled={saving} className="btn-gold mt-5 w-full py-3">

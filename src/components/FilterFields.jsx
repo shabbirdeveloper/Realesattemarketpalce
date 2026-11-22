@@ -9,7 +9,8 @@ import {
   Tag,
   Sofa,
 } from "lucide-react";
-import { propertyTypes, locations, statuses } from "../data/sampleProperties.js";
+import { propertyTypes, statuses } from "../data/sampleProperties.js";
+import { ACTIVE_LOCATIONS as locations } from "../config/locations.js";
 import { sortOptions } from "../utils/filterProperties.js";
 
 // Defined at module scope so text inputs keep focus across re-renders.

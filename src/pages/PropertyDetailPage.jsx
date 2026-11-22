@@ -133,10 +133,7 @@ export default function PropertyDetailPage() {
               <span className="rounded-full bg-gold px-3 py-1 text-[11px] font-semibold uppercase tracking-wide text-white">
                 {property.status}
               </span>
-              <span className="flex items-center gap-1.5 rounded-full bg-charcoal/5 px-3 py-1 text-[11px] font-semibold text-charcoal">
-                <BadgeCheck className="h-3.5 w-3.5 text-gold" />
-                SwissProperty Verified
-              </span>
+              
             </div>
             <h1 className="mt-3 font-serif text-3xl font-semibold uppercase text-charcoal sm:text-4xl">
               {property.title}

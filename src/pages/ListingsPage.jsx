@@ -15,6 +15,9 @@ import {
   sortOptions,
 } from "../utils/filterProperties.js";
 import { useSaved } from "../context/SavedContext.jsx";
+import { LayoutGrid, List as ListIcon } from "lucide-react";
+import { Link } from "react-router-dom";
+import AddToDelegationButton from "../components/AddToDelegationButton.jsx";
 
 // Map URL query params -> filter object (keeps deep links shareable).
 function paramsToFilters(params) {
@@ -30,6 +33,8 @@ function paramsToFilters(params) {
 
 export default function ListingsPage() {
   const [searchParams, setSearchParams] = useSearchParams();
+  const [view, setView] = useState(() => localStorage.getItem("sp_view") || "grid");
+  const switchView = (v) => { setView(v); localStorage.setItem("sp_view", v); };
   const { saved } = useSaved();
   const savedOnly = searchParams.get("saved") === "1";
 
@@ -128,7 +133,7 @@ export default function ListingsPage() {
             <input
               value={filters.keyword}
               onChange={(e) => set("keyword", e.target.value)}
-              placeholder="Search by property name, address or area…"
+              placeholder="Street, Postcode or Property Type"
               className="field-luxe w-full pl-9"
             />
           </div>
@@ -252,22 +257,38 @@ export default function ListingsPage() {
         {/* ---- Sort by + results count ---- */}
         <div ref={resultsRef} className="card-luxe mt-5 scroll-mt-24 p-4 sm:p-5">
           <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-            <select
-              value={filters.sort}
-              onChange={(e) => set("sort", e.target.value)}
-              aria-label="Sort by"
-              className="field-luxe w-full appearance-none sm:max-w-xs"
-            >
-              {sortOptions.map((o) => (
-                <option key={o.value} value={o.value}>
-                  {o.value === "latest" ? "Sort by" : o.label}
-                </option>
-              ))}
-            </select>
             <p className="text-base font-bold text-charcoal">
-              {results.length} {results.length === 1 ? "Result" : "Results"}{" "}
-              Found
+              {results.length} {results.length === 1 ? "Property" : "Properties"} Found
+              <span className="ml-3 text-sm font-semibold text-charcoal/45">
+                {properties.length} Listings
+              </span>
             </p>
+            <div className="flex items-center gap-2">
+              <div className="flex overflow-hidden rounded-xl border border-charcoal/10">
+                <button onClick={() => switchView("grid")} aria-label="Grid view"
+                  className={`flex h-10 w-10 items-center justify-center transition ${
+                    view === "grid" ? "bg-charcoal text-white" : "bg-white text-charcoal/60 hover:text-gold"}`}>
+                  <LayoutGrid className="h-4 w-4" />
+                </button>
+                <button onClick={() => switchView("list")} aria-label="List view"
+                  className={`flex h-10 w-10 items-center justify-center transition ${
+                    view === "list" ? "bg-charcoal text-white" : "bg-white text-charcoal/60 hover:text-gold"}`}>
+                  <ListIcon className="h-4 w-4" />
+                </button>
+              </div>
+              <select
+                value={filters.sort}
+                onChange={(e) => set("sort", e.target.value)}
+                aria-label="Sort by"
+                className="field-luxe w-44 appearance-none"
+              >
+                {sortOptions.map((o) => (
+                  <option key={o.value} value={o.value}>
+                    {o.value === "latest" ? "Sort by" : o.label}
+                  </option>
+                ))}
+              </select>
+            </div>
           </div>
         </div>
 
@@ -291,13 +312,59 @@ export default function ListingsPage() {
                   : "We couldn't find any listings matching your criteria. Try adjusting or clearing your filters."
               }
             />
-          ) : (
+          ) : view === "grid" ? (
             <div className="grid grid-cols-1 gap-7 sm:grid-cols-2 lg:grid-cols-3">
               {results.map((p, i) => (
                 <Reveal key={p.id} delay={(i % 3) * 80}>
                   <PropertyCard property={p} />
                 </Reveal>
               ))}
+            </div>
+          ) : (
+            <div className="space-y-3">
+              {results.map((p) => {
+                const promenade = (p.nearbyPlaces || []).find((n) =>
+                  `${n.name}`.toLowerCase().includes("promenade"));
+                const congress = (p.nearbyPlaces || []).find((n) =>
+                  `${n.name}`.toLowerCase().includes("congress"));
+                return (
+                  <div key={p.id}
+                    className="card-luxe flex flex-wrap items-center gap-4 p-3 transition hover:shadow-card sm:flex-nowrap">
+                    <Link to={`/property/${p.slug}`} className="shrink-0">
+                      <img src={p.gallery?.[0]?.url} alt=""
+                        className="h-20 w-28 rounded-xl object-cover" />
+                    </Link>
+                    <div className="min-w-0 flex-1">
+                      <Link to={`/property/${p.slug}`}
+                        className="block truncate font-serif text-base font-bold text-charcoal hover:text-gold">
+                        {p.title}
+                      </Link>
+                      <p className="truncate text-xs text-charcoal/55">
+                        {p.location}{p.propertyType ? ` · ${p.propertyType}` : ""}
+                      </p>
+                      <p className="mt-0.5 text-[11px] text-charcoal/45">
+                        {promenade ? `Promenade ${promenade.distance}` : ""}
+                        {promenade && congress ? " · " : ""}
+                        {congress ? `Congress ${congress.distance}` : ""}
+                      </p>
+                    </div>
+                    <div className="flex shrink-0 gap-4 text-center text-xs font-bold text-charcoal/70">
+                      <span>{p.bedrooms}<span className="block font-normal text-charcoal/45">Beds</span></span>
+                      <span>{p.bathrooms}<span className="block font-normal text-charcoal/45">Baths</span></span>
+                      {p.maxGuests && (
+                        <span>{p.maxGuests}<span className="block font-normal text-charcoal/45">Guests</span></span>
+                      )}
+                    </div>
+                    <div className="shrink-0 text-right">
+                      <p className="text-sm font-bold text-charcoal">{p.price}</p>
+                    </div>
+                    <div className="shrink-0">
+                      <AddToDelegationButton property={p} variant="button"
+                        className="px-4 py-2 text-xs" />
+                    </div>
+                  </div>
+                );
+              })}
             </div>
           )}
         </div>

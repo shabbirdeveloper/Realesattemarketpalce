@@ -1,7 +1,8 @@
 import { useEffect, useState } from "react";
 import { useParams, Link, useSearchParams } from "react-router-dom";
 import { ArrowLeft, Printer, BedDouble, Bath, Users, MapPin, Home } from "lucide-react";
-import { getQuotation, chf } from "../../services/booking.js";
+import { getQuotation, createShareLink, chf } from "../../services/booking.js";
+import { Share2 } from "lucide-react";
 import { supabase } from "../../lib/supabase.js";
 import { useAuth } from "../../context/AuthContext.jsx";
 import { displayAddress } from "../../utils/address.js";
@@ -45,6 +46,10 @@ export default function QuotationPage() {
 
   const d = q.delegations || {};
   const amt = (m) => (m / 100).toLocaleString("en-US");
+  const longDate = (d) =>
+    d ? new Date(d).toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric" }) : "";
+  const genStamp = (d) =>
+    d ? `${longDate(d)} — ${new Date(d).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" })}` : "";
   const nights = (a, b) => (a && b ? Math.round((new Date(b) - new Date(a)) / 86400000) : null);
 
   return (
@@ -67,9 +72,23 @@ export default function QuotationPage() {
           <Link to="/agent/quotations" className="inline-flex items-center gap-1.5 text-sm font-semibold text-charcoal/60 hover:text-gold">
             <ArrowLeft className="h-4 w-4" /> Back
           </Link>
-          <button onClick={() => window.print()} className="btn-gold">
-            <Printer className="h-4 w-4" /> Print / Save as PDF
-          </button>
+          <div className="flex gap-2">
+            <button
+              onClick={async () => {
+                try {
+                  const token = await createShareLink(q.id, 30);
+                  const url = `${window.location.origin}/proposal/${token}`;
+                  await navigator.clipboard.writeText(url);
+                  alert("Share link copied to clipboard:\n" + url);
+                } catch (e) { alert(e.message); }
+              }}
+              className="btn-outline">
+              <Share2 className="h-4 w-4" /> Share
+            </button>
+            <button onClick={() => window.print()} className="btn-gold">
+              <Printer className="h-4 w-4" /> Open / Download PDF
+            </button>
+          </div>
         </div>
 
         <div className="overflow-hidden rounded-2xl bg-white shadow-soft print:rounded-none print:shadow-none">
@@ -123,10 +142,14 @@ export default function QuotationPage() {
                 </p>
               )}
               {d.arrival && (
+                <div className="mt-2 space-y-0.5 text-[12px] font-semibold text-charcoal/75">
+                  <p>Check-in: <b className="text-charcoal">{longDate(d.arrival)} — 4:00 PM</b></p>
+                  <p>Check-out: <b className="text-charcoal">{longDate(d.departure)} — 10:00 AM</b></p>
+                  <p>Total Stay: <b className="text-charcoal">{nights(d.arrival, d.departure) ?? "—"} Nights</b></p>
+                </div>
+              )}
+              {d.arrival && (
                 <div className="mt-3 flex flex-wrap gap-2">
-                  <span className="rounded-full bg-charcoal px-3 py-1 text-[11px] font-bold text-white">
-                    {d.arrival} → {d.departure}
-                  </span>
                   {d.total_guests && (
                     <span className="rounded-full bg-gold/15 px-3 py-1 text-[11px] font-bold text-gold">
                       {d.total_guests} guests
@@ -239,6 +262,16 @@ export default function QuotationPage() {
             </table>
           </div>
 
+          {/* Clustered surcharge (applied once at generation) */}
+          {q.surcharge_minor > 0 && (
+            <div className="flex items-center justify-between border-t border-charcoal/10 px-8 py-3 text-sm">
+              <p className="font-semibold text-charcoal/70">
+                Clustered accommodation surcharge ({Number(q.surcharge_pct)}%)
+              </p>
+              <p className="font-bold text-charcoal">+ {amt(q.surcharge_minor)}</p>
+            </div>
+          )}
+
           {/* Total */}
           <div className="q-total flex items-center justify-between bg-charcoal px-8 py-4 text-white">
             <p className="text-sm uppercase tracking-wide text-white/70">
@@ -255,7 +288,9 @@ export default function QuotationPage() {
               </a>
             </p>
           )}
-          <div className="pb-6" />
+          <p className="px-8 py-4 text-right text-[11px] font-semibold text-charcoal/50">
+            Quotation Generated On: {genStamp(q.created_at)}
+          </p>
         </div>
       </div>
     </div>

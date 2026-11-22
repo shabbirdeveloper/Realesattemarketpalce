@@ -8,7 +8,8 @@ import {
   SlidersHorizontal,
   ChevronDown,
 } from "lucide-react";
-import { propertyTypes, locations } from "../data/sampleProperties.js";
+import { propertyTypes } from "../data/sampleProperties.js";
+import { ACTIVE_LOCATIONS as locations } from "../config/locations.js";
 import { sortOptions } from "../utils/filterProperties.js";
 import PriceRangeSlider from "./PriceRangeSlider.jsx";
 
