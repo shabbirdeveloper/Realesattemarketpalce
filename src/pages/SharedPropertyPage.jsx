@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { useParams } from "react-router-dom";
-import { MapPin, BedDouble, Bath, Users, Maximize, Check } from "lucide-react";
+import { MapPin, BedDouble, Bath, Users, Maximize, Check, X, ChevronLeft, ChevronRight } from "lucide-react";
 import Logo from "../components/Logo.jsx";
 import { supabase } from "../lib/supabase.js";
 
@@ -9,6 +9,7 @@ export default function SharedPropertyPage() {
   const { token } = useParams();
   const [p, setP] = useState(undefined);
   const [big, setBig] = useState(0);
+  const [full, setFull] = useState(false);   // fullscreen lightbox
 
   useEffect(() => {
     const meta = document.createElement("meta");
@@ -46,7 +47,8 @@ export default function SharedPropertyPage() {
         {images.length > 0 && (
           <div className="overflow-hidden rounded-2xl bg-white shadow-soft">
             <img src={images[big]?.url} alt={images[big]?.label || p.title}
-              className="h-[320px] w-full object-cover sm:h-[460px]" />
+              onClick={() => setFull(true)}
+              className="h-[320px] w-full cursor-zoom-in object-cover sm:h-[460px]" />
             {images.length > 1 && (
               <div className="flex gap-2 overflow-x-auto p-3">
                 {images.map((im, i) => (
@@ -104,6 +106,35 @@ export default function SharedPropertyPage() {
           Shared privately by SwissProperty · swisproperty.vercel.app
         </p>
       </main>
+
+      {/* Fullscreen lightbox */}
+      {full && images.length > 0 && (
+        <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/95"
+          onClick={() => setFull(false)}>
+          <button className="absolute right-4 top-4 rounded-full bg-white/10 p-2 text-white hover:bg-white/20"
+            onClick={() => setFull(false)}>
+            <X className="h-6 w-6" />
+          </button>
+          {images.length > 1 && (
+            <>
+              <button className="absolute left-3 rounded-full bg-white/10 p-2.5 text-white hover:bg-white/20"
+                onClick={(e) => { e.stopPropagation(); setBig((big - 1 + images.length) % images.length); }}>
+                <ChevronLeft className="h-7 w-7" />
+              </button>
+              <button className="absolute right-3 rounded-full bg-white/10 p-2.5 text-white hover:bg-white/20"
+                onClick={(e) => { e.stopPropagation(); setBig((big + 1) % images.length); }}>
+                <ChevronRight className="h-7 w-7" />
+              </button>
+            </>
+          )}
+          <img src={images[big]?.url} alt=""
+            onClick={(e) => e.stopPropagation()}
+            className="max-h-[92vh] max-w-[94vw] object-contain" />
+          <p className="absolute bottom-4 left-1/2 -translate-x-1/2 text-sm text-white/70">
+            {big + 1} / {images.length}{images[big]?.label ? ` · ${images[big].label}` : ""}
+          </p>
+        </div>
+      )}
     </div>
   );
 }

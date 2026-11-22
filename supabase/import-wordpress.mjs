@@ -241,7 +241,7 @@ async function run() {
       }, ${p.bathrooms} bathroom${p.bathrooms === 1 ? "" : "s"}${
         p.maxGuests ? `, up to ${p.maxGuests} guests` : ""
       }.`,
-      full_description: `Imported from ${p.link}`,
+      full_description: null,
       bedrooms: p.bedrooms,
       bathrooms: p.bathrooms,
       max_guests: p.maxGuests,
