@@ -20,6 +20,21 @@ export default function AdminDirectory() {
 
   useEffect(() => { getAllProperties().then(setRows).catch(() => setRows([])); }, []);
 
+  // Visibility: who can see this listing
+  const visValue = (p) =>
+    p.visiblePublic !== false ? "public" : p.visibleAgents !== false ? "agents" : "admin";
+  async function setVisibility(p, v) {
+    const patch = {
+      visible_public: v === "public",
+      visible_agents: v !== "admin",
+    };
+    const { error } = await supabase.from("properties").update(patch).eq("id", p.id);
+    if (error) { alert("Error: " + error.message); return; }
+    setRows((rs) => rs.map((r) => r.id === p.id
+      ? { ...r, visiblePublic: patch.visible_public, visibleAgents: patch.visible_agents }
+      : r));
+  }
+
   const copyLink = async (p) => {
     try {
       const { data: token, error } = await supabase.rpc("create_property_link", {
@@ -170,10 +185,17 @@ export default function AdminDirectory() {
                   </span>
                 </td>
                 <td className="px-3 py-2.5">
-                  <span className={`rounded-full px-2 py-0.5 text-[10px] font-bold ${
-                    p.visiblePublic !== false ? "bg-emerald-50 text-emerald-700" : "bg-red-50 text-red-500"}`}>
-                    {p.visiblePublic !== false ? "PUBLIC" : "HIDDEN"}
-                  </span>
+                  <select
+                    value={visValue(p)}
+                    onChange={(e) => setVisibility(p, e.target.value)}
+                    className={`rounded-lg border px-1.5 py-1 text-[11px] font-bold ${
+                      visValue(p) === "public" ? "border-emerald-200 bg-emerald-50 text-emerald-700"
+                      : visValue(p) === "agents" ? "border-gold/40 bg-gold/10 text-gold"
+                      : "border-red-200 bg-red-50 text-red-500"}`}>
+                    <option value="public">Public</option>
+                    <option value="agents">Agents only</option>
+                    <option value="admin">Admin only</option>
+                  </select>
                 </td>
                 <td className="px-4 py-2.5">
                   <div className="flex items-center justify-end gap-1.5">
