@@ -112,19 +112,40 @@ export default function QuotationPage() {
           </div>
 
           {/* Parties */}
-          <div className="grid grid-cols-1 gap-6 border-b border-charcoal/10 px-8 py-6 sm:grid-cols-2">
-            <div>
-              <p className="text-[11px] font-bold uppercase tracking-wide text-charcoal/40">Prepared for</p>
-              <p className="mt-1 font-serif text-lg font-bold text-charcoal">{d.name}</p>
-              {d.client_name && <p className="text-sm text-charcoal/60">{d.client_name}</p>}
-              {d.event_name && <p className="text-sm text-charcoal/60">{d.event_name}</p>}
-              {d.arrival && <p className="text-sm text-charcoal/60">{d.arrival} → {d.departure}{d.total_guests ? ` · ${d.total_guests} guests` : ""}</p>}
+          <div className="grid grid-cols-1 gap-5 border-b border-charcoal/10 bg-cloud/60 px-8 py-6 sm:grid-cols-2">
+            <div className="rounded-xl border border-gold/30 bg-white p-5 pl-6"
+              style={{ borderLeft: "4px solid #B8924A" }}>
+              <p className="text-[10px] font-bold uppercase tracking-[0.3em] text-gold">Prepared for</p>
+              <p className="mt-1.5 font-serif text-2xl font-bold capitalize text-charcoal">{d.name}</p>
+              {(d.client_name || d.event_name) && (
+                <p className="mt-0.5 text-sm font-semibold capitalize text-charcoal/65">
+                  {[d.client_name, d.event_name].filter(Boolean).join(" · ")}
+                </p>
+              )}
+              {d.arrival && (
+                <div className="mt-3 flex flex-wrap gap-2">
+                  <span className="rounded-full bg-charcoal px-3 py-1 text-[11px] font-bold text-white">
+                    {d.arrival} → {d.departure}
+                  </span>
+                  {d.total_guests && (
+                    <span className="rounded-full bg-gold/15 px-3 py-1 text-[11px] font-bold text-gold">
+                      {d.total_guests} guests
+                    </span>
+                  )}
+                  {d.country && (
+                    <span className="rounded-full bg-charcoal/5 px-3 py-1 text-[11px] font-bold capitalize text-charcoal/60">
+                      {d.country}
+                    </span>
+                  )}
+                </div>
+              )}
             </div>
-            <div className="sm:text-right">
-              <p className="text-[11px] font-bold uppercase tracking-wide text-charcoal/40">Your advisor</p>
-              <p className="mt-1 font-serif text-lg font-bold text-charcoal">{q.agents?.name}</p>
-              {q.agents?.email && <p className="text-sm text-charcoal/60">{q.agents.email}</p>}
-              {q.agents?.phone && <p className="text-sm text-charcoal/60">{q.agents.phone}</p>}
+            <div className="rounded-xl border border-charcoal/10 bg-white p-5 pl-6 sm:text-right"
+              style={{ borderRight: "4px solid #1A1A1A" }}>
+              <p className="text-[10px] font-bold uppercase tracking-[0.3em] text-charcoal/40">Your advisor</p>
+              <p className="mt-1.5 font-serif text-2xl font-bold capitalize text-charcoal">{q.agents?.name}</p>
+              {q.agents?.email && <p className="mt-0.5 text-sm font-semibold text-charcoal/65">{q.agents.email}</p>}
+              {q.agents?.phone && <p className="text-sm font-semibold text-charcoal/65">{q.agents.phone}</p>}
             </div>
           </div>
 
