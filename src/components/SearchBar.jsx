@@ -66,6 +66,9 @@ export default function SearchBar({ maxPrice = 100000, totalCount = 0 }) {
   }, [keyword, properties]);
 
   const showDrop = focused && keyword.trim().length >= 2;
+  const [hoverId, setHoverId] = useState(null);
+  const previewP =
+    suggestions.find((p) => p.id === hoverId) || suggestions[0] || null;
 
   // When real data arrives, widen the slider to the actual max price —
   // unless the visitor has already adjusted it.
@@ -136,37 +139,91 @@ export default function SearchBar({ maxPrice = 100000, totalCount = 0 }) {
               </p>
             ) : (
               <>
-                <div className="max-h-80 overflow-y-auto">
-                  {suggestions.slice(0, 6).map((p) => (
-                    <button
-                      key={p.id}
-                      type="button"
-                      onMouseDown={(e) => {
-                        e.preventDefault();
-                        navigate(`/property/${p.slug}`);
-                      }}
-                      className="flex w-full items-center gap-3 border-b border-charcoal/[0.06] px-4 py-3 text-left transition hover:bg-cloud"
-                    >
-                      {p.gallery?.[0]?.url && (
-                        <img src={p.gallery[0].url} alt=""
-                          className="h-12 w-16 shrink-0 rounded-lg object-cover" />
+                <div className="grid grid-cols-1 sm:grid-cols-[300px_1fr]">
+                  {/* Hover preview — left side (desktop) */}
+                  {previewP && (
+                    <div className="hidden border-r border-charcoal/[0.08] bg-cloud/60 p-4 sm:block">
+                      {previewP.gallery?.[0]?.url && (
+                        <img src={previewP.gallery[0].url} alt=""
+                          className="h-36 w-full rounded-xl object-cover" />
                       )}
-                      <span className="min-w-0 flex-1">
-                        <span className="block truncate text-sm font-bold text-charcoal">
-                          {p.title}
+                      <p className="mt-3 font-serif text-lg font-bold leading-snug text-charcoal">
+                        {previewP.title}
+                      </p>
+                      <p className="mt-1 text-xs text-charcoal/55">
+                        {previewP.location}
+                        {previewP.propertyType ? ` · ${previewP.propertyType}` : ""}
+                      </p>
+                      <div className="mt-2 flex flex-wrap gap-1.5 text-[11px] font-bold">
+                        {previewP.bedrooms != null && (
+                          <span className="rounded-full bg-white px-2.5 py-1 text-charcoal/70">
+                            {previewP.bedrooms} Beds
+                          </span>
+                        )}
+                        {previewP.bathrooms != null && (
+                          <span className="rounded-full bg-white px-2.5 py-1 text-charcoal/70">
+                            {previewP.bathrooms} Baths
+                          </span>
+                        )}
+                        {previewP.maxGuests && (
+                          <span className="rounded-full bg-white px-2.5 py-1 text-charcoal/70">
+                            {previewP.maxGuests} Guests
+                          </span>
+                        )}
+                      </div>
+                      {previewP.shortDescription && (
+                        <p className="mt-2 text-xs leading-relaxed text-charcoal/55 line-clamp-3">
+                          {previewP.shortDescription}
+                        </p>
+                      )}
+                      <button
+                        type="button"
+                        onMouseDown={(e) => {
+                          e.preventDefault();
+                          navigate(`/property/${previewP.slug}`);
+                        }}
+                        className="btn-gold mt-3 w-full py-2.5 text-xs"
+                      >
+                        View Property →
+                      </button>
+                    </div>
+                  )}
+
+                  {/* Result cards — right side */}
+                  <div className="max-h-96 overflow-y-auto">
+                    {suggestions.slice(0, 8).map((p) => (
+                      <button
+                        key={p.id}
+                        type="button"
+                        onMouseEnter={() => setHoverId(p.id)}
+                        onMouseDown={(e) => {
+                          e.preventDefault();
+                          navigate(`/property/${p.slug}`);
+                        }}
+                        className={`flex w-full items-center gap-3 border-b border-charcoal/[0.06] px-4 py-3 text-left transition ${
+                          previewP?.id === p.id ? "bg-gold/10" : "hover:bg-cloud"}`}
+                      >
+                        {p.gallery?.[0]?.url && (
+                          <img src={p.gallery[0].url} alt=""
+                            className="h-12 w-16 shrink-0 rounded-lg object-cover" />
+                        )}
+                        <span className="min-w-0 flex-1">
+                          <span className="block truncate text-sm font-bold text-charcoal">
+                            {p.title}
+                          </span>
+                          <span className="block truncate text-xs text-charcoal/50">
+                            {p.location}{p.propertyType ? ` · ${p.propertyType}` : ""}
+                            {p.bedrooms ? ` · ${p.bedrooms} bed` : ""}
+                          </span>
                         </span>
-                        <span className="block truncate text-xs text-charcoal/50">
-                          {p.location}{p.propertyType ? ` · ${p.propertyType}` : ""}
-                          {p.bedrooms ? ` · ${p.bedrooms} bed` : ""}
+                        <span className="shrink-0 rounded-full bg-gold/10 px-2.5 py-1 text-[11px] font-bold text-gold">
+                          View →
                         </span>
-                      </span>
-                      <span className="shrink-0 rounded-full bg-gold/10 px-2.5 py-1 text-[11px] font-bold text-gold">
-                        View →
-                      </span>
-                    </button>
-                  ))}
+                      </button>
+                    ))}
+                  </div>
                 </div>
-                {suggestions.length > 6 && (
+                {suggestions.length > 8 && (
                   <button
                     type="button"
                     onMouseDown={(e) => {
