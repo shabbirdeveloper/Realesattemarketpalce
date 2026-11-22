@@ -20,15 +20,15 @@ export default {
           50: "#FBF8F1",
           100: "#F3EAD7",
         },
-        cloud: "#F7F7F5",
-        mist: "#EFEFEC",
+        cloud: "#EFECE5",
+        mist: "#E7E3DA",
       },
       fontFamily: {
         // Booking.com-style single sans family across the whole UI.
         // (Booking Sans is proprietary; Mulish is the closest free match.)
         // Both slots point to it so headings and body share one typeface.
         sans: ['"Mulish"', "system-ui", "sans-serif"],
-        serif: ['"Mulish"', "system-ui", "sans-serif"],
+        serif: ['"Cormorant Garamond"', "Georgia", "serif"],
       },
       boxShadow: {
         soft: "0 10px 40px -12px rgba(26, 26, 26, 0.12)",

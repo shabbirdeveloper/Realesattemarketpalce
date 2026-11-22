@@ -9,8 +9,8 @@ import {
 
 export default function PropertyFeatureCards({ property }) {
   const features = [
-    { icon: BedDouble, label: "Bedrooms", value: `${property.bedrooms} Rooms` },
-    { icon: Bath, label: "Bathrooms", value: `${property.bathrooms} Baths` },
+    { icon: BedDouble, label: "Bedrooms", value: property.bedrooms },
+    { icon: Bath, label: "Bathrooms", value: property.bathrooms },
     { icon: Maximize, label: "Property Size", value: property.size },
     {
       icon: Navigation,

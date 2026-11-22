@@ -7,7 +7,7 @@
     scroll-behavior: smooth;
   }
   body {
-    @apply bg-white text-charcoal font-sans antialiased;
+    @apply bg-cloud text-charcoal font-sans antialiased;
     font-feature-settings: "ss01", "cv01", "cv11";
     text-rendering: optimizeLegibility;
   }
@@ -22,6 +22,7 @@
   }
   h1 {
     @apply font-bold leading-[1.05];
+    letter-spacing: 0;
   }
   h2 {
     @apply font-bold leading-[1.1];
@@ -48,7 +49,7 @@
     @apply text-xs font-semibold uppercase tracking-luxe text-gold;
   }
   .btn {
-    @apply inline-flex items-center justify-center gap-2 rounded-full px-6 py-3 text-sm font-medium transition-all duration-300;
+    @apply inline-flex items-center justify-center gap-2 rounded-full px-7 py-3.5 text-sm font-bold transition-all duration-300;
   }
   .btn-primary {
     @apply btn bg-charcoal text-white hover:bg-gold hover:shadow-gold;
@@ -63,7 +64,7 @@
     @apply btn text-charcoal hover:text-gold;
   }
   .card-luxe {
-    @apply rounded-2xl border border-charcoal/[0.06] bg-white shadow-card transition-all duration-300;
+    @apply rounded-3xl border border-charcoal/[0.05] bg-[#FBF9F4] shadow-card transition-all duration-300;
   }
   .field-luxe {
     @apply w-full rounded-xl border border-charcoal/10 bg-white px-4 py-3 text-sm text-charcoal outline-none transition focus:border-gold focus:ring-2 focus:ring-gold/20 placeholder:text-charcoal/40;
