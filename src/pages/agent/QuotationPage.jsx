@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { useParams, Link, useSearchParams } from "react-router-dom";
-import { ArrowLeft, Printer } from "lucide-react";
+import { ArrowLeft, Printer, BedDouble, Bath, Users, MapPin } from "lucide-react";
 import { getQuotation, chf } from "../../services/booking.js";
 import { supabase } from "../../lib/supabase.js";
 import { useAuth } from "../../context/AuthContext.jsx";
@@ -24,7 +24,7 @@ export default function QuotationPage() {
     if (!ids.length) return;
     supabase
       .from("properties")
-      .select("id,bedrooms,bathrooms,max_guests,address,location,nearby_places(name,distance)")
+      .select("id,slug,bedrooms,bathrooms,max_guests,address,location,nearby_places(name,distance)")
       .in("id", ids)
       .then(({ data }) => {
         const m = {};
@@ -107,45 +107,51 @@ export default function QuotationPage() {
           <div className="px-8 py-6">
             <table className="w-full table-fixed border-collapse text-[12px]">
               <colgroup>
-                <col style={{ width: "11%" }} />
-                <col style={{ width: "27%" }} />
                 <col style={{ width: "6%" }} />
-                <col style={{ width: "6%" }} />
+                <col style={{ width: "38%" }} />
                 <col style={{ width: "8%" }} />
-                <col style={{ width: "13%" }} />
-                <col style={{ width: "14%" }} />
+                <col style={{ width: "8%" }} />
+                <col style={{ width: "9%" }} />
                 <col style={{ width: "15%" }} />
+                <col style={{ width: "16%" }} />
               </colgroup>
               <thead>
                 <tr className="bg-charcoal text-left text-[10px] font-bold uppercase tracking-wider text-white">
-                  <th className="border border-charcoal px-2 py-2.5">Delegation</th>
+                  <th className="border border-charcoal px-1 py-2.5 text-center">SN/ID</th>
                   <th className="border border-charcoal px-2.5 py-2.5">Property</th>
-                  <th className="border border-charcoal px-2 py-2.5 text-center">Beds</th>
-                  <th className="border border-charcoal px-2 py-2.5 text-center">Baths</th>
-                  <th className="border border-charcoal px-2 py-2.5 text-center">Guests</th>
-                  <th className="border border-charcoal px-2.5 py-2.5">Distance to Congress</th>
-                  <th className="border border-charcoal px-2.5 py-2.5 text-right">Rate</th>
+                  <th className="border border-charcoal px-2 py-2.5 text-center"><BedDouble className="mx-auto h-4 w-4" /><span className="mt-0.5 block">Beds</span></th>
+                  <th className="border border-charcoal px-2 py-2.5 text-center"><Bath className="mx-auto h-4 w-4" /><span className="mt-0.5 block">Baths</span></th>
+                  <th className="border border-charcoal px-2 py-2.5 text-center"><Users className="mx-auto h-4 w-4" /><span className="mt-0.5 block">Guests</span></th>
+                  <th className="border border-charcoal px-2.5 py-2.5 text-center"><MapPin className="mx-auto h-4 w-4" /><span className="mt-0.5 block">Congress</span></th>
                   <th className="border border-charcoal px-2.5 py-2.5 text-right">Total</th>
                 </tr>
               </thead>
               <tbody>
                 {(q.quotation_items || [])
                   .sort((a, b) => a.sort_order - b.sort_order)
-                  .map((it) => {
+                  .map((it, idx) => {
                     const p = pmap[it.property_id] || {};
+                    const plink = base && it.property_id
+                      ? `${base}/property/${it.property_id}`
+                      : p.slug ? `/property/${p.slug}` : null;
                     const autoGuests = p.bedrooms ?? it.guests ?? "—";
                     return (
                     <tr key={it.id} className="q-item align-top odd:bg-white even:bg-cloud/60">
-                      <td className="border border-charcoal/15 px-2 py-2.5 text-center align-middle">
-                        <img src="/delegation-icon2.png" alt="" className="mx-auto h-9 w-9 object-contain" />
-                        <p className="mt-1 text-[10px] font-bold uppercase tracking-wide text-charcoal">{d.name}</p>
+                      <td className="border border-charcoal/15 px-2 py-2.5 text-center align-middle font-bold text-charcoal/60">
+                        {idx + 1}
                       </td>
                       <td className="border border-charcoal/15 px-2.5 py-2.5">
                         {it.image_url && (
-                          <img src={it.image_url} alt=""
-                            className="mb-2 h-20 w-full rounded object-cover" />
+                          plink
+                            ? <a href={plink}><img src={it.image_url} alt=""
+                                className="mb-2 h-20 w-full cursor-pointer rounded object-cover" /></a>
+                            : <img src={it.image_url} alt="" className="mb-2 h-20 w-full rounded object-cover" />
                         )}
-                        <p className="font-bold uppercase leading-tight text-charcoal">{it.property_title}</p>
+                        <p className="font-bold uppercase leading-tight text-charcoal">
+                          {plink
+                            ? <a href={plink} className="hover:text-gold">{it.property_title}</a>
+                            : it.property_title}
+                        </p>
                         {(p.address || it.location) && (
                           <p className="mt-0.5 text-[11px] leading-snug text-charcoal/55">
                             {displayAddress(p.address, role === "admin") || it.location}
@@ -161,25 +167,20 @@ export default function QuotationPage() {
                           </a>
                         )}
                       </td>
-                      <td className="border border-charcoal/15 px-2 py-2.5 text-center font-semibold">
+                      <td className="border border-charcoal/15 px-2 py-2.5 text-center align-middle font-semibold">
                         {p.bedrooms ?? "—"}
                       </td>
-                      <td className="border border-charcoal/15 px-2 py-2.5 text-center font-semibold">
+                      <td className="border border-charcoal/15 px-2 py-2.5 text-center align-middle font-semibold">
                         {p.bathrooms ?? "—"}
                       </td>
-                      <td className="border border-charcoal/15 px-2 py-2.5 text-center font-semibold">
+                      <td className="border border-charcoal/15 px-2 py-2.5 text-center align-middle font-semibold">
                         {autoGuests}
                       </td>
-                      <td className="border border-charcoal/15 px-2.5 py-2.5 text-charcoal/70">
+                      <td className="border border-charcoal/15 px-2.5 py-2.5 text-center align-middle text-charcoal/70">
                         {p.congress || "—"}
                       </td>
-                      <td className="border border-charcoal/15 px-2 py-2.5 text-right">
-                        {it.unit_price_minor != null && it.show_price
-                          ? <>{chf(it.unit_price_minor)}<span className="block text-[10px] text-charcoal/45">per {it.basis}</span></>
-                          : <span className="text-[10px] font-bold text-amber-600">PENDING</span>}
-                      </td>
-                      <td className="border border-charcoal/15 px-2 py-2.5 text-right font-bold">
-                        {it.line_total_minor != null && it.show_price ? chf(it.line_total_minor) : "—"}
+                      <td className="border border-charcoal/15 px-2 py-2.5 text-right align-middle font-bold">
+                        {it.line_total_minor != null && it.show_price ? chf(it.line_total_minor) : <span className="text-[10px] font-bold text-amber-600">PENDING</span>}
                       </td>
                     </tr>
                   );})}
