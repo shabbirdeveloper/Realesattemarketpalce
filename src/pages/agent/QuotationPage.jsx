@@ -35,7 +35,7 @@ export default function QuotationPage() {
           .q-total { break-inside: avoid; page-break-inside: avoid; }
         }
       `}</style>
-      <div className="q-page mx-auto max-w-3xl px-4 print:max-w-none print:px-0">
+      <div className="q-page mx-auto max-w-4xl px-4 print:max-w-none print:px-0">
         <div className="mb-4 flex items-center justify-between print:hidden">
           <Link to="/agent/quotations" className="inline-flex items-center gap-1.5 text-sm font-semibold text-charcoal/60 hover:text-gold">
             <ArrowLeft className="h-4 w-4" /> Back
@@ -49,7 +49,7 @@ export default function QuotationPage() {
           {/* Header band */}
           <div className="relative bg-charcoal px-8 py-8 text-white">
             <div className="absolute inset-x-0 bottom-0 h-1 bg-gold" />
-                        <h1 className="mt-2 font-serif text-3xl font-bold uppercase">Quotation</h1>
+            <h1 className="font-serif text-3xl font-bold uppercase tracking-wide">Quotation</h1>
             <div className="mt-4 flex flex-wrap gap-x-8 gap-y-1 text-sm text-white/80">
               <span>No: <b className="text-white">{q.number}</b></span>
               <span>Version: <b className="text-white">v{q.version}</b></span>
@@ -82,18 +82,27 @@ export default function QuotationPage() {
 
           {/* Items — professional table */}
           <div className="px-8 py-6">
-            <table className="w-full border-collapse text-sm">
+            <table className="w-full table-fixed border-collapse text-[12px]">
+              <colgroup>
+                <col style={{ width: "31%" }} />
+                <col style={{ width: "12%" }} />
+                <col style={{ width: "14%" }} />
+                <col style={{ width: "7%" }} />
+                <col style={{ width: "6%" }} />
+                <col style={{ width: "7%" }} />
+                <col style={{ width: "11%" }} />
+                <col style={{ width: "12%" }} />
+              </colgroup>
               <thead>
                 <tr className="bg-charcoal text-left text-[10px] font-bold uppercase tracking-wider text-white">
-                  <th className="border border-charcoal px-2 py-2.5">#</th>
-                  <th className="border border-charcoal px-3 py-2.5">Property</th>
-                  <th className="border border-charcoal px-3 py-2.5">Room / Unit</th>
-                  <th className="border border-charcoal px-3 py-2.5">Dates</th>
+                  <th className="border border-charcoal px-2.5 py-2.5">Property</th>
+                  <th className="border border-charcoal px-2.5 py-2.5">Room / Unit</th>
+                  <th className="border border-charcoal px-2.5 py-2.5">Dates</th>
                   <th className="border border-charcoal px-2 py-2.5 text-center">Nights</th>
                   <th className="border border-charcoal px-2 py-2.5 text-center">Units</th>
                   <th className="border border-charcoal px-2 py-2.5 text-center">Guests</th>
-                  <th className="border border-charcoal px-3 py-2.5 text-right">Rate</th>
-                  <th className="border border-charcoal px-3 py-2.5 text-right">Total</th>
+                  <th className="border border-charcoal px-2.5 py-2.5 text-right">Rate</th>
+                  <th className="border border-charcoal px-2.5 py-2.5 text-right">Total</th>
                 </tr>
               </thead>
               <tbody>
@@ -101,11 +110,10 @@ export default function QuotationPage() {
                   .sort((a, b) => a.sort_order - b.sort_order)
                   .map((it, idx) => (
                     <tr key={it.id} className="q-item align-top odd:bg-white even:bg-cloud/60">
-                      <td className="border border-charcoal/15 px-2 py-2.5 text-charcoal/50">{idx + 1}</td>
-                      <td className="border border-charcoal/15 px-3 py-2.5">
+                      <td className="border border-charcoal/15 px-2.5 py-2.5">
                         <div className="flex items-center gap-2.5">
                           {it.image_url && (
-                            <img src={it.image_url} alt="" className="h-12 w-16 shrink-0 rounded object-cover" />
+                            <img src={it.image_url} alt="" className="h-10 w-14 shrink-0 rounded object-cover" />
                           )}
                           <div className="min-w-0">
                             <p className="font-bold uppercase leading-tight text-charcoal">{it.property_title}</p>
@@ -119,11 +127,11 @@ export default function QuotationPage() {
                           </div>
                         </div>
                       </td>
-                      <td className="border border-charcoal/15 px-3 py-2.5 text-charcoal/70">
+                      <td className="border border-charcoal/15 px-2.5 py-2.5 text-charcoal/70">
                         {it.group_name || "—"}
                         {it.capacity ? <span className="block text-[10px] text-charcoal/45">sleeps {it.capacity}</span> : null}
                       </td>
-                      <td className="border border-charcoal/15 px-3 py-2.5 whitespace-nowrap text-charcoal/70">
+                      <td className="border border-charcoal/15 px-2.5 py-2.5 text-charcoal/70">
                         {it.check_in}<br />→ {it.check_out}
                       </td>
                       <td className="border border-charcoal/15 px-2 py-2.5 text-center">
@@ -131,12 +139,12 @@ export default function QuotationPage() {
                       </td>
                       <td className="border border-charcoal/15 px-2 py-2.5 text-center">{it.units}</td>
                       <td className="border border-charcoal/15 px-2 py-2.5 text-center">{it.guests ?? "—"}</td>
-                      <td className="border border-charcoal/15 px-3 py-2.5 text-right whitespace-nowrap">
+                      <td className="border border-charcoal/15 px-2 py-2.5 text-right">
                         {it.unit_price_minor != null && it.show_price
                           ? <>{chf(it.unit_price_minor)}<span className="block text-[10px] text-charcoal/45">per {it.basis}</span></>
                           : <span className="text-[10px] font-bold text-amber-600">PENDING</span>}
                       </td>
-                      <td className="border border-charcoal/15 px-3 py-2.5 text-right font-bold whitespace-nowrap">
+                      <td className="border border-charcoal/15 px-2 py-2.5 text-right font-bold">
                         {it.line_total_minor != null && it.show_price ? chf(it.line_total_minor) : "—"}
                       </td>
                     </tr>
