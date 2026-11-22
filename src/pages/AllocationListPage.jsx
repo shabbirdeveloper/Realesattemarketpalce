@@ -65,26 +65,33 @@ export default function AllocationListPage() {
           </button>
         </div>
 
-        {/* Elegant light header */}
-        <div className="px-12 pb-7 pt-10 text-center">
-          <p className="text-[10px] font-semibold uppercase tracking-[0.4em] text-gold">
-            SwissProperty
-          </p>
-          <p className="mt-1 text-[9px] uppercase tracking-[0.3em] text-charcoal/40">
-            Premium Real Estate · Davos
-          </p>
-          <h1 className="mt-5 font-serif text-3xl font-semibold uppercase tracking-wide text-charcoal">
-            {data.title || "Allocation List"}
-          </h1>
-          <div className="mx-auto mt-4 h-px w-24 bg-gold" />
-          <div className="mt-4 flex flex-wrap justify-center gap-x-8 gap-y-1 text-[11.5px] text-charcoal/55">
-            {data.dates && <span>Rental dates · <b className="text-charcoal">{data.dates}</b></span>}
-            <span>Properties · <b className="text-charcoal">{data.rows.length}</b></span>
-            <span>Issued · <b className="text-charcoal">{new Date().toLocaleDateString("en-GB")}</b></span>
+        {/* Compact header — thin black + gold rule */}
+        <div className="px-12 pt-6">
+          <div className="h-[3px] w-full bg-charcoal" />
+          <div className="mt-[3px] h-px w-full bg-gold" />
+          <div className="flex flex-wrap items-end justify-between gap-2 py-4">
+            <div>
+              <p className="text-[9px] font-semibold uppercase tracking-[0.35em] text-gold">
+                SwissProperty · Premium Real Estate
+              </p>
+              <h1 className="mt-1 font-serif text-xl font-semibold uppercase tracking-wide text-charcoal">
+                {data.title || "Allocation List"}
+              </h1>
+            </div>
+            <div className="text-right text-[10.5px] leading-relaxed text-charcoal/55">
+              {data.dates && <p>Rental dates · <b className="text-charcoal">{data.dates}</b></p>}
+              <p>
+                Properties · <b className="text-charcoal">{data.rows.length}</b>
+                <span className="mx-2 text-gold">·</span>
+                Issued · <b className="text-charcoal">{new Date().toLocaleDateString("en-GB")}</b>
+              </p>
+            </div>
           </div>
+          <div className="h-px w-full bg-gold" />
+          <div className="mt-[3px] h-[2px] w-full bg-charcoal/80" />
         </div>
 
-        <div className="px-12 pb-8">
+        <div className="px-12 pb-8 pt-6">
           {beds.map((b) => (
             <div key={b} className="al-section mb-8">
               <div className="al-sechead mb-1 flex items-baseline gap-4">
@@ -136,10 +143,11 @@ export default function AllocationListPage() {
           </div>
         </div>
 
-        {/* Delicate footer */}
-        <div className="px-12 pb-8">
-          <div className="h-px w-full bg-gold/60" />
-          <div className="mt-3 flex items-center justify-between text-[9px] uppercase tracking-[0.3em] text-charcoal/40">
+        {/* Compact footer — thin gold + black rule */}
+        <div className="px-12 pb-6">
+          <div className="h-px w-full bg-gold" />
+          <div className="mt-[3px] h-[2px] w-full bg-charcoal/80" />
+          <div className="mt-2.5 flex items-center justify-between text-[8.5px] uppercase tracking-[0.28em] text-charcoal/40">
             <span>SwissProperty</span>
             <span>swisproperty.vercel.app</span>
             <span className="text-gold">Private & Confidential</span>
