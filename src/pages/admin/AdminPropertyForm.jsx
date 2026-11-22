@@ -14,7 +14,7 @@ import {
   statuses,
   landmarkTypes,
 } from "../../data/sampleProperties.js";
-import { isSupabaseConfigured } from "../../lib/supabase.js";
+import { isSupabaseConfigured, supabase } from "../../lib/supabase.js";
 
 const slugify = (s) =>
   s
@@ -151,6 +151,14 @@ export default function AdminPropertyForm({
   const removeNearby = (i) =>
     set("nearbyPlaces", form.nearbyPlaces.filter((_, idx) => idx !== i));
 
+  const visValue =
+    form.visiblePublic !== false ? "public"
+    : form.visibleAgents !== false ? "agents" : "admin";
+  const setVis = (v) => {
+    set("visiblePublic", v === "public");
+    set("visibleAgents", v !== "admin");
+  };
+
   const submit = async (e) => {
     e.preventDefault();
     setError("");
@@ -165,8 +173,18 @@ export default function AdminPropertyForm({
         slug: form.slug || slugify(form.title),
         agentId: fixedAgentId || form.agentId,
       };
+      let savedId = form.id;
       if (isEdit) await updateProperty(form.id, payload);
-      else await createProperty(payload);
+      else {
+        const created = await createProperty(payload);
+        savedId = typeof created === "string" ? created : created?.id;
+      }
+      if (savedId) {
+        await supabase.from("properties").update({
+          visible_public: form.visiblePublic !== false,
+          visible_agents: form.visibleAgents !== false,
+        }).eq("id", savedId);
+      }
       navigate(basePath);
     } catch (err) {
       setError(err.message || "Save failed.");
@@ -265,6 +283,13 @@ export default function AdminPropertyForm({
                 onChange={(e) => set("availability", e.target.value)}
                 className="field-luxe"
               />
+            </Field>
+            <Field label="Who can see this listing?">
+              <select value={visValue} onChange={(e) => setVis(e.target.value)} className="field-luxe">
+                <option value="public">Public — everyone on the site</option>
+                <option value="agents">Agents only — hidden from public</option>
+                <option value="admin">Admin only — hidden from everyone</option>
+              </select>
             </Field>
           </div>
           <label className="flex items-center gap-3">
