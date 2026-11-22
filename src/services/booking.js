@@ -217,6 +217,31 @@ export async function removePropertyFromDelegation(delegationId, propertyId) {
   if (error) throw error;
 }
 
+export async function removeBookingItem(itemId) {
+  need();
+  const { data, error } = await supabase.rpc("remove_booking_item", { p_item: itemId });
+  if (error) throw error;
+  return data;
+}
+
+export async function updateBookingItem(itemId, checkIn, checkOut, units) {
+  need();
+  const { data, error } = await supabase.rpc("update_booking_item", {
+    p_item: itemId, p_in: checkIn, p_out: checkOut, p_units: units,
+  });
+  if (error) throw error;
+  return data;
+}
+
+export async function replaceBookingItem(itemId, groupId, units = null) {
+  need();
+  const { data, error } = await supabase.rpc("replace_booking_item", {
+    p_item: itemId, p_group: groupId, p_units: units,
+  });
+  if (error) throw error;
+  return data;
+}
+
 export async function cancelBooking(bookingId) {
   need();
   const { data, error } = await supabase.rpc("cancel_booking", { p_booking: bookingId });
