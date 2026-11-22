@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { useParams, Link, useSearchParams } from "react-router-dom";
-import { ArrowLeft, Printer, BedDouble, Bath, Users, MapPin } from "lucide-react";
+import { ArrowLeft, Printer, BedDouble, Bath, Users, MapPin, Home } from "lucide-react";
 import { getQuotation, chf } from "../../services/booking.js";
 import { supabase } from "../../lib/supabase.js";
 import { useAuth } from "../../context/AuthContext.jsx";
@@ -31,7 +31,10 @@ export default function QuotationPage() {
         (data || []).forEach((p) => {
           const congress = (p.nearby_places || []).find((n) =>
             (n.name || "").toLowerCase().includes("congress"));
-          m[p.id] = { ...p, congress: congress?.distance || null };
+          const promenade = (p.nearby_places || []).find((n) =>
+            (n.name || "").toLowerCase().includes("promenade"));
+          m[p.id] = { ...p, congress: congress?.distance || null,
+                      promenade: promenade?.distance || null };
         });
         setPmap(m);
       });
@@ -41,6 +44,7 @@ export default function QuotationPage() {
   if (!q) return <div className="p-8 text-charcoal/50">Loading…</div>;
 
   const d = q.delegations || {};
+  const amt = (m) => (m / 100).toLocaleString("en-US");
   const nights = (a, b) => (a && b ? Math.round((new Date(b) - new Date(a)) / 86400000) : null);
 
   return (
@@ -107,23 +111,25 @@ export default function QuotationPage() {
           <div className="px-8 py-6">
             <table className="w-full table-fixed border-collapse text-[12px]">
               <colgroup>
-                <col style={{ width: "6%" }} />
-                <col style={{ width: "38%" }} />
+                <col style={{ width: "5%" }} />
+                <col style={{ width: "34%" }} />
+                <col style={{ width: "7%" }} />
+                <col style={{ width: "7%" }} />
                 <col style={{ width: "8%" }} />
-                <col style={{ width: "8%" }} />
-                <col style={{ width: "9%" }} />
+                <col style={{ width: "12%" }} />
+                <col style={{ width: "12%" }} />
                 <col style={{ width: "15%" }} />
-                <col style={{ width: "16%" }} />
               </colgroup>
               <thead>
                 <tr className="bg-charcoal text-left text-[10px] font-bold uppercase tracking-wider text-white">
-                  <th className="border border-charcoal px-1 py-2.5 text-center">SN/ID</th>
-                  <th className="border border-charcoal px-2.5 py-2.5">Property</th>
-                  <th className="border border-charcoal px-2 py-2.5 text-center"><BedDouble className="mx-auto h-4 w-4" /><span className="mt-0.5 block">Beds</span></th>
-                  <th className="border border-charcoal px-2 py-2.5 text-center"><Bath className="mx-auto h-4 w-4" /><span className="mt-0.5 block">Baths</span></th>
-                  <th className="border border-charcoal px-2 py-2.5 text-center"><Users className="mx-auto h-4 w-4" /><span className="mt-0.5 block">Guests</span></th>
-                  <th className="border border-charcoal px-2.5 py-2.5 text-center"><MapPin className="mx-auto h-4 w-4" /><span className="mt-0.5 block">Congress</span></th>
-                  <th className="border border-charcoal px-2.5 py-2.5 text-right">Total</th>
+                  <th className="border border-white/40 px-1 py-2.5 text-center">SN/ID</th>
+                  <th className="border border-white/40 px-2.5 py-2.5"><span className="flex items-center gap-1.5"><Home className="h-4 w-4" />Property</span></th>
+                  <th className="border border-white/40 px-2 py-2.5 text-center"><BedDouble className="mx-auto h-4 w-4" /><span className="mt-0.5 block">Beds</span></th>
+                  <th className="border border-white/40 px-2 py-2.5 text-center"><Bath className="mx-auto h-4 w-4" /><span className="mt-0.5 block">Baths</span></th>
+                  <th className="border border-white/40 px-2 py-2.5 text-center"><Users className="mx-auto h-4 w-4" /><span className="mt-0.5 block">Guests</span></th>
+                  <th className="border border-white/40 px-2.5 py-2.5 text-center"><MapPin className="mx-auto h-4 w-4" /><span className="mt-0.5 block">Congress</span></th>
+                  <th className="border border-white/40 px-2.5 py-2.5 text-center"><MapPin className="mx-auto h-4 w-4" /><span className="mt-0.5 block">Promenade</span></th>
+                  <th className="border border-white/40 px-2.5 py-2.5 text-right">Amount<span className="block font-normal text-white/70">CHF</span></th>
                 </tr>
               </thead>
               <tbody>
@@ -179,8 +185,11 @@ export default function QuotationPage() {
                       <td className="border border-charcoal/15 px-2.5 py-2.5 text-center align-middle text-charcoal/70">
                         {p.congress || "—"}
                       </td>
+                      <td className="border border-charcoal/15 px-2.5 py-2.5 text-center align-middle text-charcoal/70">
+                        {p.promenade || "—"}
+                      </td>
                       <td className="border border-charcoal/15 px-2 py-2.5 text-right align-middle font-bold">
-                        {it.line_total_minor != null && it.show_price ? chf(it.line_total_minor) : <span className="text-[10px] font-bold text-amber-600">PENDING</span>}
+                        {it.line_total_minor != null && it.show_price ? amt(it.line_total_minor) : <span className="text-[10px] font-bold text-amber-600">PENDING</span>}
                       </td>
                     </tr>
                   );})}
@@ -191,10 +200,10 @@ export default function QuotationPage() {
           {/* Total */}
           <div className="q-total flex items-center justify-between bg-charcoal px-8 py-4 text-white">
             <p className="text-sm uppercase tracking-wide text-white/70">
-              {q.provisional ? "Provisional total (pending items excluded)" : "Grand total"}
+              {q.provisional ? "Provisional total (CHF, pending items excluded)" : "Grand total (CHF)"}
             </p>
             <p className="font-serif text-2xl font-bold text-gold">
-              {q.provisional && !q.total_minor ? "To be confirmed" : chf(q.total_minor)}
+              {q.provisional && !q.total_minor ? "To be confirmed" : amt(q.total_minor)}
             </p>
           </div>
           {base && (
