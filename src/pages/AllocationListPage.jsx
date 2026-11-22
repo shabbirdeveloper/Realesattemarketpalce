@@ -5,7 +5,7 @@ const WORDS = { 0: "Studios & Others", 1: "One Bedroom", 2: "Two Bedrooms", 3: "
   4: "Four Bedrooms", 5: "Five Bedrooms", 6: "Six Bedrooms", 7: "Seven Bedrooms" };
 
 /**
- * Allocation List — premium SwissProperty A4 PDF.
+ * Allocation List — light, elegant SwissProperty A4 PDF.
  * Data arrives via sessionStorage from the Admin Property Directory.
  */
 export default function AllocationListPage() {
@@ -43,23 +43,21 @@ export default function AllocationListPage() {
           .al-section { break-inside: avoid-page; }
           .al-sechead { break-after: avoid; }
         }
-        .al-table { border-collapse: separate; border-spacing: 0; width: 100%; font-size: 11.5px; }
+        .al-table { border-collapse: collapse; width: 100%; font-size: 11.5px; }
         .al-table th {
-          background: #1a1a1a; color: #fff; padding: 9px 10px; text-align: left;
-          font-weight: 700; font-size: 9.5px; letter-spacing: .08em; text-transform: uppercase;
+          padding: 8px 10px 7px; text-align: left; color: #9a8a6f;
+          font-weight: 700; font-size: 9px; letter-spacing: .14em; text-transform: uppercase;
+          border-bottom: 1.5px solid #B8924A;
         }
-        .al-table th:first-child { border-radius: 10px 0 0 0; }
-        .al-table th:last-child  { border-radius: 0 10px 0 0; }
         .al-table td {
-          padding: 9px 10px; vertical-align: top;
-          border-bottom: 1px solid rgba(26,26,26,.08);
+          padding: 10px; vertical-align: top; color: #3a3a3a;
+          border-bottom: 1px solid rgba(26,26,26,.07);
         }
-        .al-table tr:nth-child(even) td { background: #faf8f5; }
-        .al-table tr:last-child td { border-bottom: 2px solid #B8924A; }
-        .al-link { color: #B8924A; font-weight: 700; text-decoration: underline; text-underline-offset: 2px; }
+        .al-link { color: #1a56db; font-weight: 700; text-decoration: underline; text-underline-offset: 3px; }
+        .al-link:hover { color: #0f3ea8; }
       `}</style>
 
-      <div className="al-page mx-auto max-w-4xl overflow-hidden rounded-2xl bg-white shadow-soft">
+      <div className="al-page mx-auto max-w-4xl rounded-2xl bg-white shadow-soft">
         {/* Toolbar (screen only) */}
         <div className="flex justify-end p-4 print:hidden">
           <button onClick={() => window.print()} className="btn-gold">
@@ -67,32 +65,35 @@ export default function AllocationListPage() {
           </button>
         </div>
 
-        {/* Premium header band */}
-        <div className="relative bg-charcoal px-10 py-9 text-white">
-          <div className="absolute inset-x-0 bottom-0 h-1 bg-gold" />
-          <p className="text-[10px] uppercase tracking-[0.35em] text-gold">
-            SwissProperty · Premium Real Estate
+        {/* Elegant light header */}
+        <div className="px-12 pb-7 pt-10 text-center">
+          <p className="text-[10px] font-semibold uppercase tracking-[0.4em] text-gold">
+            SwissProperty
           </p>
-          <h1 className="mt-2 font-serif text-3xl font-bold uppercase">
+          <p className="mt-1 text-[9px] uppercase tracking-[0.3em] text-charcoal/40">
+            Premium Real Estate · Davos
+          </p>
+          <h1 className="mt-5 font-serif text-3xl font-semibold uppercase tracking-wide text-charcoal">
             {data.title || "Allocation List"}
           </h1>
-          <div className="mt-3 flex flex-wrap gap-x-8 gap-y-1 text-sm text-white/75">
-            {data.dates && <span>Rental dates: <b className="text-white">{data.dates}</b></span>}
-            <span>Properties: <b className="text-white">{data.rows.length}</b></span>
-            <span>Issued: <b className="text-white">{new Date().toLocaleDateString("en-GB")}</b></span>
+          <div className="mx-auto mt-4 h-px w-24 bg-gold" />
+          <div className="mt-4 flex flex-wrap justify-center gap-x-8 gap-y-1 text-[11.5px] text-charcoal/55">
+            {data.dates && <span>Rental dates · <b className="text-charcoal">{data.dates}</b></span>}
+            <span>Properties · <b className="text-charcoal">{data.rows.length}</b></span>
+            <span>Issued · <b className="text-charcoal">{new Date().toLocaleDateString("en-GB")}</b></span>
           </div>
         </div>
 
-        <div className="px-10 py-7">
+        <div className="px-12 pb-8">
           {beds.map((b) => (
-            <div key={b} className="al-section mb-7">
-              <div className="al-sechead mb-2.5 flex items-center gap-3">
-                <h2 className="font-serif text-lg font-bold uppercase tracking-wide text-charcoal">
+            <div key={b} className="al-section mb-8">
+              <div className="al-sechead mb-1 flex items-baseline gap-4">
+                <h2 className="font-serif text-base font-semibold uppercase tracking-[0.12em] text-charcoal">
                   {WORDS[b] || `${b} Bedrooms`}
                 </h2>
-                <span className="h-px flex-1 bg-gold/50" />
-                <span className="rounded-full bg-gold/10 px-2.5 py-0.5 text-[10px] font-bold text-gold">
-                  {groups[b].length}
+                <span className="h-px flex-1 bg-charcoal/10" />
+                <span className="text-[10px] font-semibold uppercase tracking-wide text-charcoal/40">
+                  {groups[b].length} propert{groups[b].length === 1 ? "y" : "ies"}
                 </span>
               </div>
 
@@ -116,10 +117,10 @@ export default function AllocationListPage() {
                           : <b className="text-charcoal">{r.title}</b>}
                       </td>
                       <td style={{ textAlign: "center" }}>{r.bedrooms || "—"}</td>
-                      <td className="text-charcoal/70">{r.congress || "—"}</td>
-                      <td className="text-charcoal/70">{r.description || "—"}</td>
-                      <td className="whitespace-nowrap text-charcoal/70">{data.dates || "—"}</td>
-                      <td className="whitespace-nowrap text-right font-bold text-charcoal">
+                      <td>{r.congress || "—"}</td>
+                      <td>{r.description || "—"}</td>
+                      <td style={{ whiteSpace: "nowrap" }}>{data.dates || "—"}</td>
+                      <td style={{ whiteSpace: "nowrap", textAlign: "right", fontWeight: 700, color: "#1a1a1a" }}>
                         {r.price && r.price !== "Price on request" ? r.price : "on request"}
                       </td>
                     </tr>
@@ -129,18 +130,20 @@ export default function AllocationListPage() {
             </div>
           ))}
 
-          <div className="mt-2 flex items-center justify-between border-t border-charcoal/10 pt-3">
-            <p className="text-[10.5px] text-charcoal/50">excl. Swiss VAT 3.8%</p>
-            <p className="text-[10.5px] text-charcoal/40">
-              SwissProperty · swisproperty.vercel.app · Prices subject to availability at confirmation
-            </p>
+          <div className="mt-2 flex items-center justify-between pt-1 text-[10px] text-charcoal/45">
+            <span>excl. Swiss VAT 3.8%</span>
+            <span>Prices subject to availability at confirmation</span>
           </div>
         </div>
 
-        {/* Footer band */}
-        <div className="flex items-center justify-between bg-charcoal px-10 py-4 text-[10px] uppercase tracking-[0.25em] text-white/60">
-          <span>SwissProperty</span>
-          <span className="text-gold">Private & Confidential</span>
+        {/* Delicate footer */}
+        <div className="px-12 pb-8">
+          <div className="h-px w-full bg-gold/60" />
+          <div className="mt-3 flex items-center justify-between text-[9px] uppercase tracking-[0.3em] text-charcoal/40">
+            <span>SwissProperty</span>
+            <span>swisproperty.vercel.app</span>
+            <span className="text-gold">Private & Confidential</span>
+          </div>
         </div>
       </div>
     </div>
