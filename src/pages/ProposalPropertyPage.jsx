@@ -1,3 +1,4 @@
+import { maskAddress } from "../utils/address.js";
 import { useEffect, useState } from "react";
 import { useParams, Link } from "react-router-dom";
 import { ArrowLeft, MapPin, BedDouble, Bath, Users, Maximize, Calendar, Check, X, ChevronLeft, ChevronRight } from "lucide-react";
@@ -70,7 +71,7 @@ export default function ProposalPropertyPage() {
         <div className="mt-6 rounded-2xl bg-white p-6 shadow-soft sm:p-8">
           <h1 className="font-serif text-2xl font-bold uppercase text-charcoal sm:text-3xl">{p.title}</h1>
           <p className="mt-2 flex items-center gap-1.5 text-charcoal/55">
-            <MapPin className="h-4 w-4 text-gold" /> {p.address || p.location}
+            <MapPin className="h-4 w-4 text-gold" /> {maskAddress(p.address) || p.location}
           </p>
 
           <div className="mt-5 flex flex-wrap gap-5 text-sm font-semibold text-charcoal/70">

@@ -1,3 +1,5 @@
+import { displayAddress } from "../utils/address.js";
+import { useAuth } from "../context/AuthContext.jsx";
 import { EVENT_DATES } from "../config/event.js";
 import { useState } from "react";
 import { Quote } from "lucide-react";
@@ -24,6 +26,7 @@ function DetailRow({ label, value }) {
 }
 
 export default function PropertyTabs({ property }) {
+  const { role } = useAuth();
   const [active, setActive] = useState("Overview");
 
   const details = [
@@ -115,7 +118,7 @@ export default function PropertyTabs({ property }) {
           <p className="leading-relaxed text-charcoal/70">
             Located at{" "}
             <span className="font-medium text-charcoal">
-              {property.address}
+              {displayAddress(property.address, role === "admin")}
             </span>
             , this property enjoys an enviable position in {property.location},
             just {property.distanceFromCityCenter} from the city center with
@@ -127,7 +130,7 @@ export default function PropertyTabs({ property }) {
               className="h-full w-full grayscale-[0.2]"
               loading="lazy"
               src={`https://maps.google.com/maps?q=${encodeURIComponent(
-                property.address || `${property.location}, Switzerland`
+                displayAddress(property.address, role === "admin") || `${property.location}, Switzerland`
               )}&z=16&output=embed`}
             />
           </div>

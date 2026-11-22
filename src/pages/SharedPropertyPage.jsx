@@ -1,3 +1,4 @@
+import { maskAddress } from "../utils/address.js";
 import { useEffect, useState } from "react";
 import { useParams } from "react-router-dom";
 import { MapPin, BedDouble, Bath, Users, Maximize, Check, X, ChevronLeft, ChevronRight } from "lucide-react";
@@ -67,7 +68,7 @@ export default function SharedPropertyPage() {
             <div>
               <h1 className="font-serif text-2xl font-bold uppercase text-charcoal sm:text-3xl">{p.title}</h1>
               <p className="mt-2 flex items-center gap-1.5 text-charcoal/55">
-                <MapPin className="h-4 w-4 text-gold" /> {p.address || p.location}
+                <MapPin className="h-4 w-4 text-gold" /> {maskAddress(p.address) || p.location}
               </p>
             </div>
             {p.price && (

@@ -1,3 +1,5 @@
+import { displayAddress } from "../utils/address.js";
+import { useAuth } from "../context/AuthContext.jsx";
 import { EVENT_DATES } from "../config/event.js";
 import { useState } from "react";
 import { useParams, Link } from "react-router-dom";
@@ -30,7 +32,7 @@ import AgentLock, { useFullAccess } from "../components/AgentLock.jsx";
 // `property.mapImage` (admin-uploaded map) takes priority when present.
 function buildMapEmbed(property) {
   const q = encodeURIComponent(
-    property.address || `${property.location}, Switzerland`
+    displayAddress(property.address, role === "admin") || `${property.location}, Switzerland`
   );
   return `https://maps.google.com/maps?q=${q}&z=16&output=embed`;
 }
@@ -57,6 +59,7 @@ function Page({ children, page }) {
 }
 
 export default function BrochurePage() {
+  const { role } = useAuth();
   const { slug } = useParams();
   const { property, loading } = useProperty(slug);
   const [mapFailed, setMapFailed] = useState(false);
@@ -205,24 +208,24 @@ export default function BrochurePage() {
       <Page page={nextPage()}>
         <h2 className="br-h2">Location</h2>
         <p className="br-body" style={{ marginBottom: "4mm" }}>
-          {property.address} · {property.distanceFromCityCenter} from{" "}
+          {displayAddress(property.address, role === "admin")} · {property.distanceFromCityCenter} from{" "}
           {property.location} city center.
         </p>
         <div className="br-photo" style={{ flex: 1 }}>
           {property.mapImage && !mapFailed ? (
             <img
               src={property.mapImage}
-              alt={`Map of ${property.address}`}
+              alt={`Map of ${displayAddress(property.address, role === "admin")}`}
               onError={() => setMapFailed(true)}
             />
           ) : (
             <iframe
-              title={`Map of ${property.address}`}
+              title={`Map of ${displayAddress(property.address, role === "admin")}`}
               src={mapEmbed}
               className="br-map"
             />
           )}
-          <span className="br-caption">{property.address || property.location}</span>
+          <span className="br-caption">{displayAddress(property.address, role === "admin") || property.location}</span>
         </div>
       </Page>
 

@@ -1,3 +1,4 @@
+import { displayAddress } from "../utils/address.js";
 import { useState } from "react";
 import { useParams, Link, useNavigate } from "react-router-dom";
 import {
@@ -142,7 +143,7 @@ export default function PropertyDetailPage() {
             </h1>
             <p className="mt-2 flex items-center gap-1.5 text-charcoal/55">
               <MapPin className="h-4 w-4 text-gold" />
-              {property.address}
+              {displayAddress(property.address, role === "admin")}
             </p>
           </div>
           <div className="text-left lg:text-right">
@@ -227,15 +228,15 @@ export default function PropertyDetailPage() {
                 </h2>
                 <span className="flex items-center gap-1.5 text-sm text-charcoal/55">
                   <MapPin className="h-4 w-4 text-gold" />
-                  {property.address}
+                  {displayAddress(property.address, role === "admin")}
                 </span>
               </div>
               <iframe
-                title={`Map of ${property.address}`}
+                title={`Map of ${displayAddress(property.address, role === "admin")}`}
                 className="h-[420px] w-full"
                 loading="lazy"
                 src={`https://maps.google.com/maps?q=${encodeURIComponent(
-                  property.address || `${property.location}, Switzerland`
+                  displayAddress(property.address, role === "admin") || `${property.location}, Switzerland`
                 )}&z=16&output=embed`}
               />
             </div>
