@@ -167,6 +167,15 @@ export default function HomePage() {
                   </span>
                 </Link>
               ))}
+              <Link
+                to="/listings"
+                className="group flex items-center gap-2.5 rounded-2xl border border-gold bg-gold px-5 py-3 transition hover:bg-white hover:text-charcoal"
+              >
+                <span className="text-base font-bold text-white group-hover:text-charcoal">
+                  View All Listings
+                </span>
+                <ArrowRight className="h-4 w-4 text-white group-hover:text-charcoal" />
+              </Link>
             </div>
           )}
 
@@ -202,11 +211,17 @@ export default function HomePage() {
                       {label}
                     </span>
                     <span className="text-sm font-semibold text-charcoal/50">
-                      {count} listings
+                      {count} {count === 1 ? "listing" : "listings"}
                     </span>
                   </span>
                 </Link>
               ))}
+            </div>
+            <div className="mt-6 text-center">
+              <Link to="/listings" className="btn-gold">
+                View All Listings
+                <ArrowRight className="h-4 w-4" />
+              </Link>
             </div>
           </div>
         </section>
@@ -222,10 +237,6 @@ export default function HomePage() {
             align="left"
             className="!mx-0"
           />
-          <Link to="/listings" className="btn-outline shrink-0">
-            View All Listings
-            <ArrowRight className="h-4 w-4" />
-          </Link>
         </Reveal>
 
         <div className="grid grid-cols-1 gap-7 sm:grid-cols-2 lg:grid-cols-3">
