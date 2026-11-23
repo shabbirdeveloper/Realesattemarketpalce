@@ -33,6 +33,15 @@ export async function createDelegation(row) {
   return data;
 }
 
+export async function deleteDelegation(id) {
+  need();
+  // remove items first (FK), then the delegation itself
+  const { error: e1 } = await supabase.from("delegation_items").delete().eq("delegation_id", id);
+  if (e1) throw e1;
+  const { error } = await supabase.from("delegations").delete().eq("id", id);
+  if (error) throw error;
+}
+
 export async function updateDelegation(id, patch) {
   need();
   const { error } = await supabase

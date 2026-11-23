@@ -1,10 +1,10 @@
 import { EVENT_DATES } from "../../config/event.js";
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
-import { Plus, Users, Calendar, X } from "lucide-react";
+import { Plus, Users, Calendar, X, Trash2 } from "lucide-react";
 import { useAuth } from "../../context/AuthContext.jsx";
 import { useToast } from "../../context/ToastContext.jsx";
-import { listDelegations, createDelegation } from "../../services/booking.js";
+import { listDelegations, createDelegation, deleteDelegation } from "../../services/booking.js";
 
 const empty = {
   name: "", client_name: "", client_contact: "", country: "",
@@ -58,6 +58,21 @@ export default function AgentDelegations() {
     );
 
   const set = (k) => (e) => setForm((f) => ({ ...f, [k]: e.target.value }));
+
+  const remove = async (e, d) => {
+    e.preventDefault(); e.stopPropagation();
+    const booked = (d.delegation_items || []).filter((i) => i.status === "booked").length;
+    if (booked > 0) {
+      alert("This delegation has booked properties. Cancel the booking first, then delete.");
+      return;
+    }
+    if (!confirm(`Delete delegation "${d.name}"? This cannot be undone.`)) return;
+    try {
+      await deleteDelegation(d.id);
+      setRows((rs) => rs.filter((r) => r.id !== d.id));
+      toast?.success?.("Delegation deleted");
+    } catch (err) { alert(err.message); }
+  };
 
   const save = async (e) => {
     e.preventDefault();
@@ -130,10 +145,16 @@ export default function AgentDelegations() {
                       {d.country && <p className="text-xs font-semibold capitalize text-charcoal/50">{d.country}</p>}
                     </div>
                   </div>
-                  <span className={`rounded-full px-2.5 py-0.5 text-[11px] font-semibold ${
-                    d.status === "Active" ? "bg-gold/10 text-gold" : "bg-charcoal/10 text-charcoal/60"}`}>
-                    {d.status}
-                  </span>
+                  <div className="flex items-center gap-1.5">
+                    <span className={`rounded-full px-2.5 py-0.5 text-[11px] font-semibold ${
+                      d.status === "Active" ? "bg-gold/10 text-gold" : "bg-charcoal/10 text-charcoal/60"}`}>
+                      {d.status}
+                    </span>
+                    <button type="button" onClick={(e) => remove(e, d)} title="Delete delegation"
+                      className="flex h-7 w-7 items-center justify-center rounded-full text-charcoal/30 transition hover:bg-red-50 hover:text-red-500">
+                      <Trash2 className="h-4 w-4" />
+                    </button>
+                  </div>
                 </div>
                 {d.client_name && <p className="mt-2 text-sm text-charcoal/60">{d.client_name}</p>}
                 <div className="mt-4 flex flex-wrap gap-4 text-sm text-charcoal/60">
