@@ -95,7 +95,7 @@ export default function QuotationPage() {
           {/* Header band */}
           <div className="relative bg-charcoal px-8 py-6 text-white">
             <div className="absolute inset-x-0 bottom-0 h-1 bg-gold" />
-            <div className="flex flex-wrap items-center justify-between gap-4">
+            <div className="flex flex-col gap-4 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between">
               <div>
                 <p className="text-[10px] font-bold uppercase tracking-[0.35em] text-gold">
                   Private &amp; Confidential
@@ -109,7 +109,7 @@ export default function QuotationPage() {
                   </p>
                 )}
               </div>
-              <div className="grid grid-cols-2 gap-x-10 gap-y-2 text-right text-sm">
+              <div className="grid grid-cols-2 gap-x-6 gap-y-2 text-left text-sm sm:gap-x-10 sm:text-right">
                 <div>
                   <p className="text-[10px] uppercase tracking-wide text-white/50">No</p>
                   <p className="font-bold text-white">{q.number}</p>
@@ -173,8 +173,8 @@ export default function QuotationPage() {
           </div>
 
           {/* Items — professional table */}
-          <div className="px-8 py-6">
-            <table className="w-full table-fixed border-collapse text-[12px]">
+          <div className="overflow-x-auto px-4 py-6 sm:px-8">
+            <table className="w-full min-w-[720px] table-fixed border-collapse text-[12px] print:min-w-0">
               <colgroup>
                 <col style={{ width: "5%" }} />
                 <col style={{ width: "34%" }} />

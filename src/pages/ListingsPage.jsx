@@ -263,7 +263,7 @@ export default function ListingsPage() {
                 {properties.length} Listings
               </span>
             </p>
-            <div className="flex items-center gap-2">
+            <div className="flex w-full flex-wrap items-center gap-2 sm:w-auto">
               <div className="flex overflow-hidden rounded-xl border border-charcoal/10">
                 <button onClick={() => switchView("grid")} aria-label="Grid view"
                   className={`flex h-10 w-10 items-center justify-center transition ${
@@ -280,7 +280,7 @@ export default function ListingsPage() {
                 value={filters.sort}
                 onChange={(e) => set("sort", e.target.value)}
                 aria-label="Sort by"
-                className="field-luxe w-44 appearance-none"
+                className="field-luxe w-full appearance-none sm:w-44"
               >
                 {sortOptions.map((o) => (
                   <option key={o.value} value={o.value}>
@@ -358,9 +358,9 @@ export default function ListingsPage() {
                     <div className="shrink-0 text-right">
                       <p className="text-sm font-bold text-charcoal">{p.price}</p>
                     </div>
-                    <div className="shrink-0">
+                    <div className="w-full shrink-0 sm:w-auto">
                       <AddToDelegationButton property={p} variant="button"
-                        className="px-4 py-2 text-xs" />
+                        className="w-full justify-center px-4 py-2 text-xs sm:w-auto" />
                     </div>
                   </div>
                 );

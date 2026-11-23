@@ -146,7 +146,7 @@ export default function AgentDelegationDetail() {
             className="btn bg-charcoal text-white hover:bg-gold">
             <Sparkles className="h-4 w-4" /> Smart Match
           </button>
-          <button onClick={() => setAddOpen(true)} className="btn-gold">
+          <button onClick={() => setAddOpen(true)} className="btn-gold w-full sm:w-auto">
             <Plus className="h-4 w-4" /> Add Property
           </button>
         </div>
@@ -413,7 +413,7 @@ function SmartMatchModal({ delegation, onClose, onAdded }) {
           <button onClick={onClose}><X className="h-5 w-5 text-charcoal/50" /></button>
         </div>
 
-        <div className="grid grid-cols-2 gap-3 border-b border-charcoal/[0.06] p-4 sm:grid-cols-5">
+        <div className="grid grid-cols-1 gap-3 border-b border-charcoal/[0.06] p-4 xs:grid-cols-2 sm:grid-cols-5" style={{gridTemplateColumns:"repeat(auto-fit,minmax(130px,1fr))"}}>
           <label className="text-xs font-semibold text-charcoal/50">Check-in
             <input type="date" className="field-luxe mt-1" value={checkIn} onChange={(e) => setCheckIn(e.target.value)} />
           </label>
@@ -486,7 +486,7 @@ function SmartMatchModal({ delegation, onClose, onAdded }) {
                     <span className="rounded-full bg-emerald-50 px-2.5 py-1 text-[11px] font-bold text-emerald-700">
                       {r.free_units} free
                     </span>
-                    <span className="w-28 text-right text-sm font-semibold">
+                    <span className="text-right text-sm font-semibold sm:w-28">
                       {r.price_minor != null
                         ? <>{chf(r.price_minor)}<span className="block text-[10px] font-normal text-charcoal/45">/{r.basis}{r.basis === "night" && nightsN ? ` × ${nightsN}n` : ""}</span></>
                         : <span className="text-[10px] font-bold text-amber-600">PRICE ON REQUEST</span>}

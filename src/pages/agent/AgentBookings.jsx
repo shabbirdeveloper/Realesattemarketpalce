@@ -77,7 +77,7 @@ export default function AgentBookings({ admin = false }) {
         <div className="space-y-4">
           {rows.map((b) => (
             <div key={b.id} className="card-luxe overflow-hidden">
-              <div className="flex flex-wrap items-center gap-3 border-b border-charcoal/[0.06] bg-cloud px-5 py-3">
+              <div className="flex flex-wrap items-center gap-2 border-b border-charcoal/[0.06] bg-cloud px-4 py-3 sm:gap-3 sm:px-5">
                 <CheckCircle2 className="h-5 w-5 text-gold" />
                 <span className="font-bold text-charcoal">{b.reference}</span>
                 {admin && b.agents?.name && (
