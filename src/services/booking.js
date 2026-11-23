@@ -292,6 +292,20 @@ export async function occupancyReport(from, to) {
 
 /* ---------------- Quotations & sharing ---------------- */
 
+export async function sendProposal(delegationId) {
+  need();
+  const { error } = await supabase.rpc("send_proposal", { p_delegation: delegationId });
+  if (error) throw error;
+}
+
+export async function decideProposal(delegationId, approve, note = null) {
+  need();
+  const { error } = await supabase.rpc("decide_proposal", {
+    p_delegation: delegationId, p_approve: approve, p_note: note,
+  });
+  if (error) throw error;
+}
+
 export async function issueQuotation(delegationId) {
   need();
   const { data, error } = await supabase.rpc("issue_quotation", {

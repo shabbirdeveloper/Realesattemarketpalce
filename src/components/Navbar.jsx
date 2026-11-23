@@ -18,8 +18,7 @@ import {
   UserCog,
   ShieldCheck,
   MessageSquare,
-  LayoutDashboard,
-} from "lucide-react";
+  LayoutDashboard, Inbox } from "lucide-react";
 import Logo from "./Logo.jsx";
 import { useSaved } from "../context/SavedContext.jsx";
 import { useAuth } from "../context/AuthContext.jsx";
@@ -52,6 +51,7 @@ const adminNavLinks = [
   { to: "/listings", label: "Properties", icon: Building2 },
   { to: "/admin/directory", label: "Property Table", icon: Table2 },
   { to: "/admin/calendar", label: "Calendar", icon: CalendarDays },
+  { to: "/admin/proposals", label: "Proposals", icon: Inbox },
   { to: "/admin/bookings", label: "Bookings", icon: CalendarCheck },
   { to: "/admin/report", label: "Report", icon: BarChart3 },
 ];

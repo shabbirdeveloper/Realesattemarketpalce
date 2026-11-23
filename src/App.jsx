@@ -54,6 +54,7 @@ import AllocationListPage from "./pages/AllocationListPage.jsx";
 import AdminDirectory from "./pages/admin/AdminDirectory.jsx";
 import AdminCalendar from "./pages/admin/AdminCalendar.jsx";
 import AdminReport from "./pages/admin/AdminReport.jsx";
+import AdminProposals from "./pages/admin/AdminProposals.jsx";
 
 import CustomerLogin from "./pages/customer/CustomerLogin.jsx";
 import CustomerSignup from "./pages/customer/CustomerSignup.jsx";
@@ -180,6 +181,7 @@ export default function App() {
                 <Route path="directory" element={<AdminDirectory />} />
                 <Route path="calendar" element={<AdminCalendar />} />
                 <Route path="report" element={<AdminReport />} />
+                <Route path="proposals" element={<AdminProposals />} />
               </Route>
 
               {/* Agent portal */}

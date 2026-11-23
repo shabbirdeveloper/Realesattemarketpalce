@@ -10,7 +10,7 @@ import { ACTIVE_LOCATIONS } from "./AgentDelegations.jsx";
 import {
   getDelegation, addItem, removeItem, itemPrice, listGroups,
   groupAvailability, shortlistCount, createPriceRequest,
-  confirmBooking, issueQuotation, listQuotations, createShareLink,
+  confirmBooking, issueQuotation, listQuotations, createShareLink, sendProposal,
   revokeShareLink, chf, findMatchingProperties,
 } from "../../services/booking.js";
 import { getAllProperties } from "../../services/properties.js";
@@ -109,6 +109,14 @@ export default function AgentDelegationDetail() {
     setBusy("");
   };
 
+  const doProposal = async () => {
+    if (!window.confirm("Send this proposal to the SwissProperty admin for approval?")) return;
+    setBusy("proposal");
+    try { await sendProposal(id); await load(); alert("Proposal sent. You will be notified once the admin approves it."); }
+    catch (e) { alert(e.message === "EMPTY_BASKET" ? "Add at least one property first." : e.message); }
+    setBusy("");
+  };
+
   const doShare = async (q) => {
     setBusy("share" + q.id);
     try {
@@ -135,11 +143,22 @@ export default function AgentDelegationDetail() {
       <div className="mb-6 flex flex-wrap items-end justify-between gap-3">
         <div>
           <h1 className="font-serif text-2xl font-bold uppercase text-charcoal">{d.name}</h1>
-          <p className="mt-1 flex flex-wrap gap-4 text-sm text-charcoal/60">
-            {d.client_name && <span>{d.client_name}</span>}
-            {d.arrival && <span className="flex items-center gap-1"><Calendar className="h-4 w-4 text-gold" />{d.arrival} → {d.departure}</span>}
-            {d.total_guests && <span className="flex items-center gap-1"><Users className="h-4 w-4 text-gold" />{d.total_guests} guests</span>}
-          </p>
+          <div className="mt-2 flex flex-wrap gap-2">
+            {[
+              d.arrival && ["Check-in", d.arrival],
+              d.departure && ["Check-out", d.departure],
+              d.arrival && d.departure && ["Nights", nights(d.arrival, d.departure)],
+              d.total_guests && ["Total Guests", d.total_guests],
+              d.client_name && ["Client", d.client_name],
+              d.client_contact && ["Email / Contact", d.client_contact],
+              d.country && ["Country", d.country],
+            ].filter(Boolean).map(([k, v]) => (
+              <span key={k} className="rounded-full border border-charcoal/10 bg-white px-3 py-1 text-xs text-charcoal/70">
+                <span className="font-bold uppercase tracking-wide text-gold">{k}:</span>{" "}
+                <span className="font-semibold text-charcoal">{v}</span>
+              </span>
+            ))}
+          </div>
         </div>
         <div className="flex gap-2">
           <button onClick={() => setMatchOpen(true)}
@@ -250,13 +269,35 @@ export default function AgentDelegationDetail() {
               Provisional total{missing.length ? ` (${missing.length} price${missing.length > 1 ? "s" : ""} pending)` : ""}:
               <span className="ml-2 font-serif text-xl font-bold text-charcoal">{chf(total)}</span>
             </p>
-            <div className="flex gap-2">
-              <button disabled={busy === "quote"} onClick={doQuote} className="btn-outline">
-                <FileText className="h-4 w-4" /> {busy === "quote" ? "Generating…" : "Generate Quotation"}
-              </button>
-              <button disabled={busy === "book"} onClick={doBook} className="btn bg-charcoal text-white hover:bg-gold">
-                <CheckCircle2 className="h-4 w-4" /> {busy === "book" ? "Booking…" : "Confirm Booking"}
-              </button>
+            <div className="flex flex-wrap items-center gap-2">
+              {d.proposal_status === "approved" ? (
+                <>
+                  <span className="rounded-full bg-emerald-50 px-3 py-1.5 text-xs font-bold text-emerald-700">
+                    ✓ Proposal approved
+                  </span>
+                  <button disabled={busy === "quote"} onClick={doQuote} className="btn-outline">
+                    <FileText className="h-4 w-4" /> {busy === "quote" ? "Generating…" : "Generate Quotation"}
+                  </button>
+                  <button disabled={busy === "book"} onClick={doBook} className="btn bg-charcoal text-white hover:bg-gold">
+                    <CheckCircle2 className="h-4 w-4" /> {busy === "book" ? "Booking…" : "Confirm Booking"}
+                  </button>
+                </>
+              ) : d.proposal_status === "pending" ? (
+                <span className="rounded-full bg-amber-50 px-4 py-2 text-xs font-bold text-amber-600">
+                  Proposal sent — awaiting admin approval
+                </span>
+              ) : (
+                <>
+                  {d.proposal_status === "rejected" && (
+                    <span className="rounded-full bg-red-50 px-3 py-1.5 text-xs font-bold text-red-600">
+                      Rejected{d.proposal_note ? ` — ${d.proposal_note}` : ""}
+                    </span>
+                  )}
+                  <button disabled={busy === "proposal"} onClick={doProposal} className="btn-gold">
+                    <FileText className="h-4 w-4" /> {busy === "proposal" ? "Sending…" : d.proposal_status === "rejected" ? "Send Proposal Again" : "Send Proposal"}
+                  </button>
+                </>
+              )}
             </div>
           </div>
         )}
