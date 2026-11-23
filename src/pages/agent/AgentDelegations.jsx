@@ -214,10 +214,10 @@ export default function AgentDelegations() {
                   {ACTIVE_LOCATIONS.map((l) => <option key={l} value={l}>{l}</option>)}
                 </select>
               </label>
-              <label className="text-xs font-semibold text-charcoal/50">Arrival
+              <label className="text-xs font-semibold text-charcoal/50">Check-in
                 <input type="date" className="field-luxe mt-1" value={form.arrival} onChange={set("arrival")} />
               </label>
-              <label className="text-xs font-semibold text-charcoal/50">Departure
+              <label className="text-xs font-semibold text-charcoal/50">Check-out
                 <input type="date" className="field-luxe mt-1" value={form.departure} onChange={set("departure")} />
               </label>
 
