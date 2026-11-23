@@ -8,6 +8,12 @@ import { useAuth } from "../../context/AuthContext.jsx";
 import { displayAddress } from "../../utils/address.js";
 
 /** Print-ready A4 quotation (use browser "Save as PDF", like the brochures). */
+const letterId = (i) => {
+  let s = ""; i = Number(i);
+  do { s = String.fromCharCode(65 + (i % 26)) + s; i = Math.floor(i / 26) - 1; } while (i >= 0);
+  return s;
+};
+
 export default function QuotationPage() {
   const { id } = useParams();
   const [params] = useSearchParams();
@@ -25,7 +31,7 @@ export default function QuotationPage() {
     if (!ids.length) return;
     supabase
       .from("properties")
-      .select("id,slug,bedrooms,bathrooms,max_guests,address,location,nearby_places(name,distance)")
+      .select("id,slug,property_code,bedrooms,bathrooms,max_guests,address,location,nearby_places(name,distance)")
       .in("id", ids)
       .then(({ data }) => {
         const m = {};
@@ -172,94 +178,99 @@ export default function QuotationPage() {
             </div>
           </div>
 
-          {/* Items — professional table */}
-          <div className="overflow-x-auto px-4 py-6 sm:px-8">
-            <table className="w-full min-w-[720px] table-fixed border-collapse text-[12px] print:min-w-0">
-              <colgroup>
-                <col style={{ width: "5%" }} />
-                <col style={{ width: "34%" }} />
-                <col style={{ width: "7%" }} />
-                <col style={{ width: "7%" }} />
-                <col style={{ width: "8%" }} />
-                <col style={{ width: "12%" }} />
-                <col style={{ width: "12%" }} />
-                <col style={{ width: "15%" }} />
-              </colgroup>
-              <thead>
-                <tr className="bg-charcoal text-left text-[10px] font-bold uppercase tracking-wider text-white">
-                  <th className="border border-white/40 px-1 py-2.5 text-center">SN/ID</th>
-                  <th className="border border-white/40 px-2.5 py-2.5"><span className="flex items-center gap-1.5"><Home className="h-4 w-4" />Property</span></th>
-                  <th className="border border-white/40 px-2 py-2.5 text-center"><BedDouble className="mx-auto h-4 w-4" /><span className="mt-0.5 block">Beds</span></th>
-                  <th className="border border-white/40 px-2 py-2.5 text-center"><Bath className="mx-auto h-4 w-4" /><span className="mt-0.5 block">Baths</span></th>
-                  <th className="border border-white/40 px-2 py-2.5 text-center"><Users className="mx-auto h-4 w-4" /><span className="mt-0.5 block">Guests</span></th>
-                  <th className="border border-white/40 px-2.5 py-2.5 text-center"><MapPin className="mx-auto h-4 w-4" /><span className="mt-0.5 block">Congress</span></th>
-                  <th className="border border-white/40 px-2.5 py-2.5 text-center"><MapPin className="mx-auto h-4 w-4" /><span className="mt-0.5 block">Promenade</span></th>
-                  <th className="border border-white/40 px-2.5 py-2.5 text-right">Amount<span className="block font-normal text-white/70">CHF</span></th>
-                </tr>
-              </thead>
-              <tbody>
-                {(q.quotation_items || [])
-                  .sort((a, b) => a.sort_order - b.sort_order)
-                  .map((it, idx) => {
-                    const p = pmap[it.property_id] || {};
-                    const plink = base && it.property_id
-                      ? `${base}/property/${it.property_id}`
-                      : p.slug ? `/property/${p.slug}` : null;
-                    const autoGuests = p.bedrooms ?? it.guests ?? "—";
-                    return (
-                    <tr key={it.id} className="q-item align-top odd:bg-white even:bg-cloud/60">
-                      <td className="border border-charcoal/15 px-2 py-2.5 text-center align-middle font-bold text-charcoal/60">
-                        {idx + 1}
-                      </td>
-                      <td className="border border-charcoal/15 px-2.5 py-2.5">
+          {/* Items — elegant residence rows */}
+          <div className="px-6 py-6 sm:px-8">
+            <div className="mb-4 flex items-center gap-4">
+              <div>
+                <p className="text-[10px] font-bold uppercase tracking-[0.35em] text-gold">
+                  Selected Residences
+                </p>
+                <h2 className="font-serif text-xl font-bold text-charcoal">
+                  {(q.quotation_items || []).length} propert{(q.quotation_items || []).length === 1 ? "y" : "ies"} · {nights(d.arrival, d.departure) ?? "—"} nights
+                </h2>
+              </div>
+              <div className="h-px flex-1 bg-gold/40" />
+            </div>
+
+            <div>
+              {(q.quotation_items || [])
+                .sort((a, b) => a.sort_order - b.sort_order)
+                .map((it, idx) => {
+                  const p = pmap[it.property_id] || {};
+                  const plink = base && it.property_id
+                    ? `${base}/property/${it.property_id}`
+                    : p.slug ? `/property/${p.slug}` : null;
+                  const autoGuests = p.bedrooms ?? it.guests ?? "—";
+                  const code = p.property_code ||
+                    `${(d.name || "Q").trim()[0].toUpperCase()}-${letterId(idx)}`;
+                  const Stat = ({ v, l }) => (
+                    <div className="w-12 text-center">
+                      <p className="font-serif text-lg font-bold leading-none text-charcoal">{v}</p>
+                      <p className="mt-0.5 text-[8px] font-bold uppercase tracking-wider text-charcoal/40">{l}</p>
+                    </div>
+                  );
+                  return (
+                    <div key={it.id}
+                      className="q-item flex items-center gap-4 border-b border-charcoal/10 py-3.5">
+                      {/* photo */}
+                      <div className="relative shrink-0">
                         {it.image_url && (
                           plink
                             ? <a href={plink}><img src={it.image_url} alt=""
-                                className="mb-2 h-20 w-full cursor-pointer rounded object-cover" /></a>
-                            : <img src={it.image_url} alt="" className="mb-2 h-20 w-full rounded object-cover" />
+                                className="h-[72px] w-[104px] rounded-xl object-cover" /></a>
+                            : <img src={it.image_url} alt=""
+                                className="h-[72px] w-[104px] rounded-xl object-cover" />
                         )}
-                        <p className="font-bold uppercase leading-tight text-charcoal">
+                        <span className="absolute -left-1.5 -top-1.5 rounded-md bg-charcoal px-1.5 py-0.5 text-[10px] font-bold text-gold shadow">
+                          {code}
+                        </span>
+                      </div>
+                      {/* name / address / dates */}
+                      <div className="min-w-0 flex-1">
+                        <p className="font-serif text-[15px] font-bold leading-tight text-charcoal">
                           {plink
                             ? <a href={plink} className="hover:text-gold">{it.property_title}</a>
                             : it.property_title}
                         </p>
                         {(p.address || it.location) && (
-                          <p className="mt-0.5 text-[11px] leading-snug text-charcoal/55">
+                          <p className="mt-0.5 truncate text-[11px] text-charcoal/55">
                             {displayAddress(p.address, role === "admin") || it.location}
                           </p>
                         )}
-                        <p className="mt-1 text-[11px] font-semibold text-charcoal/70">
+                        <p className="mt-0.5 text-[11px] font-semibold text-charcoal/60">
                           {it.check_in} → {it.check_out}
+                          {it.group_name && !`${it.group_name}`.toLowerCase().includes("entire")
+                            ? ` · ${it.group_name}` : ""}
                         </p>
-                        {base && it.property_id && (
-                          <a href={`${base}/property/${it.property_id}`}
-                            className="mt-1 block text-[11px] font-bold text-gold underline underline-offset-2">
-                            View Property Details →
-                          </a>
+                      </div>
+                      {/* stats */}
+                      <div className="hidden shrink-0 gap-1 sm:flex print:flex">
+                        <Stat v={p.bedrooms ?? "—"} l="Beds" />
+                        <Stat v={p.bathrooms ?? "—"} l="Baths" />
+                        <Stat v={autoGuests} l="Guests" />
+                      </div>
+                      {/* distances */}
+                      <div className="hidden w-24 shrink-0 text-[10px] leading-relaxed text-charcoal/55 sm:block print:block">
+                        {p.congress && <p>Congress <b className="text-charcoal/75">{p.congress}</b></p>}
+                        {p.promenade && <p>Promenade <b className="text-charcoal/75">{p.promenade}</b></p>}
+                      </div>
+                      {/* amount */}
+                      <div className="w-24 shrink-0 text-right">
+                        {it.line_total_minor != null && it.show_price ? (
+                          <>
+                            <p className="font-serif text-lg font-bold leading-none text-charcoal">
+                              {amt(it.line_total_minor)}
+                            </p>
+                            <p className="mt-0.5 text-[9px] font-bold uppercase tracking-wider text-charcoal/40">CHF</p>
+                          </>
+                        ) : (
+                          <span className="rounded bg-amber-50 px-2 py-1 text-[10px] font-bold text-amber-600">PENDING</span>
                         )}
-                      </td>
-                      <td className="border border-charcoal/15 px-2 py-2.5 text-center align-middle font-semibold">
-                        {p.bedrooms ?? "—"}
-                      </td>
-                      <td className="border border-charcoal/15 px-2 py-2.5 text-center align-middle font-semibold">
-                        {p.bathrooms ?? "—"}
-                      </td>
-                      <td className="border border-charcoal/15 px-2 py-2.5 text-center align-middle font-semibold">
-                        {autoGuests}
-                      </td>
-                      <td className="border border-charcoal/15 px-2.5 py-2.5 text-center align-middle text-charcoal/70">
-                        {p.congress || "—"}
-                      </td>
-                      <td className="border border-charcoal/15 px-2.5 py-2.5 text-center align-middle text-charcoal/70">
-                        {p.promenade || "—"}
-                      </td>
-                      <td className="border border-charcoal/15 px-2 py-2.5 text-right align-middle font-bold">
-                        {it.line_total_minor != null && it.show_price ? amt(it.line_total_minor) : <span className="text-[10px] font-bold text-amber-600">PENDING</span>}
-                      </td>
-                    </tr>
-                  );})}
-              </tbody>
-            </table>
+                      </div>
+                    </div>
+                  );
+                })}
+            </div>
           </div>
 
           {/* Clustered surcharge (applied once at generation) */}

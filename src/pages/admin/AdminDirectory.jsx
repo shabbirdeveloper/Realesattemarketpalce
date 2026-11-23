@@ -23,6 +23,15 @@ export default function AdminDirectory() {
   // Visibility: who can see this listing
   const visValue = (p) =>
     p.visiblePublic !== false ? "public" : p.visibleAgents !== false ? "agents" : "admin";
+  async function saveCode(p, code) {
+    const val = code.trim() || null;
+    if (val === (p.propertyCode || null)) return;
+    const { error } = await supabase.from("properties")
+      .update({ property_code: val }).eq("id", p.id);
+    if (error) { alert("Error: " + error.message); return; }
+    setRows((rs) => rs.map((r) => r.id === p.id ? { ...r, propertyCode: val } : r));
+  }
+
   async function setVisibility(p, v) {
     const patch = {
       visible_public: v === "public",
@@ -65,6 +74,7 @@ export default function AdminDirectory() {
         const congress = (p.nearbyPlaces || []).find((n) =>
           `${n.type} ${n.name}`.toLowerCase().includes("congress"));
         out.push({
+          code: p.propertyCode || null,
           title: p.title,
           bedrooms: p.bedrooms,
           congress: congress ? `${congress.distance} to Congress Center` : null,
@@ -88,7 +98,12 @@ export default function AdminDirectory() {
   const selCount = Object.values(sel).filter(Boolean).length;
 
   const filtered = rows.filter((p) =>
-    `${p.title} ${p.location} ${p.propertyType} ${p.address}`
+    `$<span className="mr-2 inline-block rounded bg-gold/15 px-1.5 text-[10px] font-bold text-gold align-middle">
+                      <input defaultValue={p.propertyCode || ""} placeholder="ID"
+                        onClick={(e) => e.stopPropagation()}
+                        onBlur={(e) => saveCode(p, e.target.value)}
+                        className="w-12 bg-transparent text-center text-[10px] font-bold text-gold outline-none placeholder:text-gold/40" />
+                    </span>{p.title} ${p.location} ${p.propertyType} ${p.address}`
       .toLowerCase().includes(q.toLowerCase())
   );
 

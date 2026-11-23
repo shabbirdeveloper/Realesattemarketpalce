@@ -8,6 +8,12 @@ const WORDS = { 0: "Studios & Others", 1: "One Bedroom", 2: "Two Bedrooms", 3: "
  * Allocation List — light, elegant SwissProperty A4 PDF.
  * Data arrives via sessionStorage from the Admin Property Directory.
  */
+const letterId = (i) => {
+  let s = ""; i = Number(i);
+  do { s = String.fromCharCode(65 + (i % 26)) + s; i = Math.floor(i / 26) - 1; } while (i >= 0);
+  return s;
+};
+
 export default function AllocationListPage() {
   const [data, setData] = useState(null);
 
@@ -25,7 +31,8 @@ export default function AllocationListPage() {
     );
 
   const groups = {};
-  data.rows.forEach((r) => {
+  const rowsWithIds = data.rows.map((r, i) => ({ ...r, _id: letterId(i) }));
+  rowsWithIds.forEach((r) => {
     const b = Number(r.bedrooms) || 0;
     (groups[b] = groups[b] || []).push(r);
   });
@@ -114,10 +121,11 @@ export default function AllocationListPage() {
               <table className="al-table">
                 <thead>
                   <tr>
-                    <th style={{ width: "22%" }}>Address · Click for Pictures</th>
+                    <th style={{ width: "5%" }}>ID</th>
+                    <th style={{ width: "20%" }}>Address · Click for Pictures</th>
                     <th style={{ width: "7%" }}>Beds</th>
                     <th style={{ width: "15%" }}>Distance to Congress</th>
-                    <th style={{ width: "29%" }}>Description</th>
+                    <th style={{ width: "26%" }}>Description</th>
                     <th style={{ width: "13%" }}>Rental Dates</th>
                     <th style={{ width: "14%", textAlign: "right" }}>Price CHF</th>
                   </tr>
@@ -125,6 +133,7 @@ export default function AllocationListPage() {
                 <tbody>
                   {groups[b].map((r, i) => (
                     <tr key={i} className="al-row">
+                      <td style={{ fontWeight: 800, color: "#8a6d35" }}>{r.code || r._id}</td>
                       <td>
                         {r.link
                           ? <a href={r.link} className="al-link">{r.title}</a>
