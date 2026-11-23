@@ -172,7 +172,7 @@ export default function HomePage() {
                 className="group flex items-center gap-2.5 rounded-2xl border border-gold bg-gold px-5 py-3 transition hover:bg-white hover:text-charcoal"
               >
                 <span className="text-base font-bold text-white group-hover:text-charcoal">
-                  View All Listings
+                  View All Listings ({properties.length})
                 </span>
                 <ArrowRight className="h-4 w-4 text-white group-hover:text-charcoal" />
               </Link>
@@ -219,7 +219,7 @@ export default function HomePage() {
             </div>
             <div className="mt-6 text-center">
               <Link to="/listings" className="btn-gold">
-                View All Listings
+                View All Listings ({properties.length})
                 <ArrowRight className="h-4 w-4" />
               </Link>
             </div>

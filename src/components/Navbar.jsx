@@ -6,6 +6,9 @@ import {
   Building2,
   CalendarCheck,
   FileText,
+  Table2,
+  CalendarDays,
+  BarChart3,
   Menu,
   X,
   User,
@@ -44,6 +47,15 @@ const agentNavLinks = [
   { to: "/wishlist", label: "Wishlist", icon: Heart },
 ];
 
+const adminNavLinks = [
+  { to: "/", label: "Home", end: true, icon: HomeIcon },
+  { to: "/listings", label: "Properties", icon: Building2 },
+  { to: "/admin/directory", label: "Property Table", icon: Table2 },
+  { to: "/admin/calendar", label: "Calendar", icon: CalendarDays },
+  { to: "/admin/bookings", label: "Bookings", icon: CalendarCheck },
+  { to: "/admin/report", label: "Report", icon: BarChart3 },
+];
+
 const navLinks = [
   { to: "/", label: "Home", end: true },
   { to: "/listings", label: "Listings" },
@@ -62,7 +74,10 @@ export default function Navbar() {
   const { count } = useSaved();
   const { user, role, signOut } = useAuth();
   const full = useFullAccess();
-  const links = full && role === "agent" ? agentNavLinks : navLinks;
+  const links =
+    role === "admin" ? adminNavLinks
+    : full && role === "agent" ? agentNavLinks
+    : navLinks;
   const location = useLocation();
   const navigate = useNavigate();
 

@@ -93,22 +93,24 @@ function RecoveryRedirect() {
 
 export default function App() {
   const { pathname } = useLocation();
-  // Portal/print pages render without the public navbar + footer.
-  const isBare =
+  // Print/share pages carry no site chrome at all.
+  const isPrint =
     pathname.startsWith("/proposal") ||
     pathname.startsWith("/quotation") ||
     pathname.startsWith("/p/") ||
     pathname.startsWith("/allocation-list") ||
-    pathname.startsWith("/brochure") ||
+    pathname.startsWith("/brochure");
+  // Portal pages (admin / agent workspace / customer account) keep their own
+  // sidebars — footer stays off there, but the SAME main navbar shows on top.
+  const isPortal =
     pathname.startsWith("/admin") ||
     pathname === "/agent" ||
     (pathname.startsWith("/agent/") &&
       !/^\/agent\/(delegations|bookings|quotations)/.test(pathname)) ||
     pathname === "/account" ||
     pathname.startsWith("/account/") ||
-    pathname.startsWith("/customer/") ||
-    pathname === "/forgot-password" ||
-    pathname === "/reset-password";
+    pathname.startsWith("/customer/");
+  const isBare = isPrint;
 
   return (
     <AuthProvider>
@@ -118,7 +120,7 @@ export default function App() {
           <ScrollToTop />
           <RecoveryRedirect />
         <div className="flex min-h-screen flex-col">
-          {!isBare && <Navbar />}
+          {!isPrint && <Navbar />}
           <main className="flex-1">
             <Routes>
               <Route path="/" element={<HomePage />} />
@@ -223,7 +225,7 @@ export default function App() {
               <Route path="*" element={<NotFoundPage />} />
             </Routes>
           </main>
-          {!isBare && <Footer />}
+          {!isPrint && !isPortal && <Footer />}
         </div>
         </SavedProvider>
         </CallProvider>
