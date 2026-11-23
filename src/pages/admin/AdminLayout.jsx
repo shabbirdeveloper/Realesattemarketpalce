@@ -28,6 +28,7 @@ const links = [
   { to: "/admin/directory", label: "Property Table", icon: Table2 },
   { to: "/admin/delegations", label: "Delegations", icon: Briefcase },
   { to: "/admin/price-requests", label: "Price Requests", icon: Tag },
+  { to: "/admin/proposals", label: "Proposals", icon: Inbox },
   { to: "/admin/bookings", label: "Bookings", icon: CalendarCheck },
   { to: "/admin/calendar", label: "Calendar", icon: CalendarDays },
   { to: "/admin/report", label: "Report", icon: BarChart3 },

@@ -1,3 +1,4 @@
+import { statusLabel } from "../data/sampleProperties.js";
 import { Link } from "react-router-dom";
 import {
   Heart,
@@ -42,7 +43,7 @@ export default function PropertyCard({ property }) {
             </span>
           )}
           <span className="rounded-full bg-white/95 px-3 py-1 text-[11px] font-semibold uppercase tracking-wide text-charcoal shadow-soft">
-            {property.status}
+            {statusLabel(property.status)}
           </span>
         </div>
 

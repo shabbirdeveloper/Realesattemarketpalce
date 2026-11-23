@@ -1,3 +1,4 @@
+import { statusLabel } from "../data/sampleProperties.js";
 import { displayAddress } from "../utils/address.js";
 import { useState } from "react";
 import { useParams, Link, useNavigate } from "react-router-dom";
@@ -131,7 +132,7 @@ export default function PropertyDetailPage() {
           <div>
             <div className="flex flex-wrap items-center gap-2">
               <span className="rounded-full bg-gold px-3 py-1 text-[11px] font-semibold uppercase tracking-wide text-white">
-                {property.status}
+                {statusLabel(property.status)}
               </span>
               
             </div>
@@ -145,7 +146,7 @@ export default function PropertyDetailPage() {
           </div>
           <div className="text-left lg:text-right">
             <p className="text-xs uppercase tracking-wide text-charcoal/45">
-              {property.status === "For Rent" ? "Monthly Rent" : "Asking Price"}
+              {property.status === "For Rent" ? "WEF-Rental Price" : "Asking Price"}
             </p>
             {full ? (
               <p className="font-serif text-3xl font-semibold text-charcoal sm:text-4xl">

@@ -49,9 +49,8 @@ const agentNavLinks = [
 const adminNavLinks = [
   { to: "/", label: "Home", end: true, icon: HomeIcon },
   { to: "/listings", label: "Properties", icon: Building2 },
+  { to: "/admin/delegations", label: "Delegations", img: "/delegation-icon2.png" },
   { to: "/admin/directory", label: "Property Table", icon: Table2 },
-  { to: "/admin/calendar", label: "Calendar", icon: CalendarDays },
-  { to: "/admin/proposals", label: "Proposals", icon: Inbox },
   { to: "/admin/bookings", label: "Bookings", icon: CalendarCheck },
   { to: "/admin/report", label: "Report", icon: BarChart3 },
 ];

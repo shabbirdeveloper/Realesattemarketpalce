@@ -12,6 +12,7 @@ import {
   propertyTypes,
   locations,
   statuses,
+  statusLabel,
   landmarkTypes,
 } from "../../data/sampleProperties.js";
 import { isSupabaseConfigured, supabase } from "../../lib/supabase.js";
@@ -273,7 +274,7 @@ export default function AdminPropertyForm({
                 className="field-luxe"
               >
                 {statuses.map((s) => (
-                  <option key={s}>{s}</option>
+                  <option key={s} value={s}>{statusLabel(s)}</option>
                 ))}
               </select>
             </Field>

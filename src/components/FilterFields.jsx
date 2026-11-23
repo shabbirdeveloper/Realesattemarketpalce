@@ -9,7 +9,7 @@ import {
   Tag,
   Sofa,
 } from "lucide-react";
-import { propertyTypes, statuses } from "../data/sampleProperties.js";
+import { propertyTypes, statuses, statusLabel } from "../data/sampleProperties.js";
 import { ACTIVE_LOCATIONS as locations } from "../config/locations.js";
 import { sortOptions } from "../utils/filterProperties.js";
 
@@ -173,7 +173,7 @@ export default function FilterFields({ filters, set, includeSort = true }) {
           >
             <option value="">Any</option>
             {statuses.map((s) => (
-              <option key={s}>{s}</option>
+              <option key={s} value={s}>{statusLabel(s)}</option>
             ))}
           </select>
         </IconField>

@@ -102,6 +102,8 @@ export const landmarkTypes = [
 ];
 
 export const statuses = ["For Sale", "For Rent"];
+/** Display label: rentals are shown as WEF-Rental site-wide. */
+export const statusLabel = (st) => (st === "For Rent" ? "WEF-Rental" : st);
 
 export const agents = {
   elenaVogel: {
