@@ -14,6 +14,7 @@ const empty = {
 };
 
 import { ACTIVE_LOCATIONS } from "../../config/locations.js";
+import { COUNTRIES, flagOf, countryFlag } from "../../config/countries.js";
 export { ACTIVE_LOCATIONS };
 
 const ACCOM_PREFS = [
@@ -112,15 +113,24 @@ export default function AgentDelegations() {
             const booked = (d.delegation_items || []).filter((i) => i.status === "booked").length;
             return (
               <Link key={d.id} to={`/agent/delegations/${d.id}`}
-                className="card-luxe group p-5 transition hover:-translate-y-0.5 hover:shadow-card">
+                className="card-luxe group relative overflow-hidden p-5 transition hover:-translate-y-0.5 hover:shadow-card">
+                <div className="absolute inset-x-0 top-0 h-1 bg-gradient-to-r from-gold via-gold/40 to-transparent" />
                 <div className="flex items-start justify-between gap-2">
-                  <h3 className="font-serif text-lg font-bold text-charcoal group-hover:text-gold">{d.name}</h3>
+                  <div className="flex items-center gap-3">
+                    <span className="flex h-11 w-11 items-center justify-center rounded-full bg-cloud text-2xl shadow-inner">
+                      {countryFlag(d.country) || "🧳"}
+                    </span>
+                    <div>
+                      <h3 className="font-serif text-lg font-bold capitalize leading-tight text-charcoal group-hover:text-gold">{d.name}</h3>
+                      {d.country && <p className="text-xs font-semibold capitalize text-charcoal/50">{d.country}</p>}
+                    </div>
+                  </div>
                   <span className={`rounded-full px-2.5 py-0.5 text-[11px] font-semibold ${
                     d.status === "Active" ? "bg-gold/10 text-gold" : "bg-charcoal/10 text-charcoal/60"}`}>
                     {d.status}
                   </span>
                 </div>
-                {d.client_name && <p className="mt-1 text-sm text-charcoal/60">{d.client_name}</p>}
+                {d.client_name && <p className="mt-2 text-sm text-charcoal/60">{d.client_name}</p>}
                 <div className="mt-4 flex flex-wrap gap-4 text-sm text-charcoal/60">
                   {d.arrival && (
                     <span className="flex items-center gap-1.5">
@@ -155,7 +165,12 @@ export default function AgentDelegations() {
               <input className="field-luxe sm:col-span-2" placeholder="Delegation name *" value={form.name} onChange={set("name")} required />
               <input className="field-luxe" placeholder="Client / organization" value={form.client_name} onChange={set("client_name")} />
               <input className="field-luxe" placeholder="Client contact (email/phone)" value={form.client_contact} onChange={set("client_contact")} />
-              <input className="field-luxe" placeholder="Country" value={form.country} onChange={set("country")} />
+              <select className="field-luxe" value={form.country} onChange={set("country")}>
+                <option value="">Country…</option>
+                {COUNTRIES.map(([n, c]) => (
+                  <option key={c} value={n}>{flagOf(c)} {n}</option>
+                ))}
+              </select>
               <input className="field-luxe" placeholder="Event name" value={form.event_name} onChange={set("event_name")} />
 
               <label className="text-xs font-semibold text-charcoal/50">Total Guests

@@ -98,12 +98,7 @@ export default function AdminDirectory() {
   const selCount = Object.values(sel).filter(Boolean).length;
 
   const filtered = rows.filter((p) =>
-    `$<span className="mr-2 inline-block rounded bg-gold/15 px-1.5 text-[10px] font-bold text-gold align-middle">
-                      <input defaultValue={p.propertyCode || ""} placeholder="ID"
-                        onClick={(e) => e.stopPropagation()}
-                        onBlur={(e) => saveCode(p, e.target.value)}
-                        className="w-12 bg-transparent text-center text-[10px] font-bold text-gold outline-none placeholder:text-gold/40" />
-                    </span>{p.title} ${p.location} ${p.propertyType} ${p.address}`
+    `${p.propertyCode || ""} ${p.title} ${p.location} ${p.propertyType} ${p.address}`
       .toLowerCase().includes(q.toLowerCase())
   );
 
@@ -181,7 +176,15 @@ export default function AdminDirectory() {
                       <img src={p.gallery[0].url} alt="" className="h-10 w-14 shrink-0 rounded-md object-cover" />
                     )}
                     <div className="min-w-0">
-                      <p className="max-w-[220px] truncate font-bold text-charcoal">{p.title}</p>
+                      <p className="flex max-w-[260px] items-center font-bold text-charcoal">
+                        <span className="mr-2 inline-block shrink-0 rounded bg-gold/15 px-1.5 align-middle text-[10px] font-bold text-gold">
+                          <input defaultValue={p.propertyCode || ""} placeholder="ID"
+                            onClick={(e) => e.stopPropagation()}
+                            onBlur={(e) => saveCode(p, e.target.value)}
+                            className="w-12 bg-transparent text-center text-[10px] font-bold text-gold outline-none placeholder:text-gold/40" />
+                        </span>
+                        <span className="truncate">{p.title}</span>
+                      </p>
                       <p className="max-w-[220px] truncate text-[11px] text-charcoal/45">{p.address}</p>
                     </div>
                   </div>
