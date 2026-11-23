@@ -119,8 +119,8 @@ export default function HomePage() {
           <div className="absolute inset-0 bg-gradient-to-b from-charcoal/75 via-charcoal/55 to-charcoal/80" />
         </div>
 
-        <div className="container-luxe relative flex flex-col items-center justify-center py-24 text-center sm:py-32 lg:py-40">
-          <span className="mb-5 inline-flex animate-fadeUp items-center gap-2 rounded-full border border-white/20 bg-white/10 px-4 py-1.5 text-xs font-medium uppercase tracking-luxe text-white backdrop-blur">
+        <div className="container-luxe relative flex flex-col items-center justify-center pt-10 pb-16 text-center sm:pt-12 sm:pb-20 lg:pt-14 lg:pb-24">
+          <span className="mb-4 inline-flex animate-fadeUp items-center gap-2 rounded-full border border-white/20 bg-white/10 px-4 py-1.5 text-xs font-medium uppercase tracking-luxe text-white backdrop-blur">
             <Star className="h-3.5 w-3.5 fill-gold text-gold" />
             Premium Real Estate
           </span>
@@ -132,7 +132,7 @@ export default function HomePage() {
             <span className="text-gold">SwissProperty</span>
           </h1>
           <p
-            className="mt-6 max-w-2xl animate-fadeUp text-base leading-relaxed text-white/80 sm:text-lg"
+            className="mt-4 max-w-2xl animate-fadeUp text-base leading-relaxed text-white/80 sm:text-lg"
             style={{ animationDelay: "160ms" }}
           >
             Luxury homes, apartments, villas, and investment properties —
@@ -149,7 +149,7 @@ export default function HomePage() {
           {/* Category chips — desktop hero */}
           {cats.length > 0 && (
             <div
-              className="mt-8 hidden w-full max-w-5xl animate-fadeUp flex-wrap justify-center gap-3 lg:flex"
+              className="mt-6 hidden w-full max-w-5xl animate-fadeUp flex-wrap justify-center gap-3 lg:flex"
               style={{ animationDelay: "320ms" }}
             >
               {cats.map(({ icon: Icon, label, count, type }) => (
