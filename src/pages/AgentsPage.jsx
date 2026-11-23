@@ -1,3 +1,5 @@
+import { maskPhone, maskEmail } from "../utils/contact.js";
+import { useFullAccess } from "../components/AgentLock.jsx";
 import { useState, useEffect } from "react";
 import { Link } from "react-router-dom";
 import { Star, Phone, Mail, ArrowRight } from "lucide-react";
@@ -6,6 +8,7 @@ import Reveal from "../components/Reveal.jsx";
 import { getAgents } from "../services/agents.js";
 
 export default function AgentsPage() {
+  const full = useFullAccess();
   const [agents, setAgents] = useState([]);
 
   useEffect(() => {
@@ -34,7 +37,7 @@ export default function AgentsPage() {
           {agents.map((agent, i) => (
             <Reveal
               as="article"
-              key={agent.email}
+              key={full ? agent.email : maskEmail(agent.email)}
               delay={(i % 3) * 90}
               className="card-luxe group overflow-hidden transition duration-300 hover:-translate-y-1 hover:shadow-lift"
             >
@@ -60,18 +63,18 @@ export default function AgentsPage() {
 
                 <div className="mt-5 space-y-2 text-sm text-charcoal/65">
                   <a
-                    href={`tel:${agent.phone}`}
+                    href={`tel:${full ? agent.phone : maskPhone(agent.phone)}`}
                     className="flex items-center gap-2.5 transition hover:text-gold"
                   >
                     <Phone className="h-4 w-4 text-gold" />
-                    {agent.phone}
+                    {full ? agent.phone : maskPhone(agent.phone)}
                   </a>
                   <a
-                    href={`mailto:${agent.email}`}
+                    href={`mailto:${full ? agent.email : maskEmail(agent.email)}`}
                     className="flex items-center gap-2.5 transition hover:text-gold"
                   >
                     <Mail className="h-4 w-4 text-gold" />
-                    <span className="truncate">{agent.email}</span>
+                    <span className="truncate">{full ? agent.email : maskEmail(agent.email)}</span>
                   </a>
                 </div>
 

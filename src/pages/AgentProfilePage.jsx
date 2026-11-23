@@ -1,3 +1,5 @@
+import { maskPhone, maskEmail } from "../utils/contact.js";
+import { useFullAccess } from "../components/AgentLock.jsx";
 import { useState, useEffect } from "react";
 import { useParams, Link } from "react-router-dom";
 import {
@@ -16,6 +18,7 @@ import { getAgentBySlug } from "../services/agents.js";
 import { useProperties } from "../hooks/useProperties.js";
 
 export default function AgentProfilePage() {
+  const full = useFullAccess();
   const { slug } = useParams();
   const [agent, setAgent] = useState(null);
   const [loading, setLoading] = useState(true);
@@ -108,11 +111,11 @@ export default function AgentProfilePage() {
                 <div className="mt-5 space-y-2.5">
                   {agent.phone && (
                     <a
-                      href={`tel:${agent.phone}`}
+                      href={`tel:${full ? agent.phone : maskPhone(agent.phone)}`}
                       className="flex items-center gap-3 rounded-xl bg-cloud px-4 py-3 text-sm text-charcoal transition hover:bg-charcoal hover:text-white"
                     >
                       <Phone className="h-4 w-4 text-gold" />
-                      {agent.phone}
+                      {full ? agent.phone : maskPhone(agent.phone)}
                     </a>
                   )}
                   {whatsapp && (
@@ -128,11 +131,11 @@ export default function AgentProfilePage() {
                   )}
                   {agent.email && (
                     <a
-                      href={`mailto:${agent.email}`}
+                      href={`mailto:${full ? agent.email : maskEmail(agent.email)}`}
                       className="flex items-center gap-3 rounded-xl bg-cloud px-4 py-3 text-sm text-charcoal transition hover:bg-charcoal hover:text-white"
                     >
                       <Mail className="h-4 w-4 text-gold" />
-                      <span className="truncate">{agent.email}</span>
+                      <span className="truncate">{full ? agent.email : maskEmail(agent.email)}</span>
                     </a>
                   )}
                 </div>

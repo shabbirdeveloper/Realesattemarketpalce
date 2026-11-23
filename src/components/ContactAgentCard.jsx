@@ -1,3 +1,5 @@
+import { maskPhone, maskEmail } from "../utils/contact.js";
+import { useFullAccess } from "./AgentLock.jsx";
 import { EVENT_DATES } from "../config/event.js";
 import { Link } from "react-router-dom";
 import {
@@ -25,6 +27,7 @@ export default function ContactAgentCard({
   onDownloadBrochure,
   onRequestViewing,
 }) {
+  const full = useFullAccess();
   const { agent } = property;
 
   return (
@@ -59,14 +62,14 @@ export default function ContactAgentCard({
 
         <div className="mt-5 space-y-2.5">
           <a
-            href={`tel:${agent.phone}`}
+            href={full ? `tel:${full ? agent.phone : maskPhone(agent.phone)}` : undefined}
             className="flex items-center gap-3 rounded-xl bg-cloud px-4 py-3 text-sm text-charcoal transition hover:bg-charcoal hover:text-white"
           >
             <Phone className="h-4 w-4 text-gold" />
-            {agent.phone}
+            {full ? agent.phone : maskPhone(agent.phone)}
           </a>
           <a
-            href={`https://wa.me/${agent.whatsapp.replace(/[^0-9]/g, "")}`}
+            href={full ? `https://wa.me/${agent.whatsapp.replace(/[^0-9]/g, "")}` : undefined}
             target="_blank"
             rel="noreferrer"
             className="flex items-center gap-3 rounded-xl bg-cloud px-4 py-3 text-sm text-charcoal transition hover:bg-charcoal hover:text-white"
@@ -75,11 +78,11 @@ export default function ContactAgentCard({
             WhatsApp
           </a>
           <a
-            href={`mailto:${agent.email}`}
+            href={full ? `mailto:${agent.email}` : undefined}
             className="flex items-center gap-3 rounded-xl bg-cloud px-4 py-3 text-sm text-charcoal transition hover:bg-charcoal hover:text-white"
           >
             <Mail className="h-4 w-4 text-gold" />
-            <span className="truncate">{agent.email}</span>
+            <span className="truncate">{full ? agent.email : maskEmail(agent.email)}</span>
           </a>
         </div>
 
