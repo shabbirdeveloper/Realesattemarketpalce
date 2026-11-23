@@ -176,17 +176,6 @@ function Picker({ property, agent, onDone, adminLinks = false }) {
   const inAny = (id) => addedIds.includes(id) || inIds.includes(id);
 
   const addTo = async (d) => {
-    // Confirm when property is already in other delegations
-    const others = (dels || [])
-      .filter((x) => x.id !== d.id && inAny(x.id))
-      .map((x) => x.name);
-    if (others.length > 0) {
-      const ok = window.confirm(
-        `This property is already added to "${others.join('", "')}".\n` +
-        `Add it to "${d.name}" as well?`
-      );
-      if (!ok) return;
-    }
     setAddingId(d.id);
     try {
       if (groupId && d.arrival && d.departure) {
