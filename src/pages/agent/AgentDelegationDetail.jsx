@@ -165,14 +165,17 @@ export default function AgentDelegationDetail() {
 
       {/* Client strip */}
       {(d.client_name || d.country || d.client_contact) && (
-        <div className="mt-5 grid grid-cols-3 gap-4 border-y border-charcoal/10 py-4 lg:max-w-3xl">
-          {[["Client", d.client_name], ["Country", d.country], ["Contact", d.client_contact]]
-            .filter(([, v]) => v).map(([k, v]) => (
-              <div key={k} className="min-w-0">
-                <p className="text-[10px] font-bold uppercase tracking-[0.22em] text-charcoal/45">{k}</p>
-                <p className="mt-1 truncate font-semibold capitalize text-charcoal">{v}</p>
-              </div>
-            ))}
+        <div className="relative mt-5 overflow-hidden rounded-2xl bg-white shadow-soft lg:max-w-3xl">
+          <div className="absolute inset-x-0 top-0 h-1 bg-gradient-to-r from-gold via-gold/40 to-transparent" />
+          <div className="grid grid-cols-3">
+            {[["Client", d.client_name], ["Country", d.country], ["Contact", d.client_contact]]
+              .filter(([, v]) => v).map(([k, v], i) => (
+                <div key={k} className={`min-w-0 px-4 py-4 sm:px-5 ${i > 0 ? "border-l border-charcoal/[0.07]" : ""}`}>
+                  <p className="text-[9px] font-bold uppercase tracking-[0.22em] text-charcoal/45">{k}</p>
+                  <p className="mt-1.5 truncate font-serif text-lg font-bold capitalize text-charcoal sm:text-xl">{v}</p>
+                </div>
+              ))}
+          </div>
         </div>
       )}
 
