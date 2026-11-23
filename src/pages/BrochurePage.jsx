@@ -14,10 +14,11 @@ import { displayAddress } from "../utils/address.js";
 const FOOT =
   "Confidential · Subject to NDA · Not to be shared without the author's consent.";
 
-function Foot() {
+function Foot({ n }) {
   return (
-    <div className="br-foot">
+    <div className="br-foot flex items-center justify-between">
       <span>{FOOT}</span>
+      {n && <span className="tracking-[0.3em] text-gold/80">{String(n).padStart(2, "0")}</span>}
     </div>
   );
 }
@@ -76,6 +77,11 @@ export default function BrochurePage() {
       <style>{`
         .br-pg { width: 297mm; height: 210mm; position: relative; overflow: hidden;
                  margin: 0 auto 24px; background: #1A1A1A; }
+        .br-pg::before { content: ""; position: absolute; top: 0; left: 0; right: 0;
+                 height: 1.2mm; background: linear-gradient(90deg,#B8924A,#E8DCC4,#B8924A);
+                 z-index: 30; }
+        .br-line { display:inline-block; width: 34px; height: 1px;
+                 background:#B8924A; vertical-align: middle; margin-right: 10px; }
         .br-foot { position: absolute; left: 0; right: 0; bottom: 0; z-index: 20;
                    background: #141414; color: rgba(255,255,255,.45);
                    font-size: 6.5pt; letter-spacing: .08em; padding: 2mm 8mm; }
@@ -108,10 +114,11 @@ export default function BrochurePage() {
         {cover && (
           <img src={cover.url} alt="" className="absolute inset-0 h-full w-full object-cover" />
         )}
-        <div className="absolute inset-0 bg-gradient-to-r from-charcoal/85 via-charcoal/40 to-transparent" />
+        <div className="absolute inset-0 bg-gradient-to-r from-charcoal/90 via-charcoal/45 to-transparent" />
+        <div className="absolute inset-x-0 bottom-0 h-[40mm] bg-gradient-to-t from-charcoal/70 to-transparent" />
         <div className="absolute inset-0 flex flex-col justify-center p-[14mm] pr-[40%]">
-          <p className="br-eyebrow">{property.location}</p>
-          <h1 className="br-serif mt-4 text-[34pt] font-bold leading-[1.02] text-white">
+          <p className="br-eyebrow"><span className="br-line" />{property.location}</p>
+          <h1 className="br-serif mt-4 text-[40pt] font-bold leading-[1.0] text-white">
             {property.title}
           </h1>
           <div className="mt-4 h-px w-16 bg-gold" />
@@ -121,25 +128,25 @@ export default function BrochurePage() {
           {addr && <p className="mt-3 text-[9pt] text-white/60">{addr}</p>}
 
           <div className="mt-8 flex gap-3">
-            <div className="border border-white/25 bg-white/5 px-5 py-3 backdrop-blur">
-              <p className="br-serif text-[18pt] leading-none text-white">{property.bedrooms}</p>
+            <div className="border-t-2 border-gold bg-black/30 px-6 py-3.5 backdrop-blur">
+              <p className="br-serif text-[20pt] leading-none text-white">{property.bedrooms}</p>
               <p className="mt-1 text-[6.5pt] uppercase tracking-[.3em] text-white/70">Bedrooms</p>
             </div>
-            <div className="border border-white/25 bg-white/5 px-5 py-3 backdrop-blur">
-              <p className="br-serif text-[18pt] leading-none text-white">{property.bathrooms}</p>
+            <div className="border-t-2 border-gold bg-black/30 px-6 py-3.5 backdrop-blur">
+              <p className="br-serif text-[20pt] leading-none text-white">{property.bathrooms}</p>
               <p className="mt-1 text-[6.5pt] uppercase tracking-[.3em] text-white/70">
                 Bathroom{property.bathrooms > 1 ? "s" : ""}
               </p>
             </div>
             {property.furnished && (
-              <div className="border border-white/25 bg-white/5 px-5 py-3 backdrop-blur">
-                <p className="br-serif text-[18pt] leading-none text-white">{property.furnished}</p>
+              <div className="border-t-2 border-gold bg-black/30 px-6 py-3.5 backdrop-blur">
+                <p className="br-serif text-[20pt] leading-none text-white">{property.furnished}</p>
                 <p className="mt-1 text-[6.5pt] uppercase tracking-[.3em] text-white/70">Ready to move in</p>
               </div>
             )}
           </div>
         </div>
-        <Foot />
+        <Foot n={2} />
       </div>
 
       {/* ---------- PAGE 2 — AT A GLANCE ---------- */}
@@ -178,7 +185,7 @@ export default function BrochurePage() {
             ))}
           </div>
         </div>
-        <Foot />
+        <Foot n={2} />
       </div>
 
       {/* ---------- PHOTO PAGES ---------- */}
@@ -190,6 +197,7 @@ export default function BrochurePage() {
                 <img src={im.url} alt="" className="absolute inset-0 h-full w-full object-cover" />
                 <div className="absolute inset-x-0 bottom-0 h-[45mm] bg-gradient-to-t from-charcoal/85 to-transparent" />
                 <div className="absolute bottom-[10mm] left-[10mm]">
+                  <div className="mb-2 h-[2px] w-10 bg-gold" />
                   <p className="br-eyebrow">{label(im, "Interior")}</p>
                   <p className="br-serif mt-1 text-[20pt] font-semibold text-white">
                     {label(im, "Living space")}
@@ -197,19 +205,20 @@ export default function BrochurePage() {
                 </div>
               </div>
             ))}
-            <Foot />
+            <Foot n={pi + 3} />
           </div>
         ) : (
           <div key={pi} className="br-pg">
             <img src={pair[0].url} alt="" className="absolute inset-0 h-full w-full object-cover" />
             <div className="absolute inset-x-0 bottom-0 h-[55mm] bg-gradient-to-t from-charcoal/85 to-transparent" />
             <div className="absolute bottom-[12mm] left-[14mm] max-w-[60%]">
+              <div className="mb-2 h-[2px] w-10 bg-gold" />
               <p className="br-eyebrow">{label(pair[0], "Interior")}</p>
               <p className="br-serif mt-1 text-[24pt] font-semibold text-white">
                 {label(pair[0], "Living space")}
               </p>
             </div>
-            <Foot />
+            <Foot n={pi + 3} />
           </div>
         )
       )}
