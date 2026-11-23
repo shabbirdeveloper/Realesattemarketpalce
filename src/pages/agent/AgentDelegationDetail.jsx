@@ -140,10 +140,10 @@ export default function AgentDelegationDetail() {
 
   return (
     <div className="py-1">
-      <div className="overflow-hidden rounded-3xl bg-[#0F0E0C] px-5 py-8 text-[#EFECE5] shadow-card sm:px-8 lg:px-12 lg:py-10">
+      <div className="overflow-hidden rounded-3xl border border-charcoal/10 bg-[#FBF9F4] px-5 py-8 text-charcoal shadow-card sm:px-8 lg:px-12 lg:py-10">
 
         <Link to="/agent/delegations"
-          className="inline-flex items-center gap-2 text-[11px] font-semibold uppercase tracking-[0.3em] text-white/50 transition hover:text-gold">
+          className="inline-flex items-center gap-2 text-[11px] font-semibold uppercase tracking-[0.3em] text-charcoal/50 transition hover:text-gold">
           <ArrowLeft className="h-4 w-4" /> All delegations
         </Link>
 
@@ -155,11 +155,11 @@ export default function AgentDelegationDetail() {
           </div>
           <div className="flex flex-col gap-3 sm:flex-row">
             <button onClick={() => setMatchOpen(true)}
-              className="flex items-center justify-center gap-2 bg-[#EFECE5] px-6 py-3.5 text-[12px] font-bold uppercase tracking-[0.2em] text-[#111] transition hover:bg-gold hover:text-white">
+              className="flex items-center justify-center gap-2 bg-charcoal px-6 py-3.5 text-[12px] font-bold uppercase tracking-[0.2em] text-white transition hover:bg-gold">
               <Sparkles className="h-4 w-4" /> Smart Match
             </button>
             <button onClick={() => setAddOpen(true)}
-              className="flex items-center justify-center gap-2 border border-white/30 px-6 py-3.5 text-[12px] font-bold uppercase tracking-[0.2em] text-white transition hover:border-gold hover:text-gold">
+              className="flex items-center justify-center gap-2 border border-charcoal/30 px-6 py-3.5 text-[12px] font-bold uppercase tracking-[0.2em] text-charcoal transition hover:border-gold hover:text-gold">
               <Plus className="h-4 w-4" /> Add Property
             </button>
           </div>
@@ -167,12 +167,12 @@ export default function AgentDelegationDetail() {
 
         {/* Client strip */}
         {(d.client_name || d.country || d.client_contact) && (
-          <div className="mt-9 border-y border-white/15 py-5">
+          <div className="mt-9 border-y border-charcoal/15 py-5">
             <div className="grid grid-cols-2 gap-x-6 gap-y-4 sm:grid-cols-3 lg:grid-cols-6">
               {[["Client", d.client_name], ["Country", d.country], ["Contact", d.client_contact]]
                 .filter(([, v]) => v).map(([k, v]) => (
                   <div key={k} className="min-w-0">
-                    <p className="text-[10px] font-semibold uppercase tracking-[0.3em] text-white/45">{k}</p>
+                    <p className="text-[10px] font-semibold uppercase tracking-[0.3em] text-charcoal/45">{k}</p>
                     <p className="mt-1.5 truncate text-lg capitalize">{v}</p>
                   </div>
                 ))}
@@ -181,7 +181,7 @@ export default function AgentDelegationDetail() {
         )}
 
         {/* Stay grid — stacked 2x2 on mobile, one row on desktop */}
-        <div className="mt-6 grid grid-cols-2 border border-white/15 lg:grid-cols-4">
+        <div className="mt-6 grid grid-cols-2 border border-charcoal/15 lg:grid-cols-4">
           {[
             ["Check-in", fmtD(d.arrival)],
             ["Check-out", fmtD(d.departure)],
@@ -189,29 +189,29 @@ export default function AgentDelegationDetail() {
             ["Total Guests", d.total_guests || "—"],
           ].map(([k, v], i) => (
             <div key={k}
-              className={`p-5 ${i % 2 === 1 ? "border-l border-white/15" : ""} ${i > 1 ? "border-t border-white/15 lg:border-t-0" : ""} ${i === 2 ? "lg:border-l lg:border-white/15" : ""}`}>
-              <p className="text-[10px] font-semibold uppercase tracking-[0.3em] text-white/45">{k}</p>
+              className={`p-5 ${i % 2 === 1 ? "border-l border-charcoal/15" : ""} ${i > 1 ? "border-t border-charcoal/15 lg:border-t-0" : ""} ${i === 2 ? "lg:border-l lg:border-charcoal/15" : ""}`}>
+              <p className="text-[10px] font-semibold uppercase tracking-[0.3em] text-charcoal/45">{k}</p>
               <p className="mt-2 font-serif text-2xl">{v}</p>
             </div>
           ))}
         </div>
 
         {err && (
-          <div className="mt-6 flex items-start gap-2 border border-red-400/30 bg-red-500/10 p-4 text-sm text-red-300">
+          <div className="mt-6 flex items-start gap-2 border border-red-200 bg-red-50 p-4 text-sm text-red-600">
             <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" /> {err}
           </div>
         )}
         {lastToken && (
-          <div className="mt-6 flex flex-wrap items-center gap-2 border border-gold/30 bg-white/5 p-4 text-sm">
+          <div className="mt-6 flex flex-wrap items-center gap-2 border border-gold/30 bg-gold/5 p-4 text-sm">
             <Share2 className="h-4 w-4 text-gold" />
             <span className="font-semibold">Private link (copied):</span>
-            <code className="break-all text-xs text-white/70">{lastToken}</code>
+            <code className="break-all text-xs text-charcoal/70">{lastToken}</code>
             <button onClick={() => navigator.clipboard?.writeText(lastToken)}
-              className="border border-white/30 px-2.5 py-1 text-xs font-bold uppercase tracking-wide hover:border-gold hover:text-gold">
+              className="border border-charcoal/30 px-2.5 py-1 text-xs font-bold uppercase tracking-wide hover:border-gold hover:text-gold">
               <Copy className="mr-1 inline h-3 w-3" />Copy
             </button>
             {lastPdf && (
-              <Link to={lastPdf} className="bg-[#EFECE5] px-3 py-1 text-xs font-bold uppercase tracking-wide text-[#111] hover:bg-gold hover:text-white">
+              <Link to={lastPdf} className="bg-charcoal px-3 py-1 text-xs font-bold uppercase tracking-wide text-white hover:bg-gold">
                 Open PDF with clickable links
               </Link>
             )}
@@ -219,15 +219,15 @@ export default function AgentDelegationDetail() {
         )}
 
         {/* Selected properties */}
-        <div className="mt-11 flex items-end justify-between border-b border-white/15 pb-3">
+        <div className="mt-11 flex items-end justify-between border-b border-charcoal/15 pb-3">
           <h2 className="font-serif text-3xl">Selected properties</h2>
-          <span className="text-[11px] font-semibold tracking-[0.35em] text-white/40">
+          <span className="text-[11px] font-semibold tracking-[0.35em] text-charcoal/40">
             {String(selected.length).padStart(2, "0")}
           </span>
         </div>
 
         {items.length === 0 ? (
-          <p className="mt-5 border border-white/15 p-10 text-center text-sm uppercase tracking-[0.2em] text-white/40">
+          <p className="mt-5 border border-charcoal/15 p-10 text-center text-sm uppercase tracking-[0.2em] text-charcoal/40">
             Basket is empty — add properties for this delegation
           </p>
         ) : (
@@ -235,7 +235,7 @@ export default function AgentDelegationDetail() {
             {items.map((it) => {
               const p = prices[it.id]; const a = avail[it.id];
               return (
-                <div key={it.id} className="border border-white/15 p-4 transition hover:border-gold/50 sm:p-5">
+                <div key={it.id} className="border border-charcoal/15 p-4 transition hover:border-gold/50 sm:p-5">
                   <div className="flex flex-wrap items-center gap-4">
                     {pimg[it.property_id]?.img && (
                       pimg[it.property_id]?.slug ? (
@@ -249,7 +249,7 @@ export default function AgentDelegationDetail() {
                       )
                     )}
                     <div className="min-w-[200px] flex-1">
-                      <p className="text-[10px] font-semibold uppercase tracking-[0.25em] text-white/45">
+                      <p className="text-[10px] font-semibold uppercase tracking-[0.25em] text-charcoal/45">
                         {it.properties?.location}
                         {it.inventory_groups?.name ? ` · ${it.inventory_groups.name}` : ""}
                       </p>
@@ -259,7 +259,7 @@ export default function AgentDelegationDetail() {
                             className="transition hover:text-gold">{it.properties?.title}</Link>
                         ) : it.properties?.title}
                       </p>
-                      <p className="mt-1 text-xs text-white/45">
+                      <p className="mt-1 text-xs text-charcoal/45">
                         {it.check_in} → {it.check_out} ({nights(it.check_in, it.check_out)} nights)
                         · {it.units} unit{it.units > 1 ? "s" : ""}{it.guests ? ` · ${it.guests} guests` : ""}
                       </p>
@@ -267,22 +267,22 @@ export default function AgentDelegationDetail() {
                     <div className="text-xs font-semibold">
                       {a != null && (
                         <span className={`border px-2.5 py-1 uppercase tracking-wide ${
-                          a >= it.units ? "border-emerald-400/40 text-emerald-300" : "border-red-400/40 text-red-300"}`}>
+                          a >= it.units ? "border-emerald-600/40 bg-emerald-50 text-emerald-700" : "border-red-300 bg-red-50 text-red-600"}`}>
                           {a >= it.units ? `${a} available` : a === 0 ? "Sold out" : `Only ${a} left`}
                         </span>
                       )}
                     </div>
                     <div className="w-36 text-right">
                       {it.status === "booked" ? (
-                        <span className="inline-flex items-center gap-1 bg-[#EFECE5] px-3 py-1.5 text-[11px] font-bold uppercase tracking-wide text-[#111]">
+                        <span className="inline-flex items-center gap-1 bg-charcoal px-3 py-1.5 text-[11px] font-bold uppercase tracking-wide text-white">
                           <CheckCircle2 className="h-3.5 w-3.5" /> Booked
                         </span>
                       ) : p == null ? (
-                        <span className="text-xs text-white/30">…</span>
+                        <span className="text-xs text-charcoal/30">…</span>
                       ) : p.line_total_minor != null ? (
                         <div>
                           <p className="font-serif text-lg">{chf(p.line_total_minor)}</p>
-                          <p className="text-[11px] text-white/40">{chf(p.unit_price_minor)} / {p.basis}</p>
+                          <p className="text-[11px] text-charcoal/40">{chf(p.unit_price_minor)} / {p.basis}</p>
                         </div>
                       ) : (
                         <button disabled={busy === "pr" + it.id} onClick={() => doPriceRequest(it)}
@@ -292,7 +292,7 @@ export default function AgentDelegationDetail() {
                       )}
                     </div>
                     {it.status === "selected" && (
-                      <button onClick={() => doRemove(it.id)} className="text-white/30 transition hover:text-red-400">
+                      <button onClick={() => doRemove(it.id)} className="text-charcoal/30 transition hover:text-red-400">
                         <Trash2 className="h-4 w-4" />
                       </button>
                     )}
@@ -305,9 +305,9 @@ export default function AgentDelegationDetail() {
 
         {/* Total band — white on black */}
         {selected.length > 0 && (
-          <div className="mt-6 flex flex-wrap items-center justify-between gap-4 bg-[#EFECE5] p-5 text-[#111] sm:p-6">
+          <div className="mt-6 flex flex-wrap items-center justify-between gap-4 rounded-2xl bg-charcoal p-5 text-white sm:p-6">
             <div>
-              <p className="text-[10px] font-semibold uppercase tracking-[0.3em] text-black/50">
+              <p className="text-[10px] font-semibold uppercase tracking-[0.3em] text-white/50">
                 Provisional total{missing.length ? ` (${missing.length} price${missing.length > 1 ? "s" : ""} pending)` : ""}
               </p>
               <p className="mt-1 font-serif text-3xl">{chf(total)}</p>
@@ -315,31 +315,31 @@ export default function AgentDelegationDetail() {
             <div className="flex flex-wrap items-center gap-2.5">
               {d.proposal_status === "approved" ? (
                 <>
-                  <span className="border border-emerald-600/40 px-3 py-1.5 text-[11px] font-bold uppercase tracking-wide text-emerald-700">
+                  <span className="border border-emerald-400/40 px-3 py-1.5 text-[11px] font-bold uppercase tracking-wide text-emerald-300">
                     ✓ Proposal approved
                   </span>
                   <button disabled={busy === "quote"} onClick={doQuote}
-                    className="border border-[#111] px-5 py-2.5 text-[11px] font-bold uppercase tracking-[0.15em] text-[#111] transition hover:bg-[#111] hover:text-white">
+                    className="border border-white/70 px-5 py-2.5 text-[11px] font-bold uppercase tracking-[0.15em] text-white transition hover:bg-white hover:text-charcoal">
                     <FileText className="mr-1.5 inline h-4 w-4" />{busy === "quote" ? "Generating…" : "Generate Quotation"}
                   </button>
                   <button disabled={busy === "book"} onClick={doBook}
-                    className="bg-[#111] px-5 py-2.5 text-[11px] font-bold uppercase tracking-[0.15em] text-white transition hover:bg-gold">
+                    className="bg-gold px-5 py-2.5 text-[11px] font-bold uppercase tracking-[0.15em] text-white transition hover:bg-white hover:text-charcoal">
                     <CheckCircle2 className="mr-1.5 inline h-4 w-4" />{busy === "book" ? "Booking…" : "Confirm Booking"}
                   </button>
                 </>
               ) : d.proposal_status === "pending" ? (
-                <span className="border border-amber-600/40 bg-amber-500/10 px-4 py-2 text-[11px] font-bold uppercase tracking-wide text-amber-700">
+                <span className="border border-amber-400/40 bg-amber-500/10 px-4 py-2 text-[11px] font-bold uppercase tracking-wide text-amber-300">
                   Proposal sent — awaiting admin approval
                 </span>
               ) : (
                 <>
                   {d.proposal_status === "rejected" && (
-                    <span className="border border-red-500/40 px-3 py-1.5 text-[11px] font-bold uppercase tracking-wide text-red-600">
+                    <span className="border border-red-400/40 px-3 py-1.5 text-[11px] font-bold uppercase tracking-wide text-red-300">
                       Rejected{d.proposal_note ? ` — ${d.proposal_note}` : ""}
                     </span>
                   )}
                   <button disabled={busy === "proposal"} onClick={doProposal}
-                    className="bg-[#111] px-6 py-2.5 text-[11px] font-bold uppercase tracking-[0.15em] text-white transition hover:bg-gold">
+                    className="bg-gold px-6 py-2.5 text-[11px] font-bold uppercase tracking-[0.15em] text-white transition hover:bg-white hover:text-charcoal">
                     <FileText className="mr-1.5 inline h-4 w-4" />
                     {busy === "proposal" ? "Sending…" : d.proposal_status === "rejected" ? "Send Proposal Again" : "Send Proposal"}
                   </button>
@@ -352,32 +352,32 @@ export default function AgentDelegationDetail() {
         {/* Quotations */}
         {quotes.length > 0 && (
           <div className="mt-11">
-            <div className="flex items-end justify-between border-b border-white/15 pb-3">
+            <div className="flex items-end justify-between border-b border-charcoal/15 pb-3">
               <h2 className="font-serif text-2xl">Quotations</h2>
             </div>
-            <div className="mt-4 divide-y divide-white/10 border border-white/15">
+            <div className="mt-4 divide-y divide-charcoal/10 border border-charcoal/15">
               {quotes.map((q) => (
                 <div key={q.id} className="flex flex-wrap items-center gap-3 px-4 py-3.5 text-sm sm:px-5">
                   <span className="font-bold">{q.number}</span>
-                  <span className="text-white/40">v{q.version}</span>
+                  <span className="text-charcoal/40">v{q.version}</span>
                   {q.provisional && (
-                    <span className="border border-amber-400/40 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-amber-300">
+                    <span className="border border-amber-500/40 bg-amber-50 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-amber-600">
                       Provisional
                     </span>
                   )}
                   <span className="font-serif">{chf(q.total_minor)}</span>
                   <span className="flex-1" />
                   <Link to={`/quotation/${q.id}`}
-                    className="border border-white/30 px-3 py-1.5 text-[11px] font-bold uppercase tracking-wide transition hover:border-gold hover:text-gold">
+                    className="border border-charcoal/30 px-3 py-1.5 text-[11px] font-bold uppercase tracking-wide transition hover:border-gold hover:text-gold">
                     Open / PDF
                   </Link>
                   <button disabled={busy === "share" + q.id} onClick={() => doShare(q)}
-                    className="bg-[#EFECE5] px-3 py-1.5 text-[11px] font-bold uppercase tracking-wide text-[#111] transition hover:bg-gold hover:text-white">
+                    className="bg-charcoal px-3 py-1.5 text-[11px] font-bold uppercase tracking-wide text-white transition hover:bg-gold hover:text-white">
                     <Share2 className="mr-1 inline h-3.5 w-3.5" /> Share Link
                   </button>
                   {(q.share_links || []).filter((l) => !l.revoked_at).map((l) => (
                     <button key={l.id} onClick={() => revokeShareLink(l.id).then(load)}
-                      className="text-[11px] font-semibold text-red-300 underline-offset-2 hover:underline">
+                      className="text-[11px] font-semibold text-red-500 underline-offset-2 hover:underline">
                       revoke link
                     </button>
                   ))}
@@ -387,7 +387,7 @@ export default function AgentDelegationDetail() {
           </div>
         )}
 
-        <div className="mt-12 border-t border-white/10 pt-5 text-center text-[10px] font-semibold uppercase tracking-[0.35em] text-white/35">
+        <div className="mt-12 border-t border-charcoal/10 pt-5 text-center text-[10px] font-semibold uppercase tracking-[0.35em] text-charcoal/35">
           Confidential · Subject to NDA / NCA
         </div>
       </div>
