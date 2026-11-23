@@ -110,7 +110,7 @@ export default function BrochurePage() {
         )}
         <div className="absolute inset-0 bg-gradient-to-r from-charcoal/85 via-charcoal/40 to-transparent" />
         <div className="absolute inset-0 flex flex-col justify-center p-[14mm] pr-[40%]">
-          <p className="br-eyebrow">{property.location} · SwissProperty</p>
+          <p className="br-eyebrow">{property.location}</p>
           <h1 className="br-serif mt-4 text-[34pt] font-bold leading-[1.02] text-white">
             {property.title}
           </h1>
