@@ -14,7 +14,7 @@ const empty = {
 };
 
 import { ACTIVE_LOCATIONS } from "../../config/locations.js";
-import { COUNTRIES, flagOf, countryFlag } from "../../config/countries.js";
+import { COUNTRIES, flagUrl } from "../../config/countries.js";
 export { ACTIVE_LOCATIONS };
 
 const ACCOM_PREFS = [
@@ -117,9 +117,14 @@ export default function AgentDelegations() {
                 <div className="absolute inset-x-0 top-0 h-1 bg-gradient-to-r from-gold via-gold/40 to-transparent" />
                 <div className="flex items-start justify-between gap-2">
                   <div className="flex items-center gap-3">
-                    <span className="flex h-11 w-11 items-center justify-center rounded-full bg-cloud text-2xl shadow-inner">
-                      {countryFlag(d.country) || "🧳"}
-                    </span>
+                    {flagUrl(d.country) ? (
+                      <img src={flagUrl(d.country)} alt={d.country}
+                        className="h-11 w-11 shrink-0 rounded-full object-cover shadow-inner ring-1 ring-charcoal/10" />
+                    ) : (
+                      <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-cloud font-serif text-lg font-bold text-gold shadow-inner ring-1 ring-gold/20">
+                        {(d.name || "D").trim()[0].toUpperCase()}
+                      </span>
+                    )}
                     <div>
                       <h3 className="font-serif text-lg font-bold capitalize leading-tight text-charcoal group-hover:text-gold">{d.name}</h3>
                       {d.country && <p className="text-xs font-semibold capitalize text-charcoal/50">{d.country}</p>}
@@ -168,7 +173,7 @@ export default function AgentDelegations() {
               <select className="field-luxe" value={form.country} onChange={set("country")}>
                 <option value="">Country…</option>
                 {COUNTRIES.map(([n, c]) => (
-                  <option key={c} value={n}>{flagOf(c)} {n}</option>
+                  <option key={c} value={n}>{n}</option>
                 ))}
               </select>
               <input className="field-luxe" placeholder="Event name" value={form.event_name} onChange={set("event_name")} />

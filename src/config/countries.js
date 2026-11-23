@@ -31,3 +31,16 @@ export const countryFlag = (name) => {
   const hit = COUNTRIES.find(([n]) => n.toLowerCase() === String(name).trim().toLowerCase());
   return hit ? flagOf(hit[1]) : "🏳️";
 };
+
+/** ISO2 code for a stored country name (case-insensitive), or null. */
+export const codeOf = (name) => {
+  if (!name) return null;
+  const hit = COUNTRIES.find(([n]) => n.toLowerCase() === String(name).trim().toLowerCase());
+  return hit ? hit[1].toLowerCase() : null;
+};
+
+/** Real flag image URL (works on Windows too, where emoji flags don't render). */
+export const flagUrl = (name, size = 80) => {
+  const c = codeOf(name);
+  return c ? `https://flagcdn.com/w${size}/${c}.png` : null;
+};
