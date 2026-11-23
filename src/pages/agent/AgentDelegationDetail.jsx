@@ -3,6 +3,7 @@ import { useParams, Link } from "react-router-dom";
 import {
   ArrowLeft, Plus, Trash2, Calendar, Users, Tag, Share2,
   FileText, CheckCircle2, AlertCircle, X, Copy, Sparkles,
+  BedDouble, Bath, MapPin, Footprints,
 } from "lucide-react";
 import { useAuth } from "../../context/AuthContext.jsx";
 import { supabase } from "../../lib/supabase.js";
@@ -52,15 +53,23 @@ export default function AgentDelegationDetail() {
     if (!ids.length) return;
     supabase
       .from("properties")
-      .select("id,slug,property_images(url,sort_order)")
+      .select("id,slug,bedrooms,bathrooms,max_guests,property_type,property_code,nearby_places(name,type,distance),property_images(url,sort_order)")
       .in("id", ids)
       .then(({ data }) => {
         const m = {};
         (data || []).forEach((pr) => {
+          const near = pr.nearby_places || [];
+          const find = (w) => near.find((n) =>
+            `${n.type || ""} ${n.name || ""}`.toLowerCase().includes(w));
           m[pr.id] = {
             slug: pr.slug,
             img: (pr.property_images || [])
               .sort((a, b) => a.sort_order - b.sort_order)[0]?.url,
+            beds: pr.bedrooms, baths: pr.bathrooms,
+            guests: pr.max_guests ?? pr.bedrooms,
+            type: pr.property_type, code: pr.property_code,
+            congress: find("congress")?.distance,
+            promenade: find("promenade")?.distance,
           };
         });
         setPimg(m);
@@ -138,50 +147,39 @@ export default function AgentDelegationDetail() {
     ? new Date(x + "T00:00:00").toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" })
     : "—";
 
+  const Cell = ({ label, children, className = "" }) => (
+    <div className={`px-4 py-3 ${className}`}>
+      <p className="text-[9px] font-bold uppercase tracking-[0.22em] text-charcoal/45">{label}</p>
+      <p className="mt-1 flex items-center gap-1.5 text-sm font-semibold text-charcoal">{children}</p>
+    </div>
+  );
+
   return (
     <div className="py-1">
-      <div className="overflow-hidden rounded-3xl border border-charcoal/10 bg-[#FBF9F4] px-5 py-8 text-charcoal shadow-card sm:px-8 lg:px-12 lg:py-10">
+      <Link to="/agent/delegations"
+        className="inline-flex items-center gap-1.5 text-sm font-semibold text-charcoal/60 transition hover:text-gold">
+        <ArrowLeft className="h-4 w-4" /> All delegations
+      </Link>
 
-        <Link to="/agent/delegations"
-          className="inline-flex items-center gap-2 text-[11px] font-semibold uppercase tracking-[0.3em] text-charcoal/50 transition hover:text-gold">
-          <ArrowLeft className="h-4 w-4" /> All delegations
-        </Link>
+      <h1 className="mt-3 font-serif text-4xl font-extrabold capitalize text-charcoal lg:text-5xl">{d.name}</h1>
 
-        {/* Title + actions */}
-        <div className="mt-8 flex flex-col gap-8 lg:flex-row lg:items-end lg:justify-between">
-          <div>
-            <p className="text-[11px] font-semibold uppercase tracking-[0.35em] text-gold">Delegation</p>
-            <h1 className="mt-3 font-serif text-5xl font-medium capitalize leading-none lg:text-6xl">{d.name}</h1>
-          </div>
-          <div className="flex flex-col gap-3 sm:flex-row">
-            <button onClick={() => setMatchOpen(true)}
-              className="flex items-center justify-center gap-2 bg-charcoal px-6 py-3.5 text-[12px] font-bold uppercase tracking-[0.2em] text-white transition hover:bg-gold">
-              <Sparkles className="h-4 w-4" /> Smart Match
-            </button>
-            <button onClick={() => setAddOpen(true)}
-              className="flex items-center justify-center gap-2 border border-charcoal/30 px-6 py-3.5 text-[12px] font-bold uppercase tracking-[0.2em] text-charcoal transition hover:border-gold hover:text-gold">
-              <Plus className="h-4 w-4" /> Add Property
-            </button>
-          </div>
+      {/* Client strip */}
+      {(d.client_name || d.country || d.client_contact) && (
+        <div className="mt-5 grid grid-cols-3 gap-4 border-y border-charcoal/10 py-4 lg:max-w-3xl">
+          {[["Client", d.client_name], ["Country", d.country], ["Contact", d.client_contact]]
+            .filter(([, v]) => v).map(([k, v]) => (
+              <div key={k} className="min-w-0">
+                <p className="text-[10px] font-bold uppercase tracking-[0.22em] text-charcoal/45">{k}</p>
+                <p className="mt-1 truncate font-semibold capitalize text-charcoal">{v}</p>
+              </div>
+            ))}
         </div>
+      )}
 
-        {/* Client strip */}
-        {(d.client_name || d.country || d.client_contact) && (
-          <div className="mt-9 border-y border-charcoal/15 py-5">
-            <div className="grid grid-cols-2 gap-x-6 gap-y-4 sm:grid-cols-3 lg:grid-cols-6">
-              {[["Client", d.client_name], ["Country", d.country], ["Contact", d.client_contact]]
-                .filter(([, v]) => v).map(([k, v]) => (
-                  <div key={k} className="min-w-0">
-                    <p className="text-[10px] font-semibold uppercase tracking-[0.3em] text-charcoal/45">{k}</p>
-                    <p className="mt-1.5 truncate text-lg capitalize">{v}</p>
-                  </div>
-                ))}
-            </div>
-          </div>
-        )}
-
-        {/* Stay grid — stacked 2x2 on mobile, one row on desktop */}
-        <div className="mt-6 grid grid-cols-2 border border-charcoal/15 lg:grid-cols-4">
+      {/* Stay card */}
+      <div className="relative mt-5 overflow-hidden rounded-2xl bg-white shadow-soft lg:max-w-3xl">
+        <div className="absolute inset-x-0 top-0 h-1 bg-gradient-to-r from-gold via-gold/40 to-transparent" />
+        <div className="grid grid-cols-2 lg:grid-cols-4">
           {[
             ["Check-in", fmtD(d.arrival)],
             ["Check-out", fmtD(d.departure)],
@@ -189,207 +187,228 @@ export default function AgentDelegationDetail() {
             ["Total Guests", d.total_guests || "—"],
           ].map(([k, v], i) => (
             <div key={k}
-              className={`p-5 ${i % 2 === 1 ? "border-l border-charcoal/15" : ""} ${i > 1 ? "border-t border-charcoal/15 lg:border-t-0" : ""} ${i === 2 ? "lg:border-l lg:border-charcoal/15" : ""}`}>
-              <p className="text-[10px] font-semibold uppercase tracking-[0.3em] text-charcoal/45">{k}</p>
-              <p className="mt-2 font-serif text-2xl">{v}</p>
+              className={`px-4 py-4 sm:px-5 ${i % 2 === 1 ? "border-l border-charcoal/[0.07]" : ""} ${i > 1 ? "border-t border-charcoal/[0.07] lg:border-t-0" : ""} ${i === 2 ? "lg:border-l lg:border-charcoal/[0.07]" : ""}`}>
+              <p className="text-[9px] font-bold uppercase tracking-[0.22em] text-charcoal/45">{k}</p>
+              <p className="mt-1.5 font-serif text-xl font-bold text-charcoal">{v}</p>
             </div>
           ))}
         </div>
+      </div>
 
-        {err && (
-          <div className="mt-6 flex items-start gap-2 border border-red-200 bg-red-50 p-4 text-sm text-red-600">
-            <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" /> {err}
-          </div>
-        )}
-        {lastToken && (
-          <div className="mt-6 flex flex-wrap items-center gap-2 border border-gold/30 bg-gold/5 p-4 text-sm">
-            <Share2 className="h-4 w-4 text-gold" />
-            <span className="font-semibold">Private link (copied):</span>
-            <code className="break-all text-xs text-charcoal/70">{lastToken}</code>
-            <button onClick={() => navigator.clipboard?.writeText(lastToken)}
-              className="border border-charcoal/30 px-2.5 py-1 text-xs font-bold uppercase tracking-wide hover:border-gold hover:text-gold">
-              <Copy className="mr-1 inline h-3 w-3" />Copy
-            </button>
-            {lastPdf && (
-              <Link to={lastPdf} className="bg-charcoal px-3 py-1 text-xs font-bold uppercase tracking-wide text-white hover:bg-gold">
-                Open PDF with clickable links
-              </Link>
-            )}
-          </div>
-        )}
+      {/* Actions */}
+      <div className="mt-5 flex flex-col gap-3 sm:flex-row">
+        <button onClick={() => setMatchOpen(true)}
+          className="btn justify-center border border-gold/60 bg-white text-charcoal hover:bg-gold hover:text-white">
+          <Sparkles className="h-4 w-4 text-gold" /> Smart Match
+        </button>
+        <button onClick={() => setAddOpen(true)} className="btn-gold justify-center">
+          <Plus className="h-4 w-4" /> Add Property
+        </button>
+      </div>
 
-        {/* Selected properties */}
-        <div className="mt-11 flex items-end justify-between border-b border-charcoal/15 pb-3">
-          <h2 className="font-serif text-3xl">Selected properties</h2>
-          <span className="text-[11px] font-semibold tracking-[0.35em] text-charcoal/40">
-            {String(selected.length).padStart(2, "0")}
-          </span>
+      {err && (
+        <div className="mt-5 flex items-start gap-2 rounded-xl bg-red-50 p-4 text-sm text-red-700">
+          <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" /> {err}
         </div>
+      )}
+      {lastToken && (
+        <div className="mt-5 flex flex-wrap items-center gap-2 rounded-xl bg-gold/10 p-4 text-sm text-charcoal">
+          <Share2 className="h-4 w-4 text-gold" />
+          <span className="font-semibold">Private link (copied):</span>
+          <code className="break-all text-xs">{lastToken}</code>
+          <button onClick={() => navigator.clipboard?.writeText(lastToken)} className="btn-outline px-2 py-1 text-xs"><Copy className="h-3 w-3" />Copy</button>
+          {lastPdf && (
+            <Link to={lastPdf} className="btn-gold px-3 py-1 text-xs">
+              Open PDF with clickable links
+            </Link>
+          )}
+        </div>
+      )}
 
-        {items.length === 0 ? (
-          <p className="mt-5 border border-charcoal/15 p-10 text-center text-sm uppercase tracking-[0.2em] text-charcoal/40">
-            Basket is empty — add properties for this delegation
-          </p>
-        ) : (
-          <div className="mt-5 space-y-4">
-            {items.map((it) => {
-              const p = prices[it.id]; const a = avail[it.id];
-              return (
-                <div key={it.id} className="border border-charcoal/15 p-4 transition hover:border-gold/50 sm:p-5">
-                  <div className="flex flex-wrap items-center gap-4">
-                    {pimg[it.property_id]?.img && (
-                      pimg[it.property_id]?.slug ? (
-                        <Link to={`/property/${pimg[it.property_id].slug}`} className="shrink-0">
-                          <img src={pimg[it.property_id].img} alt=""
-                            className="h-20 w-28 object-cover sm:h-24 sm:w-36" />
-                        </Link>
-                      ) : (
-                        <img src={pimg[it.property_id].img} alt=""
-                          className="h-20 w-28 shrink-0 object-cover sm:h-24 sm:w-36" />
-                      )
+      {/* Section head */}
+      <div className="mt-9">
+        <p className="text-[11px] font-bold uppercase tracking-[0.25em] text-gold">
+          {d.name}{d.arrival ? ` · ${fmtD(d.arrival)} – ${fmtD(d.departure)}` : ""}
+        </p>
+        <div className="mt-1 flex items-end justify-between">
+          <h2 className="font-serif text-3xl font-extrabold text-charcoal">Selected Properties</h2>
+          <span className="pb-1 text-sm font-bold text-charcoal/40">{selected.length}</span>
+        </div>
+      </div>
+
+      {items.length === 0 ? (
+        <div className="card-luxe mt-4 p-10 text-center text-charcoal/50">
+          Basket is empty — add properties for this delegation.
+        </div>
+      ) : (
+        <div className="mt-4 space-y-5">
+          {items.map((it) => {
+            const p = prices[it.id]; const a = avail[it.id];
+            const info = pimg[it.property_id] || {};
+            return (
+              <div key={it.id} className="relative overflow-hidden rounded-2xl bg-white shadow-soft">
+                <div className="absolute inset-x-0 top-0 h-1 bg-gradient-to-r from-gold via-gold/40 to-transparent" />
+
+                {/* Header */}
+                <div className="flex items-center gap-4 p-4 sm:p-5">
+                  {info.img && (
+                    info.slug ? (
+                      <Link to={`/property/${info.slug}`} className="shrink-0">
+                        <img src={info.img} alt="" className="h-16 w-16 rounded-xl object-cover sm:h-20 sm:w-24" />
+                      </Link>
+                    ) : (
+                      <img src={info.img} alt="" className="h-16 w-16 shrink-0 rounded-xl object-cover sm:h-20 sm:w-24" />
+                    )
+                  )}
+                  <div className="min-w-0 flex-1">
+                    <p className="text-[10px] font-bold uppercase tracking-[0.22em] text-gold">
+                      {(info.type || "Residence")}{info.code ? ` · ${info.code}` : ""}
+                    </p>
+                    <p className="mt-0.5 truncate font-serif text-xl font-extrabold text-charcoal">
+                      {info.slug ? (
+                        <Link to={`/property/${info.slug}`} className="transition hover:text-gold">{it.properties?.title}</Link>
+                      ) : it.properties?.title}
+                    </p>
+                    <p className="mt-0.5 truncate text-xs text-charcoal/50">
+                      {it.properties?.location}
+                      {it.inventory_groups?.name ? ` · ${it.inventory_groups.name}` : ""}
+                      {` · ${it.units} unit${it.units > 1 ? "s" : ""}`}
+                    </p>
+                  </div>
+                </div>
+
+                {/* Details grid */}
+                <div className="grid grid-cols-2 border-t border-charcoal/[0.07] bg-cloud/40">
+                  <Cell label="Check-in"><Calendar className="h-3.5 w-3.5 text-gold" />{fmtD(it.check_in)}</Cell>
+                  <Cell label="Check-out" className="border-l border-charcoal/[0.07]"><Calendar className="h-3.5 w-3.5 text-gold" />{fmtD(it.check_out)}</Cell>
+                </div>
+                <div className="grid grid-cols-3 border-t border-charcoal/[0.07] bg-cloud/40">
+                  <Cell label="Bedrooms"><BedDouble className="h-3.5 w-3.5 text-gold" />{info.beds ?? "—"}</Cell>
+                  <Cell label="Bathrooms" className="border-l border-charcoal/[0.07]"><Bath className="h-3.5 w-3.5 text-gold" />{info.baths ?? "—"}</Cell>
+                  <Cell label="Max Guests" className="border-l border-charcoal/[0.07]"><Users className="h-3.5 w-3.5 text-gold" />{info.guests ?? it.guests ?? "—"}</Cell>
+                </div>
+                <div className="grid grid-cols-2 border-t border-charcoal/[0.07] bg-cloud/40">
+                  <Cell label="Promenade"><Footprints className="h-3.5 w-3.5 text-gold" />{info.promenade || "—"}</Cell>
+                  <Cell label="Congress Center" className="border-l border-charcoal/[0.07]"><MapPin className="h-3.5 w-3.5 text-gold" />{info.congress || "—"}</Cell>
+                </div>
+
+                {/* Footer */}
+                <div className="flex flex-wrap items-center justify-between gap-3 border-t border-charcoal/[0.07] px-4 py-3 sm:px-5">
+                  <div className="text-xs font-bold">
+                    {a != null && (
+                      <span className={`rounded-full px-3 py-1.5 ${a >= it.units ? "bg-gold/15 text-gold" : "bg-red-50 text-red-500"}`}>
+                        {a >= it.units ? `${a} available` : a === 0 ? "Sold out" : `Only ${a} left`}
+                      </span>
                     )}
-                    <div className="min-w-[200px] flex-1">
-                      <p className="text-[10px] font-semibold uppercase tracking-[0.25em] text-charcoal/45">
-                        {it.properties?.location}
-                        {it.inventory_groups?.name ? ` · ${it.inventory_groups.name}` : ""}
-                      </p>
-                      <p className="mt-1 font-serif text-xl leading-snug">
-                        {pimg[it.property_id]?.slug ? (
-                          <Link to={`/property/${pimg[it.property_id].slug}`}
-                            className="transition hover:text-gold">{it.properties?.title}</Link>
-                        ) : it.properties?.title}
-                      </p>
-                      <p className="mt-1 text-xs text-charcoal/45">
-                        {it.check_in} → {it.check_out} ({nights(it.check_in, it.check_out)} nights)
-                        · {it.units} unit{it.units > 1 ? "s" : ""}{it.guests ? ` · ${it.guests} guests` : ""}
-                      </p>
-                    </div>
-                    <div className="text-xs font-semibold">
-                      {a != null && (
-                        <span className={`border px-2.5 py-1 uppercase tracking-wide ${
-                          a >= it.units ? "border-emerald-600/40 bg-emerald-50 text-emerald-700" : "border-red-300 bg-red-50 text-red-600"}`}>
-                          {a >= it.units ? `${a} available` : a === 0 ? "Sold out" : `Only ${a} left`}
-                        </span>
-                      )}
-                    </div>
-                    <div className="w-36 text-right">
-                      {it.status === "booked" ? (
-                        <span className="inline-flex items-center gap-1 bg-charcoal px-3 py-1.5 text-[11px] font-bold uppercase tracking-wide text-white">
-                          <CheckCircle2 className="h-3.5 w-3.5" /> Booked
-                        </span>
-                      ) : p == null ? (
-                        <span className="text-xs text-charcoal/30">…</span>
-                      ) : p.line_total_minor != null ? (
-                        <div>
-                          <p className="font-serif text-lg">{chf(p.line_total_minor)}</p>
-                          <p className="text-[11px] text-charcoal/40">{chf(p.unit_price_minor)} / {p.basis}</p>
-                        </div>
-                      ) : (
-                        <button disabled={busy === "pr" + it.id} onClick={() => doPriceRequest(it)}
-                          className="border border-gold/60 px-3 py-1.5 text-[11px] font-bold uppercase tracking-wide text-gold transition hover:bg-gold hover:text-white">
-                          <Tag className="mr-1 inline h-3 w-3" />Request Price
-                        </button>
-                      )}
-                    </div>
+                  </div>
+                  <div className="flex items-center gap-3">
+                    {it.status === "booked" ? (
+                      <span className="inline-flex items-center gap-1.5 rounded-full bg-charcoal px-4 py-2 text-xs font-bold text-white">
+                        <CheckCircle2 className="h-3.5 w-3.5" /> Booked
+                      </span>
+                    ) : p == null ? (
+                      <span className="text-xs text-charcoal/40">…</span>
+                    ) : p.line_total_minor != null ? (
+                      <div className="text-right">
+                        <p className="font-serif text-xl font-extrabold text-charcoal">{chf(p.line_total_minor)}</p>
+                        <p className="text-[11px] text-charcoal/45">{chf(p.unit_price_minor)} / {p.basis}</p>
+                      </div>
+                    ) : (
+                      <button disabled={busy === "pr" + it.id} onClick={() => doPriceRequest(it)}
+                        className="rounded-full bg-gold/10 px-4 py-2 text-xs font-bold text-gold hover:bg-gold hover:text-white">
+                        <Tag className="mr-1 inline h-3 w-3" />Request Price
+                      </button>
+                    )}
                     {it.status === "selected" && (
-                      <button onClick={() => doRemove(it.id)} className="text-charcoal/30 transition hover:text-red-400">
+                      <button onClick={() => doRemove(it.id)} className="text-charcoal/30 transition hover:text-red-500">
                         <Trash2 className="h-4 w-4" />
                       </button>
                     )}
                   </div>
                 </div>
-              );
-            })}
-          </div>
-        )}
-
-        {/* Total band — white on black */}
-        {selected.length > 0 && (
-          <div className="mt-6 flex flex-wrap items-center justify-between gap-4 rounded-2xl bg-charcoal p-5 text-white sm:p-6">
-            <div>
-              <p className="text-[10px] font-semibold uppercase tracking-[0.3em] text-white/50">
-                Provisional total{missing.length ? ` (${missing.length} price${missing.length > 1 ? "s" : ""} pending)` : ""}
-              </p>
-              <p className="mt-1 font-serif text-3xl">{chf(total)}</p>
-            </div>
-            <div className="flex flex-wrap items-center gap-2.5">
-              {d.proposal_status === "approved" ? (
-                <>
-                  <span className="border border-emerald-400/40 px-3 py-1.5 text-[11px] font-bold uppercase tracking-wide text-emerald-300">
-                    ✓ Proposal approved
-                  </span>
-                  <button disabled={busy === "quote"} onClick={doQuote}
-                    className="border border-white/70 px-5 py-2.5 text-[11px] font-bold uppercase tracking-[0.15em] text-white transition hover:bg-white hover:text-charcoal">
-                    <FileText className="mr-1.5 inline h-4 w-4" />{busy === "quote" ? "Generating…" : "Generate Quotation"}
-                  </button>
-                  <button disabled={busy === "book"} onClick={doBook}
-                    className="bg-gold px-5 py-2.5 text-[11px] font-bold uppercase tracking-[0.15em] text-white transition hover:bg-white hover:text-charcoal">
-                    <CheckCircle2 className="mr-1.5 inline h-4 w-4" />{busy === "book" ? "Booking…" : "Confirm Booking"}
-                  </button>
-                </>
-              ) : d.proposal_status === "pending" ? (
-                <span className="border border-amber-400/40 bg-amber-500/10 px-4 py-2 text-[11px] font-bold uppercase tracking-wide text-amber-300">
-                  Proposal sent — awaiting admin approval
-                </span>
-              ) : (
-                <>
-                  {d.proposal_status === "rejected" && (
-                    <span className="border border-red-400/40 px-3 py-1.5 text-[11px] font-bold uppercase tracking-wide text-red-300">
-                      Rejected{d.proposal_note ? ` — ${d.proposal_note}` : ""}
-                    </span>
-                  )}
-                  <button disabled={busy === "proposal"} onClick={doProposal}
-                    className="bg-gold px-6 py-2.5 text-[11px] font-bold uppercase tracking-[0.15em] text-white transition hover:bg-white hover:text-charcoal">
-                    <FileText className="mr-1.5 inline h-4 w-4" />
-                    {busy === "proposal" ? "Sending…" : d.proposal_status === "rejected" ? "Send Proposal Again" : "Send Proposal"}
-                  </button>
-                </>
-              )}
-            </div>
-          </div>
-        )}
-
-        {/* Quotations */}
-        {quotes.length > 0 && (
-          <div className="mt-11">
-            <div className="flex items-end justify-between border-b border-charcoal/15 pb-3">
-              <h2 className="font-serif text-2xl">Quotations</h2>
-            </div>
-            <div className="mt-4 divide-y divide-charcoal/10 border border-charcoal/15">
-              {quotes.map((q) => (
-                <div key={q.id} className="flex flex-wrap items-center gap-3 px-4 py-3.5 text-sm sm:px-5">
-                  <span className="font-bold">{q.number}</span>
-                  <span className="text-charcoal/40">v{q.version}</span>
-                  {q.provisional && (
-                    <span className="border border-amber-500/40 bg-amber-50 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-amber-600">
-                      Provisional
-                    </span>
-                  )}
-                  <span className="font-serif">{chf(q.total_minor)}</span>
-                  <span className="flex-1" />
-                  <Link to={`/quotation/${q.id}`}
-                    className="border border-charcoal/30 px-3 py-1.5 text-[11px] font-bold uppercase tracking-wide transition hover:border-gold hover:text-gold">
-                    Open / PDF
-                  </Link>
-                  <button disabled={busy === "share" + q.id} onClick={() => doShare(q)}
-                    className="bg-charcoal px-3 py-1.5 text-[11px] font-bold uppercase tracking-wide text-white transition hover:bg-gold hover:text-white">
-                    <Share2 className="mr-1 inline h-3.5 w-3.5" /> Share Link
-                  </button>
-                  {(q.share_links || []).filter((l) => !l.revoked_at).map((l) => (
-                    <button key={l.id} onClick={() => revokeShareLink(l.id).then(load)}
-                      className="text-[11px] font-semibold text-red-500 underline-offset-2 hover:underline">
-                      revoke link
-                    </button>
-                  ))}
-                </div>
-              ))}
-            </div>
-          </div>
-        )}
-
-        <div className="mt-12 border-t border-charcoal/10 pt-5 text-center text-[10px] font-semibold uppercase tracking-[0.35em] text-charcoal/35">
-          Confidential · Subject to NDA / NCA
+              </div>
+            );
+          })}
         </div>
+      )}
+
+      {/* Provisional total */}
+      {selected.length > 0 && (
+        <div className="relative mt-6 overflow-hidden rounded-2xl bg-white p-5 shadow-soft sm:p-6">
+          <div className="absolute inset-x-0 top-0 h-1 bg-gradient-to-r from-gold via-gold/40 to-transparent" />
+          <div className="flex flex-wrap items-end justify-between gap-4">
+            <div>
+              <p className="text-[10px] font-bold uppercase tracking-[0.3em] text-charcoal/45">
+                Provisional Total{missing.length ? ` (${missing.length} price${missing.length > 1 ? "s" : ""} pending)` : ""}
+              </p>
+              <p className="mt-1 font-serif text-4xl font-extrabold text-charcoal">{chf(total)}</p>
+            </div>
+          </div>
+          <div className="mt-4 flex flex-col gap-2.5 sm:flex-row sm:items-center">
+            {d.proposal_status === "approved" ? (
+              <>
+                <span className="rounded-full bg-emerald-50 px-4 py-2 text-center text-xs font-bold text-emerald-700">
+                  ✓ Proposal approved
+                </span>
+                <button disabled={busy === "quote"} onClick={doQuote} className="btn-outline justify-center">
+                  <FileText className="h-4 w-4" /> {busy === "quote" ? "Generating…" : "Generate Quotation"}
+                </button>
+                <button disabled={busy === "book"} onClick={doBook} className="btn justify-center bg-charcoal text-white hover:bg-gold">
+                  <CheckCircle2 className="h-4 w-4" /> {busy === "book" ? "Booking…" : "Confirm Booking"}
+                </button>
+              </>
+            ) : d.proposal_status === "pending" ? (
+              <span className="rounded-full bg-amber-50 px-5 py-2.5 text-center text-xs font-bold text-amber-600">
+                Proposal sent — awaiting admin approval
+              </span>
+            ) : (
+              <>
+                {d.proposal_status === "rejected" && (
+                  <span className="rounded-full bg-red-50 px-4 py-2 text-center text-xs font-bold text-red-600">
+                    Rejected{d.proposal_note ? ` — ${d.proposal_note}` : ""}
+                  </span>
+                )}
+                <button disabled={busy === "proposal"} onClick={doProposal}
+                  className="btn-gold w-full justify-center sm:w-auto sm:px-10">
+                  <FileText className="h-4 w-4" />
+                  {busy === "proposal" ? "Sending…" : d.proposal_status === "rejected" ? "Send Proposal Again" : "Send Proposal"}
+                </button>
+              </>
+            )}
+          </div>
+        </div>
+      )}
+
+      {/* Quotations */}
+      {quotes.length > 0 && (
+        <div className="card-luxe mt-8 overflow-hidden">
+          <div className="border-b border-charcoal/[0.06] px-5 py-4 font-serif text-lg font-bold text-charcoal">Quotations</div>
+          <div className="divide-y divide-charcoal/[0.06]">
+            {quotes.map((q) => (
+              <div key={q.id} className="flex flex-wrap items-center gap-3 px-5 py-3 text-sm">
+                <span className="font-bold text-charcoal">{q.number}</span>
+                <span className="text-charcoal/50">v{q.version}</span>
+                {q.provisional && <span className="rounded-full bg-amber-50 px-2 py-0.5 text-[11px] font-bold text-amber-600">PROVISIONAL</span>}
+                <span className="font-semibold">{chf(q.total_minor)}</span>
+                <span className="flex-1" />
+                <Link to={`/quotation/${q.id}`} className="btn-outline px-3 py-1.5 text-xs">Open / PDF</Link>
+                <button disabled={busy === "share" + q.id} onClick={() => doShare(q)} className="btn-gold px-3 py-1.5 text-xs">
+                  <Share2 className="h-3.5 w-3.5" /> Share Link
+                </button>
+                {(q.share_links || []).filter((l) => !l.revoked_at).map((l) => (
+                  <button key={l.id} onClick={() => revokeShareLink(l.id).then(load)}
+                    className="text-[11px] font-semibold text-red-500 underline-offset-2 hover:underline">
+                    revoke link
+                  </button>
+                ))}
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
+
+      <div className="mt-10 border-t border-charcoal/10 pt-4 text-center text-[10px] font-bold uppercase tracking-[0.35em] text-charcoal/35">
+        Confidential · Subject to NDA / NCA
       </div>
 
       {addOpen && (

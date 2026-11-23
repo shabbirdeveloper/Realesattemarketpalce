@@ -1,7 +1,7 @@
 import { EVENT_DATES } from "../../config/event.js";
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
-import { Plus, Users, Calendar, X, Trash2 } from "lucide-react";
+import { Plus, Users, Calendar, X, Trash2, UserRound } from "lucide-react";
 import { useAuth } from "../../context/AuthContext.jsx";
 import { useToast } from "../../context/ToastContext.jsx";
 import { listDelegations, createDelegation, deleteDelegation } from "../../services/booking.js";
@@ -110,7 +110,7 @@ export default function AgentDelegations() {
           <h1 className="font-serif text-2xl font-bold text-charcoal">My Delegations</h1>
           <p className="text-sm text-charcoal/55">Group bookings for your clients and events.</p>
         </div>
-        <button onClick={() => setOpen(true)} className="btn-gold">
+        <button onClick={() => setOpen(true)} className="btn-gold w-full justify-center sm:w-auto">
           <Plus className="h-4 w-4" /> New Delegation
         </button>
       </div>
@@ -156,23 +156,29 @@ export default function AgentDelegations() {
                     </button>
                   </div>
                 </div>
-                {d.client_name && <p className="mt-2 text-sm text-charcoal/60">{d.client_name}</p>}
-                <div className="mt-4 flex flex-wrap gap-4 text-sm text-charcoal/60">
+                <div className="mt-4 divide-y divide-charcoal/[0.07] border-t border-charcoal/[0.07] text-sm">
+                  {d.client_name && (
+                    <div className="flex items-center justify-between gap-2 py-2.5">
+                      <span className="flex items-center gap-2 font-medium text-charcoal/80">
+                        <UserRound className="h-4 w-4 text-gold" /> {d.client_name}
+                      </span>
+                      <span className="text-[9px] font-bold uppercase tracking-[0.22em] text-charcoal/40">Client</span>
+                    </div>
+                  )}
                   {d.arrival && (
-                    <span className="flex items-center gap-1.5">
-                      <Calendar className="h-4 w-4 text-gold" />
-                      {d.arrival} → {d.departure || "?"}
-                    </span>
+                    <div className="flex items-center gap-2 py-2.5 font-medium text-charcoal/80">
+                      <Calendar className="h-4 w-4 text-gold" /> {d.arrival} → {d.departure || "?"}
+                    </div>
                   )}
                   {d.total_guests && (
-                    <span className="flex items-center gap-1.5">
+                    <div className="flex items-center gap-2 py-2.5 font-medium text-charcoal/80">
                       <Users className="h-4 w-4 text-gold" /> {d.total_guests} guests
-                    </span>
+                    </div>
                   )}
                 </div>
-                <div className="mt-4 flex gap-2 text-xs font-semibold">
-                  <span className="rounded-full bg-cloud px-3 py-1 text-charcoal/70">{selected} selected</span>
-                  <span className="rounded-full bg-charcoal px-3 py-1 text-white">{booked} booked</span>
+                <div className="mt-3 flex gap-2 text-xs font-bold">
+                  <span className="rounded-full bg-cloud px-3.5 py-1.5 text-charcoal/70">{selected} selected</span>
+                  <span className="rounded-full bg-charcoal px-3.5 py-1.5 text-white">{booked} booked</span>
                 </div>
               </Link>
             );
