@@ -157,7 +157,7 @@ export default function SearchBar({ maxPrice = 100000, totalCount = 0 }) {
         </div>
 
         {showDrop && (
-          <div className="absolute inset-x-0 top-full z-50 mt-2 overflow-hidden rounded-2xl border border-charcoal/10 bg-white shadow-lift">
+          <div className="mt-3 overflow-hidden rounded-2xl border border-charcoal/10 bg-white shadow-lift">
             {suggestions.length === 0 ? (
               <p className="px-5 py-4 text-sm text-charcoal/50">
                 {propsLoading ? "Loading properties…" : `No properties match “${keyword.trim()}”.`}

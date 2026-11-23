@@ -198,9 +198,8 @@ export default function BrochurePage() {
                 <div className="absolute inset-x-0 bottom-0 h-[45mm] bg-gradient-to-t from-charcoal/85 to-transparent" />
                 <div className="absolute bottom-[10mm] left-[10mm]">
                   <div className="mb-2 h-[2px] w-10 bg-gold" />
-                  <p className="br-eyebrow">{label(im, "Interior")}</p>
-                  <p className="br-serif mt-1 text-[20pt] font-semibold text-white">
-                    {label(im, "Living space")}
+                  <p className="br-serif text-[20pt] font-semibold text-white">
+                    {label(im, "Interior")}
                   </p>
                 </div>
               </div>
@@ -213,9 +212,8 @@ export default function BrochurePage() {
             <div className="absolute inset-x-0 bottom-0 h-[55mm] bg-gradient-to-t from-charcoal/85 to-transparent" />
             <div className="absolute bottom-[12mm] left-[14mm] max-w-[60%]">
               <div className="mb-2 h-[2px] w-10 bg-gold" />
-              <p className="br-eyebrow">{label(pair[0], "Interior")}</p>
-              <p className="br-serif mt-1 text-[24pt] font-semibold text-white">
-                {label(pair[0], "Living space")}
+              <p className="br-serif text-[24pt] font-semibold text-white">
+                {label(pair[0], "Interior")}
               </p>
             </div>
             <Foot n={pi + 3} />
