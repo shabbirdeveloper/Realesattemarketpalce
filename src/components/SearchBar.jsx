@@ -45,7 +45,8 @@ export default function SearchBar({ maxPrice = 100000, totalCount = 0 }) {
   const [moreOpen, setMoreOpen] = useState(false);
   const [focused, setFocused] = useState(false);
   const touchedRef = useRef(false);
-  const { properties } = useProperties();
+  const { properties, loading: propsLoading } = useProperties();
+  const boxRef = useRef(null);
 
   // Live suggestions: every word must match name / address / area / type /
   // code (P155) / slug / id — instant result cards while typing.
@@ -65,6 +66,19 @@ export default function SearchBar({ maxPrice = 100000, totalCount = 0 }) {
     scored.sort((a, b) => a.s - b.s);
     return scored.map((x) => x.p);
   }, [keyword, properties]);
+
+  // Close only on a genuine outside click or Escape (scrolling never closes it)
+  useEffect(() => {
+    const onDown = (e) => {
+      if (boxRef.current && !boxRef.current.contains(e.target)) setFocused(false);
+    };
+    document.addEventListener("mousedown", onDown);
+    document.addEventListener("touchstart", onDown);
+    return () => {
+      document.removeEventListener("mousedown", onDown);
+      document.removeEventListener("touchstart", onDown);
+    };
+  }, []);
 
   const showDrop = focused && keyword.trim().length >= 2;
   const [hoverId, setHoverId] = useState(null);
@@ -128,14 +142,14 @@ export default function SearchBar({ maxPrice = 100000, totalCount = 0 }) {
       </div>
 
       {/* Name / keyword search with instant results */}
-      <div className="relative mb-4">
+      <div ref={boxRef} className="relative mb-4">
         <div className="relative flex items-center">
           <Search className="pointer-events-none absolute left-3 h-4 w-4 text-gold" />
           <input
             value={keyword}
             onChange={(e) => setKeyword(e.target.value)}
             onFocus={() => setFocused(true)}
-            onBlur={() => setTimeout(() => setFocused(false), 150)}
+            onInput={() => setFocused(true)}
             onKeyDown={(e) => { if (e.key === "Escape") setFocused(false); }}
             placeholder="Search anything — name, street, area, type or ID…"
             className="field-luxe w-full pl-9"
@@ -146,7 +160,7 @@ export default function SearchBar({ maxPrice = 100000, totalCount = 0 }) {
           <div className="absolute inset-x-0 top-full z-50 mt-2 overflow-hidden rounded-2xl border border-charcoal/10 bg-white shadow-lift">
             {suggestions.length === 0 ? (
               <p className="px-5 py-4 text-sm text-charcoal/50">
-                No properties match “{keyword.trim()}”.
+                {propsLoading ? "Loading properties…" : `No properties match “${keyword.trim()}”.`}
               </p>
             ) : (
               <>

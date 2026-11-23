@@ -4,22 +4,25 @@ import {
   getPropertyBySlug,
 } from "../services/properties.js";
 
-/** Load all properties with loading/error state. */
+/** Module-level cache: the list is fetched once and shared everywhere. */
+let _cache = null;
+let _promise = null;
+
+/** Load all properties with loading/error state (cached). */
 export function useProperties() {
-  const [properties, setProperties] = useState([]);
-  const [loading, setLoading] = useState(true);
+  const [properties, setProperties] = useState(_cache || []);
+  const [loading, setLoading] = useState(!_cache);
   const [error, setError] = useState(null);
 
   useEffect(() => {
+    if (_cache) return; // already loaded — instant
     let active = true;
-    setLoading(true);
-    getAllProperties()
+    _promise = _promise || getAllProperties().then((data) => { _cache = data; return data; });
+    _promise
       .then((data) => active && setProperties(data))
-      .catch((e) => active && setError(e))
+      .catch((e) => { _promise = null; if (active) setError(e); })
       .finally(() => active && setLoading(false));
-    return () => {
-      active = false;
-    };
+    return () => { active = false; };
   }, []);
 
   return { properties, loading, error };
