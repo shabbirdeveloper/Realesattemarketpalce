@@ -148,6 +148,23 @@ export default function AgentDelegationDetail() {
     setBusy("");
   };
 
+  const emailProposal = (url) => {
+    // Send the proposal link to the client's email from the delegation form.
+    const to = (d?.client_contact || "").trim();
+    if (!to.includes("@")) return false;
+    const subject = encodeURIComponent(
+      `SwissProperty Proposal — ${d?.name || "Your delegation"}`);
+    const body = encodeURIComponent(
+      `Dear ${d?.client_name || "Client"},\n\n` +
+      `Please review your private accommodation proposal for ` +
+      `${d?.name || "your delegation"} (${d?.arrival || ""} – ${d?.departure || ""}):\n\n` +
+      `${url}\n\n` +
+      `You can accept, request alternatives, or decline directly on the page.\n\n` +
+      `Kind regards`);
+    window.open(`mailto:${to}?subject=${subject}&body=${body}`, "_self");
+    return true;
+  };
+
   const doShare = async (q) => {
     setBusy("share" + q.id);
     try {
@@ -157,6 +174,7 @@ export default function AgentDelegationDetail() {
       setLastPdf(`/quotation/${q.id}?share=${token}`);
       navigator.clipboard?.writeText(url);
       await load();
+      emailProposal(url); // opens a pre-filled email to the client
     } catch (e) { alert(e.message); }
     setBusy("");
   };
@@ -242,6 +260,11 @@ export default function AgentDelegationDetail() {
           <span className="font-semibold">Private link (copied):</span>
           <code className="break-all text-xs">{lastToken}</code>
           <button onClick={() => navigator.clipboard?.writeText(lastToken)} className="btn-outline px-2 py-1 text-xs"><Copy className="h-3 w-3" />Copy</button>
+          {(d?.client_contact || "").includes("@") && (
+            <button onClick={() => emailProposal(lastToken)} className="btn-gold px-3 py-1 text-xs">
+              Email to {d.client_contact}
+            </button>
+          )}
           {lastPdf && (
             <Link to={lastPdf} className="btn-gold px-3 py-1 text-xs">
               Open PDF with clickable links
