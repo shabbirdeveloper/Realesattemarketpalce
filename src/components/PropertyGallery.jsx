@@ -1,28 +1,41 @@
-import { useState, useEffect, useCallback } from "react";
+import { useState, useEffect, useRef, useCallback } from "react";
 import { Images, X, ChevronLeft, ChevronRight, Expand } from "lucide-react";
 import { imgUrl, imgLabel } from "../utils/media.js";
 
+/**
+ * Property gallery — swipeable auto-sliding carousel.
+ * All photos in one slider: swipe on touch, arrows on desktop,
+ * auto-advance every 3.5s (pauses after manual interaction / in lightbox).
+ */
 export default function PropertyGallery({ images = [], title }) {
   const [lightbox, setLightbox] = useState(false);
   const [index, setIndex] = useState(0);
+  const touchX = useRef(null);
+  const pauseRef = useRef(0); // timestamp until which autoplay is paused
 
-  const main = images[0];
-  const thumbs = images.slice(1, 5);
+  const count = images.length;
 
-  const open = (i) => {
-    setIndex(i);
-    setLightbox(true);
+  const next = useCallback(() => setIndex((i) => (i + 1) % count), [count]);
+  const prev = useCallback(() => setIndex((i) => (i - 1 + count) % count), [count]);
+
+  const manual = (fn) => {
+    pauseRef.current = Date.now() + 8000; // pause autoplay 8s after user acts
+    fn();
   };
 
-  const next = useCallback(
-    () => setIndex((i) => (i + 1) % images.length),
-    [images.length]
-  );
-  const prev = useCallback(
-    () => setIndex((i) => (i - 1 + images.length) % images.length),
-    [images.length]
-  );
+  // Auto-slide
+  useEffect(() => {
+    if (count < 2) return;
+    const t = setInterval(() => {
+      if (lightbox) return;
+      if (Date.now() < pauseRef.current) return;
+      if (document.hidden) return;
+      setIndex((i) => (i + 1) % count);
+    }, 3500);
+    return () => clearInterval(t);
+  }, [count, lightbox]);
 
+  // Lightbox keys + scroll lock
   useEffect(() => {
     if (!lightbox) return;
     const onKey = (e) => {
@@ -38,71 +51,129 @@ export default function PropertyGallery({ images = [], title }) {
     };
   }, [lightbox, next, prev]);
 
+  if (count === 0) return null;
+  const cur = images[index];
+
   return (
     <>
-      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:h-[520px]">
-        {/* Main image */}
-        <button
-          onClick={() => open(0)}
-          className="group relative col-span-1 overflow-hidden rounded-2xl shadow-card sm:row-span-2 lg:h-full"
+      {/* Carousel */}
+      <div
+        className="group relative overflow-hidden rounded-2xl shadow-card"
+        onTouchStart={(e) => { touchX.current = e.touches[0].clientX; }}
+        onTouchEnd={(e) => {
+          if (touchX.current == null) return;
+          const dx = e.changedTouches[0].clientX - touchX.current;
+          touchX.current = null;
+          if (Math.abs(dx) > 40) manual(dx < 0 ? next : prev);
+        }}
+      >
+        <div
+          className="flex h-72 transition-transform duration-500 ease-out sm:h-96 lg:h-[520px]"
+          style={{ transform: `translateX(-${index * 100}%)` }}
         >
-          <img
-            src={imgUrl(main)}
-            alt={imgLabel(main) || title}
-            className="h-72 w-full object-cover transition-transform duration-700 group-hover:scale-105 sm:h-full"
-          />
-          <div className="absolute inset-0 bg-gradient-to-t from-charcoal/55 via-transparent to-transparent" />
-          {imgLabel(main) && (
-            <span className="absolute bottom-4 left-4 rounded-full bg-white/90 px-3 py-1.5 text-xs font-semibold text-charcoal backdrop-blur">
-              {imgLabel(main)}
-            </span>
-          )}
-          <span className="absolute right-4 top-4 flex items-center gap-2 rounded-full bg-white/90 px-4 py-2 text-xs font-medium text-charcoal opacity-0 backdrop-blur transition group-hover:opacity-100">
-            <Expand className="h-4 w-4" /> View
-          </span>
-        </button>
+          {images.map((src, i) => (
+            <button
+              key={i}
+              onClick={() => setLightbox(true)}
+              className="relative h-full w-full shrink-0 cursor-zoom-in"
+              aria-label={`Open photo ${i + 1}`}
+            >
+              <img
+                src={imgUrl(src)}
+                alt={imgLabel(src) || `${title} ${i + 1}`}
+                loading={i === 0 ? "eager" : "lazy"}
+                className="h-full w-full object-cover"
+              />
+              <div className="absolute inset-0 bg-gradient-to-t from-charcoal/45 via-transparent to-transparent" />
+            </button>
+          ))}
+        </div>
 
-        {/* Thumbnails */}
-        <div className="grid grid-cols-2 gap-3">
-          {thumbs.map((src, i) => {
-            const isLast = i === thumbs.length - 1;
-            return (
+        {/* Label chip */}
+        {imgLabel(cur) && (
+          <span className="absolute bottom-4 left-4 rounded-full bg-white/90 px-3 py-1.5 text-xs font-semibold text-charcoal backdrop-blur">
+            {imgLabel(cur)}
+          </span>
+        )}
+
+        {/* Counter + expand */}
+        <span className="absolute right-4 top-4 flex items-center gap-2">
+          <span className="rounded-full bg-charcoal/55 px-3 py-1.5 text-xs font-bold text-white backdrop-blur">
+            {index + 1} / {count}
+          </span>
+          <button
+            onClick={() => setLightbox(true)}
+            className="flex h-9 w-9 items-center justify-center rounded-full bg-white/90 text-charcoal backdrop-blur transition hover:bg-gold hover:text-white"
+            aria-label="View full screen"
+          >
+            <Expand className="h-4 w-4" />
+          </button>
+        </span>
+
+        {/* Arrows */}
+        {count > 1 && (
+          <>
+            <button
+              onClick={() => manual(prev)}
+              className="absolute left-3 top-1/2 flex h-11 w-11 -translate-y-1/2 items-center justify-center rounded-full bg-white/85 text-charcoal shadow-soft backdrop-blur transition hover:bg-gold hover:text-white"
+              aria-label="Previous photo"
+            >
+              <ChevronLeft className="h-5 w-5" />
+            </button>
+            <button
+              onClick={() => manual(next)}
+              className="absolute right-3 top-1/2 flex h-11 w-11 -translate-y-1/2 items-center justify-center rounded-full bg-white/85 text-charcoal shadow-soft backdrop-blur transition hover:bg-gold hover:text-white"
+              aria-label="Next photo"
+            >
+              <ChevronRight className="h-5 w-5" />
+            </button>
+          </>
+        )}
+
+        {/* Dots */}
+        {count > 1 && count <= 12 && (
+          <div className="absolute bottom-4 left-1/2 flex -translate-x-1/2 gap-1.5">
+            {images.map((_, i) => (
               <button
                 key={i}
-                onClick={() => open(i + 1)}
-                className="group relative overflow-hidden rounded-2xl shadow-card"
-              >
-                <img
-                  src={imgUrl(src)}
-                  alt={imgLabel(src) || `${title} ${i + 2}`}
-                  className="h-40 w-full object-cover transition-transform duration-700 group-hover:scale-105 lg:h-[254px]"
-                />
-                <div className="absolute inset-0 bg-gradient-to-t from-charcoal/45 via-transparent to-transparent" />
-                {imgLabel(src) && !(isLast && images.length > 5) && (
-                  <span className="absolute bottom-3 left-3 rounded-full bg-white/90 px-2.5 py-1 text-[11px] font-semibold text-charcoal backdrop-blur">
-                    {imgLabel(src)}
-                  </span>
-                )}
-                {isLast && images.length > 5 && (
-                  <div className="absolute inset-0 flex flex-col items-center justify-center gap-1 bg-charcoal/55 text-white backdrop-blur-sm">
-                    <Images className="h-6 w-6" />
-                    <span className="text-sm font-semibold">
-                      +{images.length - 5} Photos
-                    </span>
-                  </div>
-                )}
-              </button>
-            );
-          })}
-        </div>
+                onClick={() => manual(() => setIndex(i))}
+                aria-label={`Go to photo ${i + 1}`}
+                className={`h-1.5 rounded-full transition-all ${
+                  i === index ? "w-5 bg-gold" : "w-1.5 bg-white/70 hover:bg-white"
+                }`}
+              />
+            ))}
+          </div>
+        )}
       </div>
 
+      {/* Thumbnail strip */}
+      {count > 1 && (
+        <div className="no-scrollbar mt-3 flex gap-2 overflow-x-auto pb-1">
+          {images.map((src, i) => (
+            <button
+              key={i}
+              onClick={() => manual(() => setIndex(i))}
+              className={`relative shrink-0 overflow-hidden rounded-xl transition ${
+                i === index ? "ring-2 ring-gold" : "opacity-70 hover:opacity-100"
+              }`}
+              aria-label={`Photo ${i + 1}`}
+            >
+              <img
+                src={imgUrl(src)}
+                alt=""
+                loading="lazy"
+                className="h-14 w-20 object-cover sm:h-16 sm:w-24"
+              />
+            </button>
+          ))}
+        </div>
+      )}
+
       <div className="mt-3 flex items-center justify-between">
-        <span className="text-sm text-charcoal/50">
-          1 / {images.length} photos
-        </span>
+        <span className="text-sm text-charcoal/50">{count} photos</span>
         <button
-          onClick={() => open(0)}
+          onClick={() => setLightbox(true)}
           className="flex items-center gap-2 rounded-full bg-charcoal px-4 py-2 text-sm font-medium text-white transition hover:bg-gold"
         >
           <Images className="h-4 w-4" />
@@ -112,7 +183,16 @@ export default function PropertyGallery({ images = [], title }) {
 
       {/* Lightbox */}
       {lightbox && (
-        <div className="fixed inset-0 z-[70] flex items-center justify-center bg-charcoal/95 p-4">
+        <div
+          className="fixed inset-0 z-[70] flex items-center justify-center bg-charcoal/95 p-4"
+          onTouchStart={(e) => { touchX.current = e.touches[0].clientX; }}
+          onTouchEnd={(e) => {
+            if (touchX.current == null) return;
+            const dx = e.changedTouches[0].clientX - touchX.current;
+            touchX.current = null;
+            if (Math.abs(dx) > 40) (dx < 0 ? next : prev)();
+          }}
+        >
           <button
             onClick={() => setLightbox(false)}
             className="absolute right-5 top-5 flex h-11 w-11 items-center justify-center rounded-full bg-white/10 text-white transition hover:bg-gold"
@@ -141,7 +221,7 @@ export default function PropertyGallery({ images = [], title }) {
                   {imgLabel(images[index])}
                 </span>
               )}
-              {index + 1} / {images.length}
+              {index + 1} / {count}
             </figcaption>
           </figure>
 

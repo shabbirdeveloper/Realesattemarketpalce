@@ -11,6 +11,7 @@ import {
   Download,
   Heart,
   Share2,
+  CalendarDays,
   ShoppingBag,
 } from "lucide-react";
 import { MessageSquare } from "lucide-react";
@@ -18,12 +19,12 @@ import RequestModal from "../components/RequestModal.jsx";
 import { useAuth } from "../context/AuthContext.jsx";
 import PropertyGallery from "../components/PropertyGallery.jsx";
 import PropertyFeatureCards from "../components/PropertyFeatureCards.jsx";
-import PropertyTabs from "../components/PropertyTabs.jsx";
 import ContactAgentCard from "../components/ContactAgentCard.jsx";
 import PropertyCard from "../components/PropertyCard.jsx";
 import { useProperty, useProperties } from "../hooks/useProperties.js";
 import { useSaved } from "../context/SavedContext.jsx";
 import AddToDelegationButton from "../components/AddToDelegationButton.jsx";
+import { EVENT_DATES } from "../config/event.js";
 import AgentLock, { useFullAccess } from "../components/AgentLock.jsx";
 import { Lock } from "lucide-react";
 
@@ -164,6 +165,39 @@ export default function PropertyDetailPage() {
           {property.shortDescription}
         </p>
 
+        {/* Event check-in / check-out */}
+        <div className="mt-6 flex flex-wrap gap-3">
+          <span className="flex items-center gap-2 rounded-full border border-gold/30 bg-white px-4 py-2.5 text-sm font-bold text-charcoal shadow-soft">
+            <CalendarDays className="h-4 w-4 text-gold" />
+            <span className="text-[10px] font-bold uppercase tracking-wide text-charcoal/45">Check-in</span>
+            16 Jan 2027
+          </span>
+          <span className="flex items-center gap-2 rounded-full border border-gold/30 bg-white px-4 py-2.5 text-sm font-bold text-charcoal shadow-soft">
+            <CalendarDays className="h-4 w-4 text-gold" />
+            <span className="text-[10px] font-bold uppercase tracking-wide text-charcoal/45">Check-out</span>
+            23 Jan 2027
+          </span>
+        </div>
+
+        {/* Gallery — guests see only the first photo */}
+        <div className="relative mt-8">
+          <PropertyGallery
+            images={full ? property.gallery : property.gallery.slice(0, 1)}
+            title={property.title}
+          />
+          {!full && property.gallery.length > 1 && (
+            <div className="pointer-events-none absolute bottom-4 right-4 flex items-center gap-2 rounded-xl bg-charcoal/85 px-4 py-2 text-sm font-semibold text-white backdrop-blur">
+              <Lock className="h-4 w-4 text-gold" />
+              +{property.gallery.length - 1} photos — register as agent to view
+            </div>
+          )}
+        </div>
+
+        {/* Feature cards */}
+        <div className="mt-8">
+          <PropertyFeatureCards property={property} />
+        </div>
+
         {/* Action buttons */}
         <div className="mt-6 flex flex-wrap gap-3">
           {full && (
@@ -190,25 +224,6 @@ export default function PropertyDetailPage() {
           </button>
         </div>
 
-        {/* Gallery — guests see only the first photo */}
-        <div className="relative mt-8">
-          <PropertyGallery
-            images={full ? property.gallery : property.gallery.slice(0, 1)}
-            title={property.title}
-          />
-          {!full && property.gallery.length > 1 && (
-            <div className="pointer-events-none absolute bottom-4 right-4 flex items-center gap-2 rounded-xl bg-charcoal/85 px-4 py-2 text-sm font-semibold text-white backdrop-blur">
-              <Lock className="h-4 w-4 text-gold" />
-              +{property.gallery.length - 1} photos — register as agent to view
-            </div>
-          )}
-        </div>
-
-        {/* Feature cards */}
-        <div className="mt-8">
-          <PropertyFeatureCards property={property} />
-        </div>
-
         {/* Locked content for guests */}
         {!full && (
           <div className="mt-10">
@@ -220,7 +235,6 @@ export default function PropertyDetailPage() {
         {full && (
         <div className="mt-10 grid grid-cols-1 gap-8 lg:grid-cols-3">
           <div className="space-y-8 lg:col-span-2">
-            <PropertyTabs property={property} />
 
             {/* Exact-address location map */}
             <div className="card-luxe overflow-hidden">
