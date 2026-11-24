@@ -148,13 +148,21 @@ export default function PropertyDetailPage() {
                 )}
               </span>
             </div>
-            <h1 className="mt-2.5 truncate font-serif text-2xl font-semibold uppercase leading-tight text-charcoal sm:text-4xl">
-              {property.title}
-            </h1>
-            <p className="mt-1.5 flex items-center gap-1.5 text-sm text-charcoal/55 sm:text-base">
-              <MapPin className="h-4 w-4 shrink-0 text-gold" />
-              {displayAddress(property.address, role === "admin")}
-            </p>
+            <div className="mt-2.5 flex items-start justify-between gap-3">
+              <div className="min-w-0">
+                <h1 className="truncate font-serif text-2xl font-semibold uppercase leading-tight text-charcoal sm:text-4xl">
+                  {property.title}
+                </h1>
+                <p className="mt-1.5 flex items-center gap-1.5 text-sm text-charcoal/55 sm:text-base">
+                  <MapPin className="h-4 w-4 shrink-0 text-gold" />
+                  {displayAddress(property.address, role === "admin")}
+                </p>
+              </div>
+              <button onClick={handleShare} aria-label="Share"
+                className="mt-1 flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-charcoal/15 bg-white text-charcoal shadow-soft transition hover:border-gold hover:text-gold sm:hidden">
+                <Share2 className="h-5 w-5" />
+              </button>
+            </div>
           </div>
           {/* full price block — desktop only */}
           <div className="hidden shrink-0 text-right lg:block">
@@ -203,29 +211,30 @@ export default function PropertyDetailPage() {
           <PropertyFeatureCards property={property} />
         </div>
 
-        {/* Action buttons */}
-        <div className="mt-6 flex flex-wrap gap-3">
-          {full && (
-            <button
-              onClick={handleDownloadBrochure}
-              className="btn bg-red-500 px-8 py-3.5 text-base text-white shadow-soft transition hover:bg-red-600"
-            >
-              <Download className="h-5 w-5" />
-              Download PDF
-            </button>
-          )}
-          <button onClick={handleShare} className="btn-outline px-6 py-3.5">
-            <Share2 className="h-5 w-5" />
-            Share
-          </button>
+        {/* Action buttons — one line on mobile: Delegation · Download · Wishlist */}
+        <div className="mt-6 flex gap-2 sm:flex-wrap sm:gap-3">
           <AddToDelegationButton
             property={property}
             variant="button"
-            className="px-6 py-3.5"
+            className="flex-1 justify-center whitespace-nowrap px-2 py-3 text-xs sm:flex-none sm:px-6 sm:py-3.5 sm:text-sm"
           />
-          <button onClick={() => toggleSaved(property.id)} className="btn-outline px-6 py-3.5">
-            <Heart className={`h-5 w-5 ${isSaved(property.id) ? "fill-red-500 text-red-500" : ""}`} />
+          {full && (
+            <button
+              onClick={handleDownloadBrochure}
+              className="btn flex-1 justify-center whitespace-nowrap bg-red-500 px-2 py-3 text-xs text-white shadow-soft transition hover:bg-red-600 sm:flex-none sm:px-8 sm:py-3.5 sm:text-base"
+            >
+              <Download className="h-4 w-4 sm:h-5 sm:w-5" />
+              Download PDF
+            </button>
+          )}
+          <button onClick={() => toggleSaved(property.id)}
+            className="btn-outline flex-1 justify-center whitespace-nowrap px-2 py-3 text-xs sm:flex-none sm:px-6 sm:py-3.5 sm:text-sm">
+            <Heart className={`h-4 w-4 sm:h-5 sm:w-5 ${isSaved(property.id) ? "fill-red-500 text-red-500" : ""}`} />
             {isSaved(property.id) ? "Saved" : "Wishlist"}
+          </button>
+          <button onClick={handleShare} className="btn-outline hidden px-6 py-3.5 sm:flex">
+            <Share2 className="h-5 w-5" />
+            Share
           </button>
         </div>
 
