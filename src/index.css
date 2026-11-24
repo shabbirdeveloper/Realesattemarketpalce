@@ -49,7 +49,7 @@
     @apply text-xs font-semibold uppercase tracking-luxe text-gold;
   }
   .btn {
-    @apply inline-flex items-center justify-center gap-2 rounded-full px-7 py-3.5 text-sm font-bold transition-all duration-300;
+    @apply inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-full px-5 py-3 text-sm font-bold transition-all duration-300 sm:px-7 sm:py-3.5;
   }
   .btn-primary {
     @apply btn bg-charcoal text-white hover:bg-gold hover:shadow-gold;
@@ -493,4 +493,9 @@
 @supports (padding: env(safe-area-inset-left)) {
   body { padding-left: env(safe-area-inset-left); padding-right: env(safe-area-inset-right); }
   .pb-safe { padding-bottom: calc(1rem + env(safe-area-inset-bottom)); }
+}
+
+/* Phones: lock horizontal panning so the page behaves like an app */
+@media (max-width: 1023px) {
+  html, body { overflow-x: hidden; max-width: 100%; }
 }

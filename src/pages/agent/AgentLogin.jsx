@@ -18,7 +18,7 @@ export default function AgentLogin() {
     setBusy(true);
     try {
       await signIn(email, password);
-      navigate("/agent", { replace: true });
+      navigate("/", { replace: true });
     } catch (err) {
       setError(err.message || "Sign in failed.");
     } finally {

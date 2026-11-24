@@ -18,7 +18,7 @@ export default function CustomerLogin() {
     setBusy(true);
     try {
       await signIn(email, password);
-      navigate("/account", { replace: true });
+      navigate("/", { replace: true });
     } catch (err) {
       setError(err.message || "Sign in failed.");
     } finally {

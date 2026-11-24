@@ -167,7 +167,6 @@ export default function AgentDelegations() {
                 />
                 <div className="mt-3 flex gap-2 text-xs font-bold">
                   <span className="rounded-full bg-cloud px-3.5 py-1.5 text-charcoal/70">{selected} selected</span>
-                  <span className="rounded-full bg-charcoal px-3.5 py-1.5 text-white">{booked} booked</span>
                 </div>
               </Link>
             );

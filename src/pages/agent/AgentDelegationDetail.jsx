@@ -298,12 +298,16 @@ export default function AgentDelegationDetail() {
           <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" /> {err}
         </div>
       )}
-      {lastToken && (
+      {lastToken && emailedTo && !emailFail ? (
+        /* Email delivered — no need to show the raw link */
+        <div className="mt-5 flex items-center gap-2 rounded-xl bg-emerald-50 p-4 text-sm font-semibold text-emerald-700">
+          <CheckCircle2 className="h-4 w-4 shrink-0" />
+          Proposal sent to {emailedTo} — awaiting client decision.
+        </div>
+      ) : lastToken && (
         <div className="mt-5 flex flex-wrap items-center gap-2 rounded-xl bg-gold/10 p-4 text-sm text-charcoal">
           <Share2 className="h-4 w-4 text-gold" />
-          <span className="font-semibold">
-            {emailedTo ? `✓ Proposal emailed to ${emailedTo} — link (copied):` : "Private link (copied):"}
-          </span>
+          <span className="font-semibold">Private link (copied):</span>
           {emailFail && (
             <span className="w-full rounded-lg bg-amber-50 px-3 py-1.5 text-xs font-bold text-amber-700">
               Automatic email could not be sent — use the Email or WhatsApp button below to send the link.
@@ -524,6 +528,13 @@ export default function AgentDelegationDetail() {
                   : d.proposal_status === "pending" ? "Sent to Admin"
                   : d.proposal_status === "approved" ? "Approved"
                   : "Contract Invoice"}
+              </button>
+            ) : (quotes[0]?.client_status === "pending" || !quotes[0]?.client_status) &&
+              (quotes[0]?.share_links || []).some((l) => !l.revoked_at && (!l.expires_at || new Date(l.expires_at) > new Date())) ? (
+              /* Proposal already emailed → waiting for the client to decide */
+              <button disabled
+                className="btn flex-1 justify-center whitespace-nowrap bg-cloud px-2 py-3 text-xs text-charcoal/60 sm:text-sm">
+                <Share2 className="h-4 w-4" /> Awaiting Client Decision
               </button>
             ) : (
               /* Before client approval → send the proposal to the client */

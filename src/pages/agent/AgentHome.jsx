@@ -74,9 +74,9 @@ export default function AgentHome() {
           </h1>
           <p className="text-sm text-charcoal/55">Your delegation & booking management overview.</p>
         </div>
-        <div className="flex gap-2">
-          <Link to="/listings" className="btn-outline"><Search className="h-4 w-4" /> Browse Properties</Link>
-          <Link to="/agent/delegations" className="btn-gold"><Plus className="h-4 w-4" /> New Delegation</Link>
+        <div className="flex w-full gap-2 sm:w-auto">
+          <Link to="/listings" className="btn-outline flex-1 justify-center sm:flex-none"><Search className="h-4 w-4" /> Browse Properties</Link>
+          <Link to="/agent/delegations" className="btn-gold flex-1 justify-center sm:flex-none"><Plus className="h-4 w-4" /> New Delegation</Link>
         </div>
       </div>
 
