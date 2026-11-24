@@ -1,6 +1,5 @@
 import { maskPhone, maskEmail } from "../utils/contact.js";
 import { useFullAccess } from "./AgentLock.jsx";
-import { EVENT_DATES } from "../config/event.js";
 import { Link } from "react-router-dom";
 import {
   Star,
@@ -13,14 +12,6 @@ import {
 } from "lucide-react";
 import { slugifyName } from "../services/agents.js";
 
-function InfoRow({ label, value }) {
-  return (
-    <div className="flex items-center justify-between py-2.5">
-      <span className="text-sm text-charcoal/55">{label}</span>
-      <span className="text-sm font-semibold text-charcoal">{value}</span>
-    </div>
-  );
-}
 
 export default function ContactAgentCard({
   property,

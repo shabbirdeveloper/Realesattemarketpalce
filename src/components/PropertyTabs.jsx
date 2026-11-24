@@ -2,7 +2,6 @@ import { displayAddress } from "../utils/address.js";
 import { useAuth } from "../context/AuthContext.jsx";
 import { EVENT_DATES } from "../config/event.js";
 import { useState } from "react";
-import { Quote } from "lucide-react";
 import AmenitiesGrid from "./AmenitiesGrid.jsx";
 import NearbyPlaces from "./NearbyPlaces.jsx";
 import PropertyHighlights from "./PropertyHighlights.jsx";
