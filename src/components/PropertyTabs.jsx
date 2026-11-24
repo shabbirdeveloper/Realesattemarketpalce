@@ -74,28 +74,6 @@ export default function PropertyTabs({ property }) {
           <p className="leading-relaxed text-charcoal/70">
             {property.fullDescription}
           </p>
-          <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-            {[
-              ["Bedrooms", property.bedrooms],
-              ["Bathrooms", property.bathrooms],
-              ["Size", property.size],
-              ["To Centre", property.distanceFromCityCenter],
-            ].map(([k, v]) => (
-              <div key={k} className="rounded-xl bg-cloud p-4 text-center">
-                <p className="text-lg font-semibold text-charcoal">{v}</p>
-                <p className="text-xs uppercase tracking-wide text-charcoal/45">
-                  {k}
-                </p>
-              </div>
-            ))}
-          </div>
-          <div className="relative overflow-hidden rounded-2xl bg-charcoal p-7 text-white">
-            <Quote className="absolute right-5 top-5 h-12 w-12 text-gold/20" />
-            <p className="font-serif text-xl italic leading-relaxed sm:text-2xl">
-              "A perfect blend of luxury, location, and lifestyle."
-            </p>
-            <p className="mt-3 text-sm text-gold">— SwissProperty</p>
-          </div>
         </div>
       )}
 

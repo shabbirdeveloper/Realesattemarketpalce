@@ -132,26 +132,6 @@ export default function AgentBookings({ admin = false }) {
                         </p>
                       </div>
                       <span className="font-bold text-charcoal">{chf(it.line_total_minor)}</span>
-                      {b.status === "Confirmed" && editing !== it.id && (
-                        <span className="flex gap-2">
-                          <button title="Edit dates / units"
-                            onClick={() => { setEditing(it.id);
-                              setEForm({ in: it.check_in, out: it.check_out, units: it.units }); }}
-                            className="flex h-8 w-8 items-center justify-center rounded-lg border border-charcoal/10 text-charcoal/60 hover:border-gold hover:text-gold">
-                            <Pencil className="h-3.5 w-3.5" />
-                          </button>
-                          <button title="Replace with another property"
-                            onClick={() => setReplacing(it)}
-                            className="flex h-8 w-8 items-center justify-center rounded-lg border border-charcoal/10 text-charcoal/60 hover:border-gold hover:text-gold">
-                            <Repeat className="h-3.5 w-3.5" />
-                          </button>
-                          <button title="Remove from booking"
-                            onClick={() => onRemoveItem(b, it)}
-                            className="flex h-8 w-8 items-center justify-center rounded-lg border border-red-200 text-red-500 hover:bg-red-50">
-                            <Trash2 className="h-3.5 w-3.5" />
-                          </button>
-                        </span>
-                      )}
                       {editing === it.id && (
                         <div className="flex w-full flex-wrap items-end gap-2 rounded-xl bg-cloud p-3">
                           <label className="text-[11px] font-bold text-charcoal/50">Check-in

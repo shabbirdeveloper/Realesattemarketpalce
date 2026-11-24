@@ -106,28 +106,6 @@ export default function ContactAgentCard({
         </div>
       </div>
 
-      {/* Property information card */}
-      <div className="card-luxe p-6">
-        <h4 className="mb-1 font-serif text-base font-semibold text-charcoal">
-          Property Information
-        </h4>
-        <div className="divide-y divide-charcoal/[0.06]">
-          <InfoRow label="Property Type" value={property.propertyType} />
-          <InfoRow
-            label="Property ID"
-            value={`SP-${String(property.id).padStart(4, "0")}`}
-          />
-          <InfoRow label="Status" value={property.status} />
-          <InfoRow label="Event Dates" value={EVENT_DATES.label} />
-          <InfoRow label="Year Built" value={property.yearBuilt} />
-          <InfoRow
-            label="Floor"
-            value={property.floor === 0 ? "Ground" : property.floor}
-          />
-          <InfoRow label="Total Floors" value={property.totalFloors} />
-          <InfoRow label="Heating" value={property.heating} />
-        </div>
-      </div>
     </div>
   );
 }
