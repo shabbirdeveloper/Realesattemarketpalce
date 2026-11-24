@@ -145,16 +145,6 @@ export default function AgentDelegations() {
                       {d.country && <p className="text-xs font-semibold capitalize text-charcoal/50">{d.country}</p>}
                     </div>
                   </div>
-                  <div className="flex items-center gap-1.5">
-                    <span className={`rounded-full px-2.5 py-0.5 text-[11px] font-semibold ${
-                      d.status === "Active" ? "bg-gold/10 text-gold" : "bg-charcoal/10 text-charcoal/60"}`}>
-                      {d.status}
-                    </span>
-                    <button type="button" onClick={(e) => remove(e, d)} title="Delete delegation"
-                      className="flex h-7 w-7 items-center justify-center rounded-full text-charcoal/30 transition hover:bg-red-50 hover:text-red-500">
-                      <Trash2 className="h-4 w-4" />
-                    </button>
-                  </div>
                 </div>
                 <div className="mt-4 divide-y divide-charcoal/[0.07] border-t border-charcoal/[0.07] text-sm">
                   {d.client_name && (
@@ -165,17 +155,15 @@ export default function AgentDelegations() {
                       <span className="text-[9px] font-bold uppercase tracking-[0.22em] text-charcoal/40">Client</span>
                     </div>
                   )}
-                  {d.arrival && (
-                    <div className="flex items-center gap-2 py-2.5 font-medium text-charcoal/80">
-                      <Calendar className="h-4 w-4 text-gold" /> {d.arrival} → {d.departure || "?"}
-                    </div>
-                  )}
-                  {d.total_guests && (
-                    <div className="flex items-center gap-2 py-2.5 font-medium text-charcoal/80">
-                      <Users className="h-4 w-4 text-gold" /> {d.total_guests} guests
-                    </div>
-                  )}
                 </div>
+                <SpecGrid
+                  className="mt-3"
+                  rows={[[
+                    d.arrival && { label: "Check-in", icon: Calendar, value: d.arrival },
+                    d.departure && { label: "Check-out", icon: Calendar, value: d.departure },
+                    d.total_guests && { label: "Guests", icon: Users, value: d.total_guests },
+                  ]]}
+                />
                 <div className="mt-3 flex gap-2 text-xs font-bold">
                   <span className="rounded-full bg-cloud px-3.5 py-1.5 text-charcoal/70">{selected} selected</span>
                   <span className="rounded-full bg-charcoal px-3.5 py-1.5 text-white">{booked} booked</span>
