@@ -31,6 +31,7 @@ export default function AgentDelegationDetail() {
   const [busy, setBusy] = useState("");
   const [lastToken, setLastToken] = useState(null);
   const [lastPdf, setLastPdf] = useState(null);
+  const [emailedTo, setEmailedTo] = useState(null);
   const [err, setErr] = useState("");
   const [pimg, setPimg] = useState({}); // property_id -> {img, slug}
 
@@ -191,7 +192,7 @@ export default function AgentDelegationDetail() {
             body: { to, clientName: d?.client_name, delegationName: d?.name,
                     arrival: d?.arrival, departure: d?.departure, url },
           });
-          if (!fxErr && !fx?.error) { sent = true; alert(`Proposal emailed to ${to} ✓`); }
+          if (!fxErr && !fx?.error) { sent = true; setEmailedTo(to); }
         } catch { /* fall through */ }
       }
       if (!sent) emailProposal(url);
@@ -281,7 +282,9 @@ export default function AgentDelegationDetail() {
       {lastToken && (
         <div className="mt-5 flex flex-wrap items-center gap-2 rounded-xl bg-gold/10 p-4 text-sm text-charcoal">
           <Share2 className="h-4 w-4 text-gold" />
-          <span className="font-semibold">Private link (copied):</span>
+          <span className="font-semibold">
+            {emailedTo ? `✓ Proposal emailed to ${emailedTo} — link (copied):` : "Private link (copied):"}
+          </span>
           <code className="break-all text-xs">{lastToken}</code>
           <button onClick={() => navigator.clipboard?.writeText(lastToken)} className="btn-outline px-2 py-1 text-xs"><Copy className="h-3 w-3" />Copy</button>
           <button onClick={() => emailProposal(lastToken)} className="btn-gold px-3 py-1 text-xs">
@@ -492,9 +495,19 @@ export default function AgentDelegationDetail() {
               /* Before client approval → send the proposal to the client */
               <button
                 disabled={!!busy}
-                onClick={() => {
-                  if (!quotes[0]) { alert("Generate the quotation first."); return; }
-                  doShare(quotes[0]); // creates link + emails the client automatically
+                onClick={async () => {
+                  // One click: always build a fresh quotation from the current
+                  // basket, then link + email it to the client. No extra steps.
+                  setBusy("quote");
+                  let q = null;
+                  try {
+                    await issueQuotation(id);
+                    const qs = await listQuotations({ delegationId: id });
+                    q = qs[0];
+                    await load();
+                  } catch (e) { alert(e.message); setBusy(""); return; }
+                  setBusy("");
+                  if (q) await doShare(q);
                 }}
                 className="btn-gold flex-1 justify-center whitespace-nowrap px-2 py-3 text-xs sm:text-sm">
                 <Share2 className="h-4 w-4" />
