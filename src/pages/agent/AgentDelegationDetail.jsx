@@ -769,7 +769,7 @@ function SmartMatchModal({ delegation, onClose, onAdded }) {
                     ) : (
                       <button disabled={busy === r.group_id} onClick={() => addRow(r, su)}
                         className="btn-gold px-3 py-1.5 text-xs">
-                        <Plus className="h-3.5 w-3.5" /> Add {su} unit{su > 1 ? "s" : ""}
+                        <Plus className="h-3.5 w-3.5" /> Add{su > 1 ? ` ${su}` : ""}
                       </button>
                     )}
                   </div>
