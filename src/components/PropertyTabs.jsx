@@ -7,7 +7,6 @@ import NearbyPlaces from "./NearbyPlaces.jsx";
 import PropertyHighlights from "./PropertyHighlights.jsx";
 
 const tabs = [
-  "Overview",
   "Details",
   "Amenities",
   "Location",
@@ -26,7 +25,7 @@ function DetailRow({ label, value }) {
 
 export default function PropertyTabs({ property }) {
   const { role } = useAuth();
-  const [active, setActive] = useState("Overview");
+  const [active, setActive] = useState("Details");
 
   const details = [
     ["Property Type", property.propertyType],
@@ -68,14 +67,6 @@ export default function PropertyTabs({ property }) {
       </div>
 
       {/* Panels */}
-      {active === "Overview" && (
-        <div className="space-y-6 animate-fadeUp">
-          <p className="leading-relaxed text-charcoal/70">
-            {property.fullDescription}
-          </p>
-        </div>
-      )}
-
       {active === "Details" && (
         <div className="grid grid-cols-1 gap-3 animate-fadeUp sm:grid-cols-2">
           {details.map(([label, value]) => (
