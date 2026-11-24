@@ -1,5 +1,5 @@
 import { useState, useEffect, useRef, useCallback } from "react";
-import { Images, X, ChevronLeft, ChevronRight, Expand } from "lucide-react";
+import { X, ChevronLeft, ChevronRight, Expand } from "lucide-react";
 import { imgUrl, imgLabel } from "../utils/media.js";
 
 /**
@@ -169,17 +169,6 @@ export default function PropertyGallery({ images = [], title }) {
           ))}
         </div>
       )}
-
-      <div className="mt-3 flex items-center justify-between">
-        <span className="text-sm text-charcoal/50">{count} photos</span>
-        <button
-          onClick={() => setLightbox(true)}
-          className="flex items-center gap-2 rounded-full bg-charcoal px-4 py-2 text-sm font-medium text-white transition hover:bg-gold"
-        >
-          <Images className="h-4 w-4" />
-          View All Photos
-        </button>
-      </div>
 
       {/* Lightbox */}
       {lightbox && (

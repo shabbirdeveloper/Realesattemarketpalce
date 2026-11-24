@@ -8,7 +8,7 @@ import {
   MessageCircle,
   CalendarCheck,
   Download,
-  BadgeCheck,
+  
 } from "lucide-react";
 import { slugifyName } from "../services/agents.js";
 
@@ -91,10 +91,6 @@ export default function ContactAgentCard({
           </button>
         </div>
 
-        <div className="mt-5 flex items-center justify-center gap-2 rounded-xl bg-gold/10 py-2.5 text-xs font-semibold text-gold">
-          <BadgeCheck className="h-4 w-4" />
-          SwissProperty Verified Agent
-        </div>
       </div>
 
     </div>

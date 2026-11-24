@@ -11,7 +11,6 @@ import {
   Download,
   Heart,
   Share2,
-  CalendarDays,
   ShoppingBag,
 } from "lucide-react";
 import { MessageSquare } from "lucide-react";
@@ -147,7 +146,7 @@ export default function PropertyDetailPage() {
           </div>
           <div className="text-left lg:text-right">
             <p className="text-xs uppercase tracking-wide text-charcoal/45">
-              {property.status === "For Rent" ? "WEF-Rental Price" : "Asking Price"}
+              Price
             </p>
             {full ? (
               <p className="font-serif text-3xl font-semibold text-charcoal sm:text-4xl">
@@ -165,19 +164,6 @@ export default function PropertyDetailPage() {
           {property.shortDescription}
         </p>
 
-        {/* Event check-in / check-out */}
-        <div className="mt-6 flex flex-wrap gap-3">
-          <span className="flex items-center gap-2 rounded-full border border-gold/30 bg-white px-4 py-2.5 text-sm font-bold text-charcoal shadow-soft">
-            <CalendarDays className="h-4 w-4 text-gold" />
-            <span className="text-[10px] font-bold uppercase tracking-wide text-charcoal/45">Check-in</span>
-            16 Jan 2027
-          </span>
-          <span className="flex items-center gap-2 rounded-full border border-gold/30 bg-white px-4 py-2.5 text-sm font-bold text-charcoal shadow-soft">
-            <CalendarDays className="h-4 w-4 text-gold" />
-            <span className="text-[10px] font-bold uppercase tracking-wide text-charcoal/45">Check-out</span>
-            23 Jan 2027
-          </span>
-        </div>
 
         {/* Gallery — guests see only the first photo */}
         <div className="relative mt-8">
@@ -206,7 +192,7 @@ export default function PropertyDetailPage() {
               className="btn bg-red-500 px-8 py-3.5 text-base text-white shadow-soft transition hover:bg-red-600"
             >
               <Download className="h-5 w-5" />
-              Download Brochure
+              Download PDF
             </button>
           )}
           <button onClick={handleShare} className="btn-outline px-6 py-3.5">

@@ -5,12 +5,15 @@ import {
   Navigation,
   Car,
   Sofa,
+  CalendarDays,
 } from "lucide-react";
 
 export default function PropertyFeatureCards({ property }) {
   const features = [
     { icon: BedDouble, label: "Bedrooms", value: property.bedrooms },
     { icon: Bath, label: "Bathrooms", value: property.bathrooms },
+    { icon: CalendarDays, label: "Check-in", value: "16 Jan 2027" },
+    { icon: CalendarDays, label: "Check-out", value: "23 Jan 2027" },
     { icon: Maximize, label: "Property Size", value: property.size },
     {
       icon: Navigation,
@@ -22,7 +25,7 @@ export default function PropertyFeatureCards({ property }) {
   ];
 
   return (
-    <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
+    <div className="grid grid-cols-2 gap-3 sm:grid-cols-4 lg:grid-cols-8">
       {features.map(({ icon: Icon, label, value }) => (
         <div
           key={label}
