@@ -55,11 +55,8 @@ export default function AgentLayout() {
 
   return (
     <div className="flex min-h-screen flex-col bg-cloud lg:flex-row">
-      <aside className="flex shrink-0 flex-col border-b border-charcoal/[0.06] bg-white lg:w-64 lg:border-b-0 lg:border-r">
-        <div className="flex items-center justify-between border-b border-charcoal/[0.06] px-4 py-2">
-          <span className="rounded-full bg-gold/10 px-2.5 py-0.5 text-[11px] font-semibold text-gold">
-            Agent Portal
-          </span>
+      <aside className="hidden shrink-0 flex-col border-b border-charcoal/[0.06] bg-white lg:flex lg:w-64 lg:border-b-0 lg:border-r">
+        <div className="flex items-center justify-end border-b border-charcoal/[0.06] px-4 py-2">
           <NotificationsBell />
         </div>
         <nav className="flex flex-1 flex-row gap-1 overflow-x-auto p-3 lg:flex-col">

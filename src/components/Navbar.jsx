@@ -23,6 +23,7 @@ import Logo from "./Logo.jsx";
 import { useSaved } from "../context/SavedContext.jsx";
 import { useAuth } from "../context/AuthContext.jsx";
 import NavbarBasket from "./NavbarBasket.jsx";
+import NotificationsBell from "./NotificationsBell.jsx";
 import { useFullAccess } from "./AgentLock.jsx";
 
 function MenuLink({ to, icon: Icon, children }) {
@@ -141,7 +142,9 @@ export default function Navbar() {
         </ul>
 
         <div className="flex items-center gap-2 sm:gap-3">
-          <NavbarBasket />
+          <span className="hidden lg:block"><NavbarBasket /></span>
+          {/* mobile: notifications instead of basket/account (both live in the bottom bar) */}
+          {user && <span className="lg:hidden"><NotificationsBell /></span>}
           <Link
             to="/wishlist"
             className="relative flex h-11 w-11 items-center justify-center rounded-full border border-charcoal/10 text-charcoal transition hover:border-gold hover:text-gold"
@@ -155,8 +158,8 @@ export default function Navbar() {
             )}
           </Link>
 
-          {/* Account / Sign in */}
-          <div className="relative">
+          {/* Account / Sign in — desktop only (mobile has the bottom tab) */}
+          <div className="relative hidden lg:block">
             <button
               onClick={() => setAcctOpen((v) => !v)}
               className="flex h-11 items-center gap-2 rounded-full border border-charcoal/10 px-3 text-charcoal transition hover:border-gold hover:text-gold"

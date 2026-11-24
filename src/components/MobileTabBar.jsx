@@ -1,3 +1,4 @@
+import { createPortal } from "react-dom";
 import { NavLink } from "react-router-dom";
 import {
   Home, Building2, Heart, UserRound, CalendarCheck, FileText, Inbox,
@@ -41,12 +42,11 @@ export default function MobileTabBar() {
     ];
   }
 
-  return (
-    <>
-      {/* spacer so content never hides behind the bar */}
-      <div className="h-16 lg:hidden" />
+  // Rendered into <body> so no parent transform/overflow can ever
+  // detach it from the viewport — it stays pinned while scrolling.
+  const bar = (
       <nav
-        className="fixed inset-x-0 bottom-0 z-40 border-t border-charcoal/10 bg-white/95 backdrop-blur lg:hidden"
+        className="fixed inset-x-0 bottom-0 z-[60] border-t border-charcoal/10 bg-white/95 backdrop-blur lg:hidden"
         style={{ paddingBottom: "env(safe-area-inset-bottom)" }}
       >
         <div
@@ -70,6 +70,13 @@ export default function MobileTabBar() {
           ))}
         </div>
       </nav>
+  );
+
+  return (
+    <>
+      {/* spacer so content never hides behind the bar */}
+      <div className="h-16 lg:hidden" />
+      {createPortal(bar, document.body)}
     </>
   );
 }
