@@ -3,9 +3,7 @@ import { useEffect, useState } from "react";
 import {
   ShieldAlert,
   LayoutDashboard,
-  PlusCircle,
   Inbox,
-  MessageSquare,
   UserCog,
   ExternalLink,
   LogOut,
@@ -21,14 +19,11 @@ import { logLogin } from "../../services/booking.js";
 
 const links = [
   { to: "/agent", label: "Dashboard", icon: LayoutDashboard, end: true },
-  { to: "/agent/listings", label: "My Listings", icon: PlusCircle },
-  { to: "/agent/new", label: "Add Listing", icon: PlusCircle },
   { to: "/agent/delegations", label: "Delegations", icon: Briefcase },
   { to: "/agent/bookings", label: "Bookings", icon: CalendarCheck },
   { to: "/agent/quotations", label: "Quotations", icon: FileText },
   { to: "/agent/price-requests", label: "Price Requests", icon: Tag },
   { to: "/agent/requests", label: "Requests", icon: Inbox },
-  { to: "/agent/messages", label: "Messages", icon: MessageSquare },
   { to: "/agent/profile", label: "My Profile", icon: UserCog },
 ];
 

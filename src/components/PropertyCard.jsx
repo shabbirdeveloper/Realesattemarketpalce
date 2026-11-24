@@ -1,6 +1,6 @@
 import { statusLabel } from "../data/sampleProperties.js";
 import { Link } from "react-router-dom";
-import { Heart, MapPin, Car, ArrowRight, CalendarDays } from "lucide-react";
+import { Heart, MapPin, Car, ArrowRight, CalendarDays, BedDouble, Bath } from "lucide-react";
 import { useSaved } from "../context/SavedContext.jsx";
 import { imgUrl } from "../utils/media.js";
 import AddToDelegationButton from "./AddToDelegationButton.jsx";
@@ -83,8 +83,20 @@ export default function PropertyCard({ property }) {
           </Link>
         </h3>
 
-        {/* Congress distance + event dates */}
-        <div className="grid grid-cols-3 gap-2 border-y border-charcoal/[0.06] py-3 text-xs text-charcoal/70 sm:text-sm">
+        {/* Beds · Baths · Congress · Check-in · Check-out */}
+        <div className="grid grid-cols-3 gap-x-2 gap-y-3 border-y border-charcoal/[0.06] py-3 text-xs text-charcoal/70 sm:text-sm">
+          <span className="flex flex-col gap-0.5">
+            <span className="text-[9px] font-bold uppercase tracking-wide text-charcoal/40">Bedrooms</span>
+            <span className="flex items-center gap-1 font-semibold text-charcoal">
+              <BedDouble className="h-3.5 w-3.5 shrink-0 text-gold" /> {property.bedrooms ?? "—"}
+            </span>
+          </span>
+          <span className="flex flex-col gap-0.5">
+            <span className="text-[9px] font-bold uppercase tracking-wide text-charcoal/40">Bathrooms</span>
+            <span className="flex items-center gap-1 font-semibold text-charcoal">
+              <Bath className="h-3.5 w-3.5 shrink-0 text-gold" /> {property.bathrooms ?? "—"}
+            </span>
+          </span>
           <span className="flex flex-col gap-0.5">
             <span className="text-[9px] font-bold uppercase tracking-wide text-charcoal/40">Congress</span>
             <span className="flex items-center gap-1 font-semibold text-charcoal">
