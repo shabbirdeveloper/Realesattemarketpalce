@@ -1,48 +1,20 @@
 import { displayAddress } from "../utils/address.js";
 import { useAuth } from "../context/AuthContext.jsx";
-import { EVENT_DATES } from "../config/event.js";
 import { useState } from "react";
 import AmenitiesGrid from "./AmenitiesGrid.jsx";
 import NearbyPlaces from "./NearbyPlaces.jsx";
 import PropertyHighlights from "./PropertyHighlights.jsx";
 
 const tabs = [
-  "Details",
   "Amenities",
   "Location",
   "Nearby Places",
   "Highlights",
 ];
 
-function DetailRow({ label, value }) {
-  return (
-    <div className="flex items-center justify-between rounded-xl bg-cloud px-4 py-3">
-      <span className="text-sm text-charcoal/55">{label}</span>
-      <span className="text-sm font-semibold text-charcoal">{value}</span>
-    </div>
-  );
-}
-
 export default function PropertyTabs({ property }) {
   const { role } = useAuth();
-  const [active, setActive] = useState("Details");
-
-  const details = [
-    ["Property Type", property.propertyType],
-    ["Property ID", `SP-${String(property.id).padStart(4, "0")}`],
-    ["Status", property.status],
-    ["Event Dates", EVENT_DATES.label],
-    ["Year Built", property.yearBuilt],
-    ["Floor", property.floor === 0 ? "Ground" : property.floor],
-    ["Total Floors", property.totalFloors],
-    ["Heating", property.heating],
-    ["Parking", property.parking],
-    ["Furnished", property.furnished],
-    ["Price", property.price],
-    ["Size", property.size],
-    ["Bedrooms", property.bedrooms],
-    ["Bathrooms", property.bathrooms],
-  ];
+  const [active, setActive] = useState("Amenities");
 
   return (
     <div className="card-luxe p-6 sm:p-8">
@@ -67,14 +39,6 @@ export default function PropertyTabs({ property }) {
       </div>
 
       {/* Panels */}
-      {active === "Details" && (
-        <div className="grid grid-cols-1 gap-3 animate-fadeUp sm:grid-cols-2">
-          {details.map(([label, value]) => (
-            <DetailRow key={label} label={label} value={value} />
-          ))}
-        </div>
-      )}
-
       {active === "Amenities" && (
         <div className="animate-fadeUp">
           <AmenitiesGrid amenities={property.amenities} />
