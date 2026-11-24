@@ -1,74 +1,59 @@
 /**
- * Dual-thumb price range bar (min + max).
- * value = { min, max }; onChange receives the updated { min, max }.
- * Selected values display live under the bar (Min left / Max right).
+ * Price range — manual Min / Max inputs (CHF).
+ * Same props as the old slider ({ min, max, value, onChange, label })
+ * so existing filters keep working; the user now types the amounts.
  */
 export default function PriceRangeSlider({
   min = 0,
   max = 100000,
-  step = 1000,
   value,
   onChange,
   label = "Price Range (CHF)",
 }) {
-  const lo = Math.min(value?.min ?? min, max);
-  const hi = Math.min(value?.max ?? max, max);
-  const pct = (v) => ((v - min) / (max - min || 1)) * 100;
-  const fmt = (v) => `CHF ${Number(v).toLocaleString("en-CH")}`;
+  const lo = value?.min ?? min;
+  const hi = value?.max ?? max;
+
+  const setMin = (e) => {
+    const v = e.target.value === "" ? min : Math.max(0, Number(e.target.value) || 0);
+    onChange?.({ min: v, max: hi });
+  };
+  const setMax = (e) => {
+    const v = e.target.value === "" ? max : Math.max(0, Number(e.target.value) || 0);
+    onChange?.({ min: lo, max: v });
+  };
 
   return (
     <div className="w-full">
       <div className="mb-2 text-xs font-semibold uppercase tracking-wide text-charcoal/60">
         {label}
       </div>
-      <div className="relative h-5">
-        <div className="absolute top-1/2 h-1 w-full -translate-y-1/2 rounded-full bg-charcoal/15" />
-        <div
-          className="absolute top-1/2 h-1 -translate-y-1/2 rounded-full bg-gold"
-          style={{ left: `${pct(lo)}%`, right: `${100 - pct(hi)}%` }}
-        />
-        <input
-          type="range"
-          className="dual-range"
-          min={min}
-          max={max}
-          step={step}
-          value={lo}
-          onChange={(e) =>
-            onChange({
-              min: Math.min(Number(e.target.value), hi - step),
-              max: hi,
-            })
-          }
-          aria-label="Minimum price"
-        />
-        <input
-          type="range"
-          className="dual-range"
-          min={min}
-          max={max}
-          step={step}
-          value={hi}
-          onChange={(e) =>
-            onChange({
-              min: lo,
-              max: Math.max(Number(e.target.value), lo + step),
-            })
-          }
-          aria-label="Maximum price"
-        />
-      </div>
-      <div className="mt-2 flex items-center justify-between text-sm">
-        <span className="text-charcoal/70">
-          Min: <strong className="text-charcoal">{fmt(lo)}</strong>
-        </span>
-        <span className="text-charcoal/70">
-          Max:{" "}
-          <strong className="text-charcoal">
-            {fmt(hi)}
-            {hi >= max ? "+" : ""}
-          </strong>
-        </span>
+      <div className="grid grid-cols-2 gap-3">
+        <label className="flex items-center gap-2 rounded-xl border border-charcoal/10 bg-white px-3 py-2.5">
+          <span className="text-[10px] font-bold uppercase tracking-wide text-charcoal/40">Min</span>
+          <span className="text-xs font-bold text-gold">CHF</span>
+          <input
+            type="number"
+            min="0"
+            inputMode="numeric"
+            placeholder="0"
+            value={lo === min ? "" : lo}
+            onChange={setMin}
+            className="w-full bg-transparent text-sm font-semibold text-charcoal outline-none placeholder:text-charcoal/30"
+          />
+        </label>
+        <label className="flex items-center gap-2 rounded-xl border border-charcoal/10 bg-white px-3 py-2.5">
+          <span className="text-[10px] font-bold uppercase tracking-wide text-charcoal/40">Max</span>
+          <span className="text-xs font-bold text-gold">CHF</span>
+          <input
+            type="number"
+            min="0"
+            inputMode="numeric"
+            placeholder="Any"
+            value={hi === max ? "" : hi}
+            onChange={setMax}
+            className="w-full bg-transparent text-sm font-semibold text-charcoal outline-none placeholder:text-charcoal/30"
+          />
+        </label>
       </div>
     </div>
   );

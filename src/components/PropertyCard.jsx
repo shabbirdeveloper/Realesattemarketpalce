@@ -1,16 +1,6 @@
 import { statusLabel } from "../data/sampleProperties.js";
 import { Link } from "react-router-dom";
-import {
-  Heart,
-  MapPin,
-  BedDouble,
-  Bath,
-  Maximize,
-  Navigation,
-  Car,
-  Sofa,
-  ArrowRight,
-} from "lucide-react";
+import { Heart, MapPin, BedDouble, Bath, Navigation, Car, ArrowRight, Users } from "lucide-react";
 import { useSaved } from "../context/SavedContext.jsx";
 import { imgUrl } from "../utils/media.js";
 import AddToDelegationButton from "./AddToDelegationButton.jsx";
@@ -104,20 +94,8 @@ export default function PropertyCard({ property }) {
             {property.bathrooms} Baths
           </span>
           <span className="flex items-center gap-1.5">
-            <Maximize className="h-4 w-4 text-gold" />
-            {property.size}
-          </span>
-        </div>
-
-        {/* Secondary specs */}
-        <div className="mt-3 flex flex-wrap gap-x-4 gap-y-1.5 text-xs text-charcoal/55">
-          <span className="flex items-center gap-1.5">
-            <Car className="h-3.5 w-3.5 text-gold" />
-            {property.parking}
-          </span>
-          <span className="flex items-center gap-1.5">
-            <Sofa className="h-3.5 w-3.5 text-gold" />
-            {property.furnished}
+            <Users className="h-4 w-4 text-gold" />
+            {property.maxGuests ?? property.bedrooms} Guests
           </span>
         </div>
 

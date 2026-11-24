@@ -131,13 +131,6 @@ export default function HomePage() {
             Discover Premium Properties with{" "}
             <span className="text-gold">SwissProperty</span>
           </h1>
-          <p
-            className="mt-4 max-w-2xl animate-fadeUp text-base leading-relaxed text-white/80 sm:text-lg"
-            style={{ animationDelay: "160ms" }}
-          >
-            Luxury homes, apartments, villas, and investment properties —
-            beautifully presented.
-          </p>
 
           <div
             className="mt-10 w-full max-w-5xl animate-fadeUp"
