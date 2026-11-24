@@ -150,21 +150,26 @@ export default function AgentDelegationDetail() {
     setBusy("");
   };
 
+  const shareText = (url) =>
+    `Dear ${d?.client_name || "Client"},%0D%0A%0D%0A` +
+    `Please review your private accommodation proposal for ` +
+    `${encodeURIComponent(d?.name || "your delegation")} ` +
+    `(${d?.arrival || ""} - ${d?.departure || ""}):%0D%0A%0D%0A` +
+    `${encodeURIComponent(url)}%0D%0A%0D%0A` +
+    `You can accept, request alternatives, or decline directly on the page.`;
+
   const emailProposal = (url) => {
-    // Send the proposal link to the client's email from the delegation form.
+    // Opens Gmail in the browser with everything pre-filled — no mail app needed.
     const to = (d?.client_contact || "").trim();
-    if (!to.includes("@")) return false;
-    const subject = encodeURIComponent(
-      `SwissProperty Proposal — ${d?.name || "Your delegation"}`);
-    const body = encodeURIComponent(
-      `Dear ${d?.client_name || "Client"},\n\n` +
-      `Please review your private accommodation proposal for ` +
-      `${d?.name || "your delegation"} (${d?.arrival || ""} – ${d?.departure || ""}):\n\n` +
-      `${url}\n\n` +
-      `You can accept, request alternatives, or decline directly on the page.\n\n` +
-      `Kind regards`);
-    window.open(`mailto:${to}?subject=${subject}&body=${body}`, "_self");
+    const subject = encodeURIComponent(`SwissProperty Proposal - ${d?.name || ""}`);
+    window.open(
+      `https://mail.google.com/mail/?view=cm&fs=1&to=${encodeURIComponent(to.includes("@") ? to : "")}&su=${subject}&body=${shareText(url)}`,
+      "_blank");
     return true;
+  };
+
+  const whatsappProposal = (url) => {
+    window.open(`https://wa.me/?text=${shareText(url)}`, "_blank");
   };
 
   const doShare = async (q) => {
@@ -176,7 +181,20 @@ export default function AgentDelegationDetail() {
       setLastPdf(`/quotation/${q.id}?share=${token}`);
       navigator.clipboard?.writeText(url);
       await load();
-      emailProposal(url); // opens a pre-filled email to the client
+      // Automatic email via the deployed send-proposal function;
+      // if it fails (not set up / client has no email), Gmail opens pre-filled.
+      const to = (d?.client_contact || "").trim();
+      let sent = false;
+      if (to.includes("@")) {
+        try {
+          const { data: fx, error: fxErr } = await supabase.functions.invoke("send-proposal", {
+            body: { to, clientName: d?.client_name, delegationName: d?.name,
+                    arrival: d?.arrival, departure: d?.departure, url },
+          });
+          if (!fxErr && !fx?.error) { sent = true; alert(`Proposal emailed to ${to} ✓`); }
+        } catch { /* fall through */ }
+      }
+      if (!sent) emailProposal(url);
     } catch (e) { alert(e.message); }
     setBusy("");
   };
@@ -266,11 +284,13 @@ export default function AgentDelegationDetail() {
           <span className="font-semibold">Private link (copied):</span>
           <code className="break-all text-xs">{lastToken}</code>
           <button onClick={() => navigator.clipboard?.writeText(lastToken)} className="btn-outline px-2 py-1 text-xs"><Copy className="h-3 w-3" />Copy</button>
-          {(d?.client_contact || "").includes("@") && (
-            <button onClick={() => emailProposal(lastToken)} className="btn-gold px-3 py-1 text-xs">
-              Email to {d.client_contact}
-            </button>
-          )}
+          <button onClick={() => emailProposal(lastToken)} className="btn-gold px-3 py-1 text-xs">
+            Email{(d?.client_contact || "").includes("@") ? ` to ${d.client_contact}` : ""}
+          </button>
+          <button onClick={() => whatsappProposal(lastToken)}
+            className="rounded-full bg-[#25D366] px-3 py-1 text-xs font-bold text-white hover:opacity-90">
+            WhatsApp
+          </button>
           {lastPdf && (
             <Link to={lastPdf} className="btn-gold px-3 py-1 text-xs">
               Open PDF with clickable links
