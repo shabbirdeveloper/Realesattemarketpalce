@@ -1,14 +1,16 @@
-// Supabase Edge Function: send-proposal
-// Emails the proposal link directly to the client via Resend.
+// Supabase Edge Function: send-proposal  (Gmail SMTP version)
+// Sends the proposal link to ANY email address from your own Gmail account.
 //
-// Setup (Supabase Dashboard):
-// 1. Edge Functions -> Deploy new function -> name: send-proposal -> paste this file
-// 2. Edge Functions -> send-proposal -> Secrets:
-//      RESEND_API_KEY = re_xxx          (from resend.com -> API Keys)
-//      FROM_EMAIL     = onboarding@resend.dev   (or your verified domain sender)
-// 3. Done — the website calls this function automatically on Share.
+// Setup:
+// 1. Google Account -> Security -> 2-Step Verification: turn ON (required)
+// 2. Google Account -> Security -> App passwords -> create one (16 letters)
+// 3. Supabase -> Edge Functions -> send-proposal -> paste this code -> Deploy
+// 4. Secrets:
+//      GMAIL_USER         = shabbirabroud@gmail.com   (your Gmail)
+//      GMAIL_APP_PASSWORD = the 16-letter app password (no spaces)
 
 import { createClient } from "npm:@supabase/supabase-js@2";
+import { SMTPClient } from "https://deno.land/x/denomailer@1.6.0/mod.ts";
 
 Deno.serve(async (req) => {
   const cors = {
@@ -18,7 +20,7 @@ Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: cors });
 
   try {
-    // must be a logged-in user (agent/admin)
+    // only logged-in agents/admins may trigger emails
     const supabase = createClient(
       Deno.env.get("SUPABASE_URL")!,
       Deno.env.get("SUPABASE_ANON_KEY")!,
@@ -35,6 +37,9 @@ Deno.serve(async (req) => {
       return new Response(JSON.stringify({ error: "bad request" }),
         { status: 400, headers: { ...cors, "Content-Type": "application/json" } });
     }
+
+    const gmailUser = Deno.env.get("GMAIL_USER")!;
+    const gmailPass = Deno.env.get("GMAIL_APP_PASSWORD")!;
 
     const html = `
       <div style="font-family:Georgia,serif;max-width:560px;margin:0 auto;padding:32px;background:#FBF9F4;border:1px solid #e5decf">
@@ -53,23 +58,28 @@ Deno.serve(async (req) => {
         <p style="font-size:11px;color:#bbb;letter-spacing:.2em;text-transform:uppercase;margin-top:28px">Confidential · Subject to NDA / NCA</p>
       </div>`;
 
-    const r = await fetch("https://api.resend.com/emails", {
-      method: "POST",
-      headers: {
-        Authorization: `Bearer ${Deno.env.get("RESEND_API_KEY")}`,
-        "Content-Type": "application/json",
+    const client = new SMTPClient({
+      connection: {
+        hostname: "smtp.gmail.com",
+        port: 465,
+        tls: true,
+        auth: { username: gmailUser, password: gmailPass },
       },
-      body: JSON.stringify({
-        from: Deno.env.get("FROM_EMAIL") || "onboarding@resend.dev",
-        to: [to],
-        subject: `Private Proposal — ${delegationName || "Accommodation"}`,
-        html,
-      }),
     });
-    const out = await r.json();
-    return new Response(JSON.stringify(out),
-      { status: r.ok ? 200 : 500, headers: { ...cors, "Content-Type": "application/json" } });
+
+    await client.send({
+      from: `SwissProperty <${gmailUser}>`,
+      to,
+      subject: `Private Proposal — ${delegationName || "Accommodation"}`,
+      html,
+      content: `Please review your private accommodation proposal: ${url}`,
+    });
+    await client.close();
+
+    return new Response(JSON.stringify({ ok: true }),
+      { status: 200, headers: { ...cors, "Content-Type": "application/json" } });
   } catch (e) {
+    console.error("send-proposal error:", e);
     return new Response(JSON.stringify({ error: String(e) }),
       { status: 500, headers: { "Content-Type": "application/json" } });
   }
