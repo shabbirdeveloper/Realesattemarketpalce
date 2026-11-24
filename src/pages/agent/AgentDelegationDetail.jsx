@@ -3,13 +3,14 @@ import { useParams, Link } from "react-router-dom";
 import {
   ArrowLeft, Plus, Trash2, Calendar, Users, Tag, Share2,
   FileText, CheckCircle2, AlertCircle, X, Copy, Sparkles,
-  BedDouble, Bath, MapPin, Footprints,
+  BedDouble, Bath, MapPin, Footprints, Pencil,
 } from "lucide-react";
 import { useAuth } from "../../context/AuthContext.jsx";
 import { supabase } from "../../lib/supabase.js";
 import { ACTIVE_LOCATIONS } from "./AgentDelegations.jsx";
+import { COUNTRIES } from "../../config/countries.js";
 import {
-  getDelegation, addItem, removeItem, itemPrice, listGroups,
+  getDelegation, addItem, removeItem, itemPrice, listGroups, updateDelegation,
   groupAvailability, shortlistCount, createPriceRequest,
   confirmBooking, issueQuotation, listQuotations, createShareLink, requestBookingConfirmation,
   revokeShareLink, chf, findMatchingProperties,
@@ -25,6 +26,7 @@ export default function AgentDelegationDetail() {
   const [avail, setAvail] = useState({});      // itemId -> remaining units
   const [quotes, setQuotes] = useState([]);
   const [addOpen, setAddOpen] = useState(false);
+  const [editOpen, setEditOpen] = useState(false);
   const [matchOpen, setMatchOpen] = useState(false);
   const [busy, setBusy] = useState("");
   const [lastToken, setLastToken] = useState(null);
@@ -246,6 +248,10 @@ export default function AgentDelegationDetail() {
         </button>
         <button onClick={() => setAddOpen(true)} className="btn-gold justify-center">
           <Plus className="h-4 w-4" /> Add Property
+        </button>
+        <button onClick={() => setEditOpen(true)}
+          className="btn justify-center border border-charcoal/20 bg-white text-charcoal hover:border-gold hover:text-gold">
+          <Pencil className="h-4 w-4" /> Edit Delegation
         </button>
       </div>
 
@@ -495,6 +501,14 @@ export default function AgentDelegationDetail() {
       <div className="mt-10 border-t border-charcoal/10 pt-4 text-center text-[10px] font-bold uppercase tracking-[0.35em] text-charcoal/35">
         Confidential · Subject to NDA / NCA
       </div>
+
+      {editOpen && (
+        <EditDelegationModal
+          delegation={d}
+          onClose={() => setEditOpen(false)}
+          onSaved={() => { setEditOpen(false); load(); }}
+        />
+      )}
 
       {addOpen && (
         <AddPropertyModal
@@ -873,6 +887,100 @@ function AddPropertyModal({ delegation, onClose, onAdded }) {
           </div>
         )}
       </div>
+    </div>
+  );
+}
+
+
+/* ---- Edit delegation details (same fields as creation) ---- */
+function EditDelegationModal({ delegation: d, onClose, onSaved }) {
+  const [f, setF] = useState({
+    name: d.name || "", client_name: d.client_name || "",
+    client_contact: d.client_contact || "", country: d.country || "",
+    event_name: d.event_name || "", arrival: d.arrival || "", departure: d.departure || "",
+    total_guests: d.total_guests || "", rooms_required: d.rooms_required || "",
+    max_guests_per_unit: d.max_guests_per_unit || "",
+    preferred_location: d.preferred_location || "",
+    accommodation_preference: d.accommodation_preference || "anywhere",
+    requirements: d.requirements || "",
+  });
+  const [saving, setSaving] = useState(false);
+  const set = (k) => (e) => setF((v) => ({ ...v, [k]: e.target.value }));
+
+  const save = async (e) => {
+    e.preventDefault();
+    setSaving(true);
+    try {
+      await updateDelegation(d.id, {
+        name: f.name.trim(),
+        client_name: f.client_name || null,
+        client_contact: f.client_contact || null,
+        country: f.country || null,
+        event_name: f.event_name || null,
+        arrival: f.arrival || null,
+        departure: f.departure || null,
+        total_guests: f.total_guests ? Number(f.total_guests) : null,
+        rooms_required: f.rooms_required ? Number(f.rooms_required) : null,
+        max_guests_per_unit: f.max_guests_per_unit ? Number(f.max_guests_per_unit) : null,
+        preferred_location: f.preferred_location || null,
+        accommodation_preference: f.accommodation_preference || "anywhere",
+        requirements: f.requirements || null,
+      });
+      onSaved();
+    } catch (err) { alert(err.message); }
+    setSaving(false);
+  };
+
+  return (
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-charcoal/50 p-4">
+      <form onSubmit={save} className="max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-2xl bg-white p-6 shadow-lift">
+        <div className="mb-4 flex items-center justify-between">
+          <h2 className="font-serif text-xl font-bold text-charcoal">Edit Delegation</h2>
+          <button type="button" onClick={onClose}><X className="h-5 w-5 text-charcoal/50" /></button>
+        </div>
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+          <input className="field-luxe sm:col-span-2" placeholder="Delegation name *" value={f.name} onChange={set("name")} required />
+          <input className="field-luxe" placeholder="Client / organization" value={f.client_name} onChange={set("client_name")} />
+          <input className="field-luxe" placeholder="Client contact (email/phone)" value={f.client_contact} onChange={set("client_contact")} />
+          <select className="field-luxe" value={f.country} onChange={set("country")}>
+            <option value="">Country…</option>
+            {COUNTRIES.map(([n, c]) => <option key={c} value={n}>{n}</option>)}
+          </select>
+          <input className="field-luxe" placeholder="Event name" value={f.event_name} onChange={set("event_name")} />
+          <label className="text-xs font-semibold text-charcoal/50">Total Guests
+            <input type="number" min="1" className="field-luxe mt-1" value={f.total_guests} onChange={set("total_guests")} />
+          </label>
+          <label className="text-xs font-semibold text-charcoal/50">Bedrooms Required
+            <input type="number" min="1" className="field-luxe mt-1" value={f.rooms_required} onChange={set("rooms_required")} />
+          </label>
+          <label className="text-xs font-semibold text-charcoal/50">Max Guests Per Unit
+            <input type="number" min="1" className="field-luxe mt-1" value={f.max_guests_per_unit} onChange={set("max_guests_per_unit")} />
+          </label>
+          <label className="text-xs font-semibold text-charcoal/50">Preferred Location
+            <select className="field-luxe mt-1 w-full" value={f.preferred_location} onChange={set("preferred_location")}>
+              <option value="">Any location</option>
+              {ACTIVE_LOCATIONS.map((l) => <option key={l} value={l}>{l}</option>)}
+            </select>
+          </label>
+          <label className="text-xs font-semibold text-charcoal/50">Check-in
+            <input type="date" className="field-luxe mt-1" value={f.arrival} onChange={set("arrival")} />
+          </label>
+          <label className="text-xs font-semibold text-charcoal/50">Check-out
+            <input type="date" className="field-luxe mt-1" value={f.departure} onChange={set("departure")} />
+          </label>
+          <label className="text-xs font-semibold text-charcoal/50 sm:col-span-2">Accommodation Preference
+            <select className="field-luxe mt-1 w-full" value={f.accommodation_preference} onChange={set("accommodation_preference")}>
+              <option value="one_property">All at One Property</option>
+              <option value="clustered">Close Vicinity / Clustered</option>
+              <option value="anywhere">Anywhere</option>
+            </select>
+          </label>
+          <textarea className="field-luxe sm:col-span-2" rows="2" placeholder="Special requirements" value={f.requirements} onChange={set("requirements")} />
+        </div>
+        <button disabled={saving} className="btn-gold mt-5 w-full py-3">
+          {saving ? "Saving…" : "Save Changes"}
+        </button>
+      </form>
     </div>
   );
 }
