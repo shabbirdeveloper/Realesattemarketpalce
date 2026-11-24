@@ -17,7 +17,7 @@ export default function PropertyFeatureCards({ property }) {
         ],
         [
           { label: "Promenade", icon: Footprints, value: nearbyDistance(property.nearbyPlaces, "promenade") },
-          { label: "Congress Center", icon: MapPin, value: nearbyDistance(property.nearbyPlaces, "congress") },
+          { label: "Congress Center", icon: MapPin, value: nearbyDistance(property.nearbyPlaces, "congress") || property.distanceFromCityCenter },
         ],
       ]}
     />

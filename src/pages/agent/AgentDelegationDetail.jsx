@@ -3,7 +3,7 @@ import { useParams, Link } from "react-router-dom";
 import {
   ArrowLeft, Plus, Trash2, Calendar, Users, Tag, Share2,
   FileText, CheckCircle2, AlertCircle, X, Copy, Sparkles,
-  BedDouble, Bath, MapPin, Footprints, Pencil,
+  BedDouble, Bath, MapPin, Footprints, Pencil, ShoppingCart,
 } from "lucide-react";
 import { useAuth } from "../../context/AuthContext.jsx";
 import { supabase } from "../../lib/supabase.js";
@@ -34,7 +34,6 @@ export default function AgentDelegationDetail() {
   const [lastPdf, setLastPdf] = useState(null);
   const [emailedTo, setEmailedTo] = useState(null);
   const [emailFail, setEmailFail] = useState(false);
-  const [showAllQuotes, setShowAllQuotes] = useState(false);
   const [err, setErr] = useState("");
   const [pimg, setPimg] = useState({}); // property_id -> {img, slug}
 
@@ -493,10 +492,20 @@ export default function AgentDelegationDetail() {
           <div className="flex gap-2 rounded-2xl border border-gold/25 bg-white/95 p-2.5 shadow-lift backdrop-blur sm:gap-3 sm:p-3">
             <button
               disabled={busy === "quote"}
-              onClick={() => quotes[0] ? window.open(`/quotation/${quotes[0].id}`, "_blank") : doQuote()}
+              onClick={async () => {
+                if (quotes[0]) { window.open(`/quotation/${quotes[0].id}`, "_blank"); return; }
+                setBusy("quote");
+                try {
+                  await issueQuotation(id);
+                  const qs = await listQuotations({ delegationId: id });
+                  await load();
+                  if (qs[0]) window.open(`/quotation/${qs[0].id}`, "_blank");
+                } catch (e) { alert(e.message); }
+                setBusy("");
+              }}
               className="btn-outline flex-1 justify-center whitespace-nowrap px-2 py-3 text-xs sm:text-sm">
               <FileText className="h-4 w-4" />
-              {busy === "quote" ? "Generating…" : quotes[0] ? "Generate PDF" : "Generate Quotation"}
+              {busy === "quote" ? "Generating…" : "Generate PDF"}
             </button>
             <button
               disabled={!quotes[0] || busy === ("share" + quotes[0]?.id)}
@@ -541,58 +550,6 @@ export default function AgentDelegationDetail() {
               </button>
             )}
           </div>
-        </div>
-      )}
-
-      {/* Quotations — latest first, older versions collapsed */}
-      {quotes.length > 0 && (
-        <div className="card-luxe mt-8 overflow-hidden">
-          <div className="flex items-center justify-between border-b border-charcoal/[0.06] px-5 py-4">
-            <span className="font-serif text-lg font-bold text-charcoal">Quotations</span>
-            <span className="text-xs font-bold text-charcoal/40">{quotes.length} version{quotes.length > 1 ? "s" : ""}</span>
-          </div>
-          <div className="divide-y divide-charcoal/[0.06]">
-            {(showAllQuotes ? quotes : quotes.slice(0, 1)).map((q, qi) => {
-              const activeLinks = (q.share_links || []).filter((l) => !l.revoked_at);
-              const latest = q.id === quotes[0].id;
-              return (
-                <div key={q.id} className="px-4 py-3.5 sm:px-5">
-                  <div className="flex flex-wrap items-center gap-2 text-sm">
-                    <span className="font-bold text-charcoal">{q.number}</span>
-                    <span className="rounded-full bg-cloud px-2 py-0.5 text-[10px] font-bold text-charcoal/55">v{q.version}</span>
-                    {latest && <span className="rounded-full bg-gold/15 px-2 py-0.5 text-[10px] font-bold text-gold">LATEST</span>}
-                    {q.provisional && <span className="rounded-full bg-amber-50 px-2 py-0.5 text-[10px] font-bold text-amber-600">PROVISIONAL</span>}
-                    <span className="flex-1" />
-                    <span className="font-serif font-bold text-charcoal">{chf(q.total_minor)}</span>
-                  </div>
-                  <div className="mt-2 flex flex-wrap items-center gap-2">
-                    <Link to={`/quotation/${q.id}`} className="btn-outline px-3 py-1.5 text-xs">Open / PDF</Link>
-                    {latest && (
-                      <button disabled={busy === "share" + q.id} onClick={() => doShare(q)} className="btn-gold px-3 py-1.5 text-xs">
-                        <Share2 className="h-3.5 w-3.5" /> Share Link
-                      </button>
-                    )}
-                    {activeLinks.length > 0 && (
-                      <button
-                        onClick={async () => {
-                          for (const l of activeLinks) { try { await revokeShareLink(l.id); } catch {} }
-                          load();
-                        }}
-                        className="text-[11px] font-semibold text-red-500 underline-offset-2 hover:underline">
-                        revoke link{activeLinks.length > 1 ? "s" : ""}
-                      </button>
-                    )}
-                  </div>
-                </div>
-              );
-            })}
-          </div>
-          {quotes.length > 1 && (
-            <button onClick={() => setShowAllQuotes((v) => !v)}
-              className="w-full border-t border-charcoal/[0.06] py-2.5 text-xs font-bold text-charcoal/55 hover:text-gold">
-              {showAllQuotes ? "Hide older versions" : `Show ${quotes.length - 1} older version${quotes.length > 2 ? "s" : ""}`}
-            </button>
-          )}
         </div>
       )}
 
@@ -810,13 +767,13 @@ function SmartMatchModal({ delegation, onClose, onAdded }) {
                           : <span className="text-[10px] font-bold text-amber-600">PRICE ON REQUEST</span>}
                       </span>
                       {added ? (
-                        <span className="flex items-center gap-1 rounded-full bg-charcoal px-4 py-2 text-xs font-bold text-white">
-                          <CheckCircle2 className="h-3.5 w-3.5" /> {added} added
+                        <span className="flex h-9 w-9 items-center justify-center rounded-full bg-emerald-500 text-white shadow-soft">
+                          <CheckCircle2 className="h-5 w-5" />
                         </span>
                       ) : (
                         <button disabled={busy === r.group_id} onClick={() => addRow(r, su)}
                           className="btn-gold px-5 py-2 text-xs">
-                          <Plus className="h-3.5 w-3.5" /> Add{su > 1 ? ` ${su}` : ""}
+                          <ShoppingCart className="h-3.5 w-3.5" /> Add{su > 1 ? ` ${su}` : ""}
                         </button>
                       )}
                     </div>
