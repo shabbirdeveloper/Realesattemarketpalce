@@ -646,18 +646,14 @@ function SmartMatchModal({ delegation, onClose, onAdded }) {
 
   const suggestedUnits = (r) => {
     let su = 1;
-    if (remaining != null && remaining > 0)
-      su = Math.max(1, Math.ceil(remaining / effCap(r)));
     if (bedsRemaining != null && bedsRemaining > 0)
-      su = Math.max(su, 1);
-    if (bedsRemaining != null)
-      su = Math.min(su, Math.max(1, Math.ceil((bedsRemaining || 1) / bedPerUnit(r))));
+      su = Math.max(1, Math.ceil(bedsRemaining / bedPerUnit(r)));
     return Math.min(r.free_units, su);
   };
 
   const addRow = async (r, units) => {
-    if (bedsRemaining === 0 && remaining === 0) {
-      alert("Requirement already fully allocated."); return;
+    if (bedsRemaining === 0) {
+      alert("All required bedrooms are already allocated."); return;
     }
     if (bedsRemaining != null && units * bedPerUnit(r) > bedsRemaining) {
       const ok = window.confirm(
@@ -718,17 +714,10 @@ function SmartMatchModal({ delegation, onClose, onAdded }) {
           </div>
         </div>
 
-        {need != null && results && (
-          <div className={`px-5 py-2.5 text-sm font-bold ${remaining === 0 ? "bg-emerald-50 text-emerald-700" : "bg-gold/10 text-charcoal"}`}>
-            {remaining === 0
-              ? `✓ All ${need} guests covered!`
-              : `${covered} / ${need} guests covered — ${remaining} remaining`}
-            {bedNeed != null && (
-              <span className="ml-4">
-                🛏 {bedsCovered} / {bedNeed} bedrooms allocated
-                {bedsRemaining === 0 ? " ✓" : ` — ${bedsRemaining} remaining`}
-              </span>
-            )}
+        {bedNeed != null && results && (
+          <div className={`px-5 py-2.5 text-sm font-bold ${bedsRemaining === 0 ? "bg-emerald-50 text-emerald-700" : "bg-gold/10 text-charcoal"}`}>
+            🛏 {bedsCovered} / {bedNeed} bedrooms allocated
+            {bedsRemaining === 0 ? " ✓" : ` — ${bedsRemaining} remaining`}
           </div>
         )}
 
@@ -753,7 +742,7 @@ function SmartMatchModal({ delegation, onClose, onAdded }) {
                     <div className="min-w-[180px] flex-1">
                       <p className="font-bold leading-tight text-charcoal">{r.title}</p>
                       <p className="text-xs text-charcoal/50">
-                        {r.location} · {r.group_name} · sleeps {r.capacity}/unit
+                        {r.location} · {r.group_name}
                         {r.bedrooms ? ` · ${r.bedrooms} bed` : ""}
                         {r.instant ? " · Instant" : " · Enquiry"}
                       </p>
@@ -781,7 +770,6 @@ function SmartMatchModal({ delegation, onClose, onAdded }) {
                       <button disabled={busy === r.group_id} onClick={() => addRow(r, su)}
                         className="btn-gold px-3 py-1.5 text-xs">
                         <Plus className="h-3.5 w-3.5" /> Add {su} unit{su > 1 ? "s" : ""}
-                        {need != null ? ` (${Math.min(su * r.capacity, remaining || su * r.capacity)} guests)` : ""}
                       </button>
                     )}
                   </div>

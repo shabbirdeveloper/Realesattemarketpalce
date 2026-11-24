@@ -17,7 +17,7 @@ exception when duplicate_object then null; end $$;
 create or replace function public.client_respond(
   p_token text, p_action text, p_comment text default null)
 returns void
-language plpgsql security definer set search_path = public as $$
+language plpgsql security definer set search_path = public, extensions as $$
 declare l record; q record; d record; v_user uuid;
 begin
   if p_action not in ('accepted','rejected','changes_requested') then
@@ -25,7 +25,7 @@ begin
   end if;
 
   select * into l from public.share_links
-   where token_hash = encode(digest(p_token, 'sha256'), 'hex')
+   where token_hash = encode(extensions.digest(p_token::text, 'sha256'::text), 'hex')
      and revoked_at is null
      and (expires_at is null or expires_at > now());
   if not found then raise exception 'LINK_INVALID'; end if;
@@ -65,7 +65,7 @@ set search_path = public, extensions as $$
 declare l record; q record; d record; a record;
 begin
   select * into l from public.share_links
-   where token_hash = encode(digest(p_token, 'sha256'), 'hex')
+   where token_hash = encode(extensions.digest(p_token::text, 'sha256'::text), 'hex')
      and revoked_at is null
      and (expires_at is null or expires_at > now());
   if not found then return null; end if;

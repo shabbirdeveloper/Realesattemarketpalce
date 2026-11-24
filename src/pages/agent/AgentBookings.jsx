@@ -109,7 +109,7 @@ export default function AgentBookings({ admin = false }) {
                   {b.status}
                 </span>
                 <span className="font-serif text-lg font-bold text-charcoal">{chf(b.total_minor)}</span>
-                {b.status === "Confirmed" && (
+                {admin && b.status === "Confirmed" && (
                   <button onClick={() => onCancel(b)}
                     className="flex items-center gap-1 rounded-full border border-red-200 px-3 py-1 text-xs font-bold text-red-600 hover:bg-red-50">
                     <XCircle className="h-3.5 w-3.5" /> Cancel
