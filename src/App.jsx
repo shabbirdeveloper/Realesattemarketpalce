@@ -1,6 +1,7 @@
 import { Routes, Route, useLocation, useNavigate } from "react-router-dom";
 import { useEffect } from "react";
 import Navbar from "./components/Navbar.jsx";
+import MobileTabBar from "./components/MobileTabBar.jsx";
 import Footer from "./components/Footer.jsx";
 import { SavedProvider } from "./context/SavedContext.jsx";
 import { AuthProvider } from "./context/AuthContext.jsx";
@@ -227,6 +228,7 @@ export default function App() {
               <Route path="*" element={<NotFoundPage />} />
             </Routes>
           </main>
+          {!isPrint && <MobileTabBar />}
           {!isPrint && !isPortal && <Footer />}
         </div>
         </SavedProvider>
