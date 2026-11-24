@@ -68,6 +68,12 @@ const navLinks = [
 
 export default function Navbar() {
   const [open, setOpen] = useState(false);
+
+  // Lock background scrolling while the mobile menu is open
+  useEffect(() => {
+    document.body.style.overflow = open ? "hidden" : "";
+    return () => { document.body.style.overflow = ""; };
+  }, [open]);
   const [acctOpen, setAcctOpen] = useState(false);
   const [scrolled, setScrolled] = useState(false);
   const { count } = useSaved();

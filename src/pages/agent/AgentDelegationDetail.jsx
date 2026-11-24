@@ -257,10 +257,10 @@ export default function AgentDelegationDetail() {
                   {info.img && (
                     info.slug ? (
                       <Link to={`/property/${info.slug}`} className="shrink-0">
-                        <img src={info.img} alt="" className="h-16 w-16 rounded-xl object-cover sm:h-20 sm:w-24" />
+                        <img loading="lazy" src={info.img} alt="" className="h-16 w-16 rounded-xl object-cover sm:h-20 sm:w-24" />
                       </Link>
                     ) : (
-                      <img src={info.img} alt="" className="h-16 w-16 shrink-0 rounded-xl object-cover sm:h-20 sm:w-24" />
+                      <img loading="lazy" src={info.img} alt="" className="h-16 w-16 shrink-0 rounded-xl object-cover sm:h-20 sm:w-24" />
                     )
                   )}
                   <div className="min-w-0 flex-1">
@@ -591,7 +591,7 @@ function SmartMatchModal({ delegation, onClose, onAdded }) {
                 const su = suggestedUnits(r);
                 return (
                   <div key={r.group_id} className="flex flex-wrap items-center gap-3 px-5 py-3">
-                    {r.image && <img src={r.image} alt="" className="h-12 w-16 shrink-0 rounded-lg object-cover" />}
+                    {r.image && <img loading="lazy" src={r.image} alt="" className="h-12 w-16 shrink-0 rounded-lg object-cover" />}
                     <div className="min-w-[180px] flex-1">
                       <p className="font-bold leading-tight text-charcoal">{r.title}</p>
                       <p className="text-xs text-charcoal/50">
@@ -717,7 +717,7 @@ function AddPropertyModal({ delegation, onClose, onAdded }) {
               {filtered.map((p) => (
                 <button key={p.id} onClick={() => setSel(p)}
                   className="flex w-full items-center gap-3 px-4 py-3 text-left hover:bg-cloud">
-                  {p.gallery?.[0]?.url && <img src={p.gallery[0].url} alt="" className="h-12 w-16 rounded-lg object-cover" />}
+                  {p.gallery?.[0]?.url && <img loading="lazy" src={p.gallery[0].url} alt="" className="h-12 w-16 rounded-lg object-cover" />}
                   <span className="min-w-0 flex-1">
                     <span className="block truncate font-semibold text-charcoal">{p.title}</span>
                     <span className="text-xs text-charcoal/50">{p.location} · {p.propertyType}
@@ -731,7 +731,7 @@ function AddPropertyModal({ delegation, onClose, onAdded }) {
         ) : (
           <div className="space-y-4 overflow-y-auto p-5">
             <div className="flex items-center gap-3">
-              {sel.gallery?.[0]?.url && <img src={sel.gallery[0].url} alt="" className="h-14 w-20 rounded-lg object-cover" />}
+              {sel.gallery?.[0]?.url && <img loading="lazy" src={sel.gallery[0].url} alt="" className="h-14 w-20 rounded-lg object-cover" />}
               <div className="flex-1">
                 <p className="font-bold text-charcoal">{sel.title}</p>
                 <p className="text-xs text-charcoal/55">{sel.location} · {sel.propertyType}</p>

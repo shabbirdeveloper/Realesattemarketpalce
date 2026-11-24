@@ -87,9 +87,9 @@ export default function AgentBookings({ admin = false }) {
                       {p.img && (
                         p.slug
                           ? <Link to={`/property/${p.slug}`}>
-                              <img src={p.img} alt="" className="h-14 w-20 shrink-0 rounded-lg object-cover" />
+                              <img loading="lazy" src={p.img} alt="" className="h-14 w-20 shrink-0 rounded-lg object-cover" />
                             </Link>
-                          : <img src={p.img} alt="" className="h-14 w-20 shrink-0 rounded-lg object-cover" />
+                          : <img loading="lazy" src={p.img} alt="" className="h-14 w-20 shrink-0 rounded-lg object-cover" />
                       )}
                       <div className="min-w-0 flex-1">
                         {p.slug ? (

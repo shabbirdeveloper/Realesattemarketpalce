@@ -331,7 +331,7 @@ export default function ListingsPage() {
                   <div key={p.id}
                     className="card-luxe flex flex-wrap items-center gap-4 p-3 transition hover:shadow-card sm:flex-nowrap">
                     <Link to={`/property/${p.slug}`} className="shrink-0">
-                      <img src={p.gallery?.[0]?.url} alt=""
+                      <img loading="lazy" src={p.gallery?.[0]?.url} alt=""
                         className="h-20 w-28 rounded-xl object-cover" />
                     </Link>
                     <div className="min-w-0 flex-1">

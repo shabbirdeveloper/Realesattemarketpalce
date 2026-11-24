@@ -33,7 +33,7 @@ export default function AdminDelegations() {
     <div className="p-6 lg:p-8">
       <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
         <h1 className="font-serif text-2xl font-bold text-charcoal">Delegations</h1>
-        <input className="field-luxe w-72" placeholder="Search by name, agent, status…"
+        <input className="field-luxe w-full sm:w-72" placeholder="Search by name, agent, status…"
           value={q} onChange={(e) => setQ(e.target.value)} />
       </div>
 

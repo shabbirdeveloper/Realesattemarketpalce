@@ -111,7 +111,7 @@ export default function AdminDirectory() {
             {rows.length} properties — "Copy Link" creates a private link anyone can open without logging in.
           </p>
         </div>
-        <input className="field-luxe w-72" placeholder="Search…" value={q} onChange={(e) => setQ(e.target.value)} />
+        <input className="field-luxe w-full sm:w-72" placeholder="Search…" value={q} onChange={(e) => setQ(e.target.value)} />
       </div>
 
       {/* Allocation PDF toolbar */}
@@ -173,7 +173,7 @@ export default function AdminDirectory() {
                 <td className="px-4 py-2.5">
                   <div className="flex items-center gap-3">
                     {p.gallery?.[0]?.url && (
-                      <img src={p.gallery[0].url} alt="" className="h-10 w-14 shrink-0 rounded-md object-cover" />
+                      <img loading="lazy" src={p.gallery[0].url} alt="" className="h-10 w-14 shrink-0 rounded-md object-cover" />
                     )}
                     <div className="min-w-0">
                       <p className="flex max-w-[260px] items-center font-bold text-charcoal">

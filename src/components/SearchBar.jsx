@@ -239,7 +239,7 @@ export default function SearchBar({ maxPrice = 100000, totalCount = 0 }) {
                           previewP?.id === p.id ? "bg-gold/10" : "hover:bg-cloud"}`}
                       >
                         {p.gallery?.[0]?.url && (
-                          <img src={p.gallery[0].url} alt=""
+                          <img loading="lazy" src={p.gallery[0].url} alt=""
                             className="h-12 w-16 shrink-0 rounded-lg object-cover" />
                         )}
                         <span className="min-w-0 flex-1">
