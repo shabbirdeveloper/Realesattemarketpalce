@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { useParams, Link } from "react-router-dom";
 import { MapPin, Users, Calendar, BedDouble, Printer, Star, Check, X, RefreshCw } from "lucide-react";
 import Logo from "../components/Logo.jsx";
+import SpecGrid from "../components/SpecGrid.jsx";
 import { getProposal, clientRespond, chf } from "../services/booking.js";
 
 /**
@@ -102,20 +103,20 @@ export default function ProposalPage() {
                   <span className="rounded bg-charcoal/5 px-3 py-1 text-xs font-bold text-charcoal/50">PRICE ON REQUEST</span>
                 )}
               </div>
-              <div className="mt-4 flex flex-wrap gap-4 text-sm text-charcoal/60">
-                {it.check_in && (
-                  <span className="flex items-center gap-1.5">
-                    <Calendar className="h-4 w-4 text-gold" />
-                    {it.check_in} → {it.check_out}
-                    {nights(it.check_in, it.check_out) ? ` (${nights(it.check_in, it.check_out)} nights)` : ""}
-                  </span>
-                )}
-                <span className="flex items-center gap-1.5">
-                  <BedDouble className="h-4 w-4 text-gold" />{it.units} unit{it.units > 1 ? "s" : ""}
-                  {it.capacity ? ` · sleeps ${it.capacity} each` : ""}
-                </span>
-                {it.guests && <span className="flex items-center gap-1.5"><Users className="h-4 w-4 text-gold" />{it.guests} guests</span>}
-              </div>
+              <SpecGrid
+                className="mt-4"
+                rows={[
+                  [
+                    it.check_in && { label: "Check-in", icon: Calendar, value: it.check_in },
+                    it.check_out && { label: "Check-out", icon: Calendar, value: it.check_out },
+                    nights(it.check_in, it.check_out) && { label: "Nights", icon: Calendar, value: nights(it.check_in, it.check_out) },
+                  ],
+                  [
+                    { label: "Units", icon: BedDouble, value: it.units },
+                    it.guests && { label: "Guests", icon: Users, value: it.guests },
+                  ],
+                ]}
+              />
               {it.property_id && (
                 <Link
                   to={`/proposal/${token}/property/${it.property_id}`}

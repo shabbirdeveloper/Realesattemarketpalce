@@ -16,6 +16,7 @@ import {
   revokeShareLink, chf, findMatchingProperties,
 } from "../../services/booking.js";
 import { getAllProperties } from "../../services/properties.js";
+import SpecGrid from "../../components/SpecGrid.jsx";
 import { locations } from "../../data/sampleProperties.js";
 
 export default function AgentDelegationDetail() {
@@ -33,6 +34,7 @@ export default function AgentDelegationDetail() {
   const [lastPdf, setLastPdf] = useState(null);
   const [emailedTo, setEmailedTo] = useState(null);
   const [emailFail, setEmailFail] = useState(false);
+  const [showAllQuotes, setShowAllQuotes] = useState(false);
   const [err, setErr] = useState("");
   const [pimg, setPimg] = useState({}); // property_id -> {img, slug}
 
@@ -177,6 +179,16 @@ export default function AgentDelegationDetail() {
   const doShare = async (q) => {
     setBusy("share" + q.id);
     try {
+      // Expire links of OLDER quotations so the client can only act
+      // on the newest proposal (old emails stop working).
+      for (const oldQ of quotes) {
+        if (oldQ.id === q.id) continue;
+        for (const l of (oldQ.share_links || [])) {
+          if (!l.revoked_at) {
+            try { await revokeShareLink(l.id); } catch { /* best effort */ }
+          }
+        }
+      }
       const token = await createShareLink(q.id, 30);
       const url = `${window.location.origin}/proposal/${token}`;
       setLastToken(url);
@@ -532,31 +544,55 @@ export default function AgentDelegationDetail() {
         </div>
       )}
 
-      {/* Quotations */}
+      {/* Quotations — latest first, older versions collapsed */}
       {quotes.length > 0 && (
         <div className="card-luxe mt-8 overflow-hidden">
-          <div className="border-b border-charcoal/[0.06] px-5 py-4 font-serif text-lg font-bold text-charcoal">Quotations</div>
-          <div className="divide-y divide-charcoal/[0.06]">
-            {quotes.map((q) => (
-              <div key={q.id} className="flex flex-wrap items-center gap-3 px-5 py-3 text-sm">
-                <span className="font-bold text-charcoal">{q.number}</span>
-                <span className="text-charcoal/50">v{q.version}</span>
-                {q.provisional && <span className="rounded-full bg-amber-50 px-2 py-0.5 text-[11px] font-bold text-amber-600">PROVISIONAL</span>}
-                <span className="font-semibold">{chf(q.total_minor)}</span>
-                <span className="flex-1" />
-                <Link to={`/quotation/${q.id}`} className="btn-outline px-3 py-1.5 text-xs">Open / PDF</Link>
-                <button disabled={busy === "share" + q.id} onClick={() => doShare(q)} className="btn-gold px-3 py-1.5 text-xs">
-                  <Share2 className="h-3.5 w-3.5" /> Share Link
-                </button>
-                {(q.share_links || []).filter((l) => !l.revoked_at).map((l) => (
-                  <button key={l.id} onClick={() => revokeShareLink(l.id).then(load)}
-                    className="text-[11px] font-semibold text-red-500 underline-offset-2 hover:underline">
-                    revoke link
-                  </button>
-                ))}
-              </div>
-            ))}
+          <div className="flex items-center justify-between border-b border-charcoal/[0.06] px-5 py-4">
+            <span className="font-serif text-lg font-bold text-charcoal">Quotations</span>
+            <span className="text-xs font-bold text-charcoal/40">{quotes.length} version{quotes.length > 1 ? "s" : ""}</span>
           </div>
+          <div className="divide-y divide-charcoal/[0.06]">
+            {(showAllQuotes ? quotes : quotes.slice(0, 1)).map((q, qi) => {
+              const activeLinks = (q.share_links || []).filter((l) => !l.revoked_at);
+              const latest = q.id === quotes[0].id;
+              return (
+                <div key={q.id} className="px-4 py-3.5 sm:px-5">
+                  <div className="flex flex-wrap items-center gap-2 text-sm">
+                    <span className="font-bold text-charcoal">{q.number}</span>
+                    <span className="rounded-full bg-cloud px-2 py-0.5 text-[10px] font-bold text-charcoal/55">v{q.version}</span>
+                    {latest && <span className="rounded-full bg-gold/15 px-2 py-0.5 text-[10px] font-bold text-gold">LATEST</span>}
+                    {q.provisional && <span className="rounded-full bg-amber-50 px-2 py-0.5 text-[10px] font-bold text-amber-600">PROVISIONAL</span>}
+                    <span className="flex-1" />
+                    <span className="font-serif font-bold text-charcoal">{chf(q.total_minor)}</span>
+                  </div>
+                  <div className="mt-2 flex flex-wrap items-center gap-2">
+                    <Link to={`/quotation/${q.id}`} className="btn-outline px-3 py-1.5 text-xs">Open / PDF</Link>
+                    {latest && (
+                      <button disabled={busy === "share" + q.id} onClick={() => doShare(q)} className="btn-gold px-3 py-1.5 text-xs">
+                        <Share2 className="h-3.5 w-3.5" /> Share Link
+                      </button>
+                    )}
+                    {activeLinks.length > 0 && (
+                      <button
+                        onClick={async () => {
+                          for (const l of activeLinks) { try { await revokeShareLink(l.id); } catch {} }
+                          load();
+                        }}
+                        className="text-[11px] font-semibold text-red-500 underline-offset-2 hover:underline">
+                        revoke link{activeLinks.length > 1 ? "s" : ""}
+                      </button>
+                    )}
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+          {quotes.length > 1 && (
+            <button onClick={() => setShowAllQuotes((v) => !v)}
+              className="w-full border-t border-charcoal/[0.06] py-2.5 text-xs font-bold text-charcoal/55 hover:text-gold">
+              {showAllQuotes ? "Hide older versions" : `Show ${quotes.length - 1} older version${quotes.length > 2 ? "s" : ""}`}
+            </button>
+          )}
         </div>
       )}
 
@@ -603,7 +639,9 @@ function SmartMatchModal({ delegation, onClose, onAdded }) {
   const [addedIds, setAddedIds] = useState({}); // group_id -> units added
   const [busy, setBusy] = useState("");
 
-  const bedNeed = delegation.rooms_required ? Number(delegation.rooms_required) : null;
+  // 1 guest = 1 bedroom: the guests input drives the bedroom requirement
+  const bedNeed = guests ? Number(guests)
+    : delegation.rooms_required ? Number(delegation.rooms_required) : null;
   const maxPerUnit = delegation.max_guests_per_unit
     ? Number(delegation.max_guests_per_unit) : null;
   const pref = delegation.accommodation_preference || "anywhere";
@@ -737,41 +775,51 @@ function SmartMatchModal({ delegation, onClose, onAdded }) {
                 const added = addedIds[r.group_id];
                 const su = suggestedUnits(r);
                 return (
-                  <div key={r.group_id} className="flex flex-wrap items-center gap-3 px-5 py-3">
-                    {r.image && <img loading="lazy" src={r.image} alt="" className="h-12 w-16 shrink-0 rounded-lg object-cover" />}
-                    <div className="min-w-[180px] flex-1">
-                      <p className="font-bold leading-tight text-charcoal">{r.title}</p>
-                      <p className="text-xs text-charcoal/50">
-                        {r.location} · {r.group_name}
-                        {r.bedrooms ? ` · ${r.bedrooms} bed` : ""}
-                        {r.instant ? " · Instant" : " · Enquiry"}
-                      </p>
-                      {(r.promenade || r.congress) && (
-                        <p className="text-[11px] text-charcoal/45">
-                          {r.promenade ? `Promenade ${r.promenade}` : ""}
-                          {r.promenade && r.congress ? " · " : ""}
-                          {r.congress ? `Congress ${r.congress}` : ""}
+                  <div key={r.group_id} className="px-4 py-3.5 sm:px-5">
+                    {/* Line 1: photo + title + availability */}
+                    <div className="flex items-start gap-3">
+                      {r.image && <img loading="lazy" src={r.image} alt="" className="h-14 w-20 shrink-0 rounded-xl object-cover" />}
+                      <div className="min-w-0 flex-1">
+                        <p className="truncate font-bold leading-tight text-charcoal">{r.title}</p>
+                        <p className="truncate text-xs text-charcoal/50">
+                          {r.location} · {r.group_name}
+                          {r.instant ? " · Instant" : " · Enquiry"}
                         </p>
+                      </div>
+                      <span className="shrink-0 rounded-full bg-emerald-50 px-2.5 py-1 text-[11px] font-bold text-emerald-700">
+                        {r.free_units} free
+                      </span>
+                    </div>
+
+                    {/* Line 2: spec grid */}
+                    <SpecGrid
+                      className="mt-2.5"
+                      rows={[[
+                        { label: "Bedrooms", icon: BedDouble, value: r.bedrooms },
+                        { label: "Bathrooms", icon: Bath, value: r.bathrooms },
+                        { label: "Promenade", icon: Footprints, value: r.promenade },
+                        { label: "Congress", icon: MapPin, value: r.congress },
+                      ]]}
+                    />
+
+                    {/* Line 3: price + action */}
+                    <div className="mt-2.5 flex items-center justify-between gap-3">
+                      <span className="text-sm font-bold text-charcoal">
+                        {r.price_minor != null
+                          ? <>{chf(r.price_minor)}<span className="ml-1 text-[10px] font-normal text-charcoal/45">/{r.basis}{r.basis === "night" && nightsN ? ` × ${nightsN}n` : ""}</span></>
+                          : <span className="text-[10px] font-bold text-amber-600">PRICE ON REQUEST</span>}
+                      </span>
+                      {added ? (
+                        <span className="flex items-center gap-1 rounded-full bg-charcoal px-4 py-2 text-xs font-bold text-white">
+                          <CheckCircle2 className="h-3.5 w-3.5" /> {added} added
+                        </span>
+                      ) : (
+                        <button disabled={busy === r.group_id} onClick={() => addRow(r, su)}
+                          className="btn-gold px-5 py-2 text-xs">
+                          <Plus className="h-3.5 w-3.5" /> Add{su > 1 ? ` ${su}` : ""}
+                        </button>
                       )}
                     </div>
-                    <span className="rounded-full bg-emerald-50 px-2.5 py-1 text-[11px] font-bold text-emerald-700">
-                      {r.free_units} free
-                    </span>
-                    <span className="text-right text-sm font-semibold sm:w-28">
-                      {r.price_minor != null
-                        ? <>{chf(r.price_minor)}<span className="block text-[10px] font-normal text-charcoal/45">/{r.basis}{r.basis === "night" && nightsN ? ` × ${nightsN}n` : ""}</span></>
-                        : <span className="text-[10px] font-bold text-amber-600">PRICE ON REQUEST</span>}
-                    </span>
-                    {added ? (
-                      <span className="flex items-center gap-1 rounded-full bg-charcoal px-3 py-1.5 text-xs font-bold text-white">
-                        <CheckCircle2 className="h-3.5 w-3.5" /> {added} added
-                      </span>
-                    ) : (
-                      <button disabled={busy === r.group_id} onClick={() => addRow(r, su)}
-                        className="btn-gold px-3 py-1.5 text-xs">
-                        <Plus className="h-3.5 w-3.5" /> Add{su > 1 ? ` ${su}` : ""}
-                      </button>
-                    )}
                   </div>
                 );
               })}

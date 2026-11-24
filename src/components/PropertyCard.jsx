@@ -1,6 +1,7 @@
 import { statusLabel } from "../data/sampleProperties.js";
 import { Link } from "react-router-dom";
-import { Heart, MapPin, Car, ArrowRight, CalendarDays, BedDouble, Bath } from "lucide-react";
+import { Heart, MapPin, Car, ArrowRight, CalendarDays, BedDouble, Bath, Users, Footprints } from "lucide-react";
+import SpecGrid, { nearbyDistance } from "./SpecGrid.jsx";
 import { useSaved } from "../context/SavedContext.jsx";
 import { imgUrl } from "../utils/media.js";
 import AddToDelegationButton from "./AddToDelegationButton.jsx";
@@ -83,44 +84,25 @@ export default function PropertyCard({ property }) {
           </Link>
         </h3>
 
-        {/* Beds · Baths · Congress · Check-in · Check-out */}
-        <div className="grid grid-cols-3 gap-x-2 gap-y-3 border-y border-charcoal/[0.06] py-3 text-xs text-charcoal/70 sm:text-sm">
-          <span className="flex flex-col gap-0.5">
-            <span className="text-[9px] font-bold uppercase tracking-wide text-charcoal/40">Bedrooms</span>
-            <span className="flex items-center gap-1 font-semibold text-charcoal">
-              <BedDouble className="h-3.5 w-3.5 shrink-0 text-gold" /> {property.bedrooms ?? "—"}
-            </span>
-          </span>
-          <span className="flex flex-col gap-0.5">
-            <span className="text-[9px] font-bold uppercase tracking-wide text-charcoal/40">Bathrooms</span>
-            <span className="flex items-center gap-1 font-semibold text-charcoal">
-              <Bath className="h-3.5 w-3.5 shrink-0 text-gold" /> {property.bathrooms ?? "—"}
-            </span>
-          </span>
-          <span className="flex flex-col gap-0.5">
-            <span className="text-[9px] font-bold uppercase tracking-wide text-charcoal/40">Congress</span>
-            <span className="flex items-center gap-1 font-semibold text-charcoal">
-              <MapPin className="h-3.5 w-3.5 shrink-0 text-gold" />
-              {(() => {
-                const c = (property.nearbyPlaces || []).find((n) =>
-                  `${n.type || ""} ${n.name || ""}`.toLowerCase().includes("congress"));
-                return c?.distance || "—";
-              })()}
-            </span>
-          </span>
-          <span className="flex flex-col gap-0.5">
-            <span className="text-[9px] font-bold uppercase tracking-wide text-charcoal/40">Check-in</span>
-            <span className="flex items-center gap-1 font-semibold text-charcoal">
-              <CalendarDays className="h-3.5 w-3.5 shrink-0 text-gold" /> 16 Jan 2027
-            </span>
-          </span>
-          <span className="flex flex-col gap-0.5">
-            <span className="text-[9px] font-bold uppercase tracking-wide text-charcoal/40">Check-out</span>
-            <span className="flex items-center gap-1 font-semibold text-charcoal">
-              <CalendarDays className="h-3.5 w-3.5 shrink-0 text-gold" /> 23 Jan 2027
-            </span>
-          </span>
-        </div>
+        {/* Standard spec layout */}
+        <SpecGrid
+          className="rounded-xl"
+          rows={[
+            [
+              { label: "Check-in", icon: CalendarDays, value: "16 Jan 2027" },
+              { label: "Check-out", icon: CalendarDays, value: "23 Jan 2027" },
+            ],
+            [
+              { label: "Bedrooms", icon: BedDouble, value: property.bedrooms },
+              { label: "Bathrooms", icon: Bath, value: property.bathrooms },
+              { label: "Max Guests", icon: Users, value: property.maxGuests ?? property.bedrooms },
+            ],
+            [
+              { label: "Promenade", icon: Footprints, value: nearbyDistance(property.nearbyPlaces, "promenade") },
+              { label: "Congress Center", icon: MapPin, value: nearbyDistance(property.nearbyPlaces, "congress") },
+            ],
+          ]}
+        />
 
         <Link
           to={`/property/${property.slug}`}
