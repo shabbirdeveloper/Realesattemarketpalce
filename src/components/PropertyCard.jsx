@@ -1,6 +1,6 @@
 import { statusLabel } from "../data/sampleProperties.js";
 import { Link } from "react-router-dom";
-import { Heart, MapPin, BedDouble, Bath, Navigation, Car, ArrowRight, Users } from "lucide-react";
+import { Heart, MapPin, Car, ArrowRight, CalendarDays } from "lucide-react";
 import { useSaved } from "../context/SavedContext.jsx";
 import { imgUrl } from "../utils/media.js";
 import AddToDelegationButton from "./AddToDelegationButton.jsx";
@@ -83,40 +83,32 @@ export default function PropertyCard({ property }) {
           </Link>
         </h3>
 
-        {/* Primary specs */}
-        <div className="grid grid-cols-3 gap-2 border-y border-charcoal/[0.06] py-3 text-sm text-charcoal/70">
-          <span className="flex items-center gap-1.5">
-            <BedDouble className="h-4 w-4 text-gold" />
-            {property.bedrooms} Beds
+        {/* Congress distance + event dates */}
+        <div className="grid grid-cols-3 gap-2 border-y border-charcoal/[0.06] py-3 text-xs text-charcoal/70 sm:text-sm">
+          <span className="flex flex-col gap-0.5">
+            <span className="text-[9px] font-bold uppercase tracking-wide text-charcoal/40">Congress</span>
+            <span className="flex items-center gap-1 font-semibold text-charcoal">
+              <MapPin className="h-3.5 w-3.5 shrink-0 text-gold" />
+              {(() => {
+                const c = (property.nearbyPlaces || []).find((n) =>
+                  `${n.type || ""} ${n.name || ""}`.toLowerCase().includes("congress"));
+                return c?.distance || "—";
+              })()}
+            </span>
           </span>
-          <span className="flex items-center gap-1.5">
-            <Bath className="h-4 w-4 text-gold" />
-            {property.bathrooms} Baths
+          <span className="flex flex-col gap-0.5">
+            <span className="text-[9px] font-bold uppercase tracking-wide text-charcoal/40">Check-in</span>
+            <span className="flex items-center gap-1 font-semibold text-charcoal">
+              <CalendarDays className="h-3.5 w-3.5 shrink-0 text-gold" /> 16 Jan 2027
+            </span>
           </span>
-          <span className="flex items-center gap-1.5">
-            <Users className="h-4 w-4 text-gold" />
-            {property.maxGuests ?? property.bedrooms} Guests
+          <span className="flex flex-col gap-0.5">
+            <span className="text-[9px] font-bold uppercase tracking-wide text-charcoal/40">Check-out</span>
+            <span className="flex items-center gap-1 font-semibold text-charcoal">
+              <CalendarDays className="h-3.5 w-3.5 shrink-0 text-gold" /> 23 Jan 2027
+            </span>
           </span>
         </div>
-
-        {/* Landmark distances (excludes city centre & school) */}
-        {(() => {
-          const hide = ["City Center", "City Centre", "School"];
-          const landmarks = (property.nearbyPlaces || []).filter(
-            (n) => !hide.includes(n.type)
-          );
-          if (!landmarks.length) return null;
-          return (
-            <div className="mt-2 flex flex-col gap-1 text-xs text-charcoal/60">
-              {landmarks.slice(0, 2).map((n) => (
-                <span key={n.type + n.name} className="flex items-center gap-1.5">
-                  <Navigation className="h-3 w-3 text-gold" />
-                  {n.distance} to {n.type}
-                </span>
-              ))}
-            </div>
-          );
-        })()}
 
         <Link
           to={`/property/${property.slug}`}
