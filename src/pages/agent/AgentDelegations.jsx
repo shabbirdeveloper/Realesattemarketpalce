@@ -15,6 +15,7 @@ const empty = {
 
 import { ACTIVE_LOCATIONS } from "../../config/locations.js";
 import { COUNTRIES, flagUrl } from "../../config/countries.js";
+import SpecGrid from "../../components/SpecGrid.jsx";
 export { ACTIVE_LOCATIONS };
 
 const ACCOM_PREFS = [
