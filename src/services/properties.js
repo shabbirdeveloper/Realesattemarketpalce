@@ -214,17 +214,10 @@ export async function deleteProperty(id) {
   if (error) throw error;
 }
 
-/** Upload a file to the property-images bucket and return its public URL. */
+/** Upload a property photo to Cloudinary and return its URL. */
 export async function uploadImage(file) {
-  if (!isSupabaseConfigured) throw new Error("Supabase not configured");
-  const ext = file.name.split(".").pop();
-  const path = `properties/${crypto.randomUUID()}.${ext}`;
-  const { error } = await supabase.storage
-    .from("property-images")
-    .upload(path, file, { cacheControl: "3600", upsert: false });
-  if (error) throw error;
-  const { data } = supabase.storage.from("property-images").getPublicUrl(path);
-  return data.publicUrl;
+  const { uploadToCloudinary } = await import("../config/cloudinary.js");
+  return uploadToCloudinary(file);
 }
 
 // Re-export sample agents shape for fallback consumers.

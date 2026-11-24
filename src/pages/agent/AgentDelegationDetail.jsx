@@ -11,7 +11,7 @@ import { ACTIVE_LOCATIONS } from "./AgentDelegations.jsx";
 import {
   getDelegation, addItem, removeItem, itemPrice, listGroups,
   groupAvailability, shortlistCount, createPriceRequest,
-  confirmBooking, issueQuotation, listQuotations, createShareLink, sendProposal,
+  confirmBooking, issueQuotation, listQuotations, createShareLink, requestBookingConfirmation,
   revokeShareLink, chf, findMatchingProperties,
 } from "../../services/booking.js";
 import { getAllProperties } from "../../services/properties.js";
@@ -118,11 +118,33 @@ export default function AgentDelegationDetail() {
     setBusy("");
   };
 
-  const doProposal = async () => {
-    if (!window.confirm("Send this proposal to the SwissProperty admin for approval?")) return;
+  const doRequestBooking = async () => {
+    const latest = quotes[0];
+    let override = false;
+    if (!latest) {
+      alert("Generate and share a quotation with the client first.");
+      return;
+    }
+    if (latest.client_status !== "accepted") {
+      override = window.confirm(
+        "The client has not accepted this proposal yet.\nSubmit to admin anyway (override client approval)?");
+      if (!override) return;
+    } else if (!window.confirm("Request booking confirmation from the SwissProperty admin?")) {
+      return;
+    }
     setBusy("proposal");
-    try { await sendProposal(id); await load(); alert("Proposal sent. You will be notified once the admin approves it."); }
-    catch (e) { alert(e.message === "EMPTY_BASKET" ? "Add at least one property first." : e.message); }
+    try {
+      await requestBookingConfirmation(id, override);
+      await load();
+      alert("Booking confirmation requested. You will be notified once the admin verifies availability.");
+    } catch (e) {
+      const msgs = {
+        EMPTY_BASKET: "Add at least one property first.",
+        CLIENT_NOT_APPROVED: "The client has not accepted the proposal yet.",
+        ALREADY_PENDING: "A request is already awaiting admin approval.",
+      };
+      alert(msgs[e.message] || e.message);
+    }
     setBusy("");
   };
 
@@ -347,37 +369,74 @@ export default function AgentDelegationDetail() {
               <p className="mt-1 font-serif text-4xl font-extrabold text-charcoal">{chf(total)}</p>
             </div>
           </div>
-          <div className="mt-4 flex flex-col gap-2.5 sm:flex-row sm:items-center">
-            {d.proposal_status === "approved" ? (
-              <>
-                <span className="rounded-full bg-emerald-50 px-4 py-2 text-center text-xs font-bold text-emerald-700">
-                  ✓ Proposal approved
+          {/* Workflow status chips */}
+          <div className="mt-3 flex flex-wrap gap-2 text-xs font-bold">
+            {quotes[0] && (
+              quotes[0].client_status === "accepted" ? (
+                <span className="rounded-full bg-emerald-50 px-3 py-1.5 text-emerald-700">✓ Client accepted</span>
+              ) : quotes[0].client_status === "rejected" ? (
+                <span className="rounded-full bg-red-50 px-3 py-1.5 text-red-600">
+                  Client rejected{quotes[0].client_comment ? ` — ${quotes[0].client_comment}` : ""}
                 </span>
-                <button disabled={busy === "quote"} onClick={doQuote} className="btn-outline justify-center">
-                  <FileText className="h-4 w-4" /> {busy === "quote" ? "Generating…" : "Generate Quotation"}
-                </button>
-                <button disabled={busy === "book"} onClick={doBook} className="btn justify-center bg-charcoal text-white hover:bg-gold">
-                  <CheckCircle2 className="h-4 w-4" /> {busy === "book" ? "Booking…" : "Confirm Booking"}
-                </button>
-              </>
-            ) : d.proposal_status === "pending" ? (
-              <span className="rounded-full bg-amber-50 px-5 py-2.5 text-center text-xs font-bold text-amber-600">
-                Proposal sent — awaiting admin approval
-              </span>
-            ) : (
-              <>
-                {d.proposal_status === "rejected" && (
-                  <span className="rounded-full bg-red-50 px-4 py-2 text-center text-xs font-bold text-red-600">
-                    Rejected{d.proposal_note ? ` — ${d.proposal_note}` : ""}
-                  </span>
-                )}
-                <button disabled={busy === "proposal"} onClick={doProposal}
-                  className="btn-gold w-full justify-center sm:w-auto sm:px-10">
-                  <FileText className="h-4 w-4" />
-                  {busy === "proposal" ? "Sending…" : d.proposal_status === "rejected" ? "Send Proposal Again" : "Send Proposal"}
-                </button>
-              </>
+              ) : quotes[0].client_status === "changes_requested" ? (
+                <span className="rounded-full bg-amber-50 px-3 py-1.5 text-amber-600">
+                  Client requested changes{quotes[0].client_comment ? ` — ${quotes[0].client_comment}` : ""}
+                </span>
+              ) : (
+                <span className="rounded-full bg-cloud px-3 py-1.5 text-charcoal/60">Awaiting client decision</span>
+              )
             )}
+            {d.proposal_status === "pending" && (
+              <span className="rounded-full bg-amber-50 px-3 py-1.5 text-amber-600">Awaiting admin approval</span>
+            )}
+            {d.proposal_status === "approved" && (
+              <span className="rounded-full bg-emerald-50 px-3 py-1.5 text-emerald-700">✓ Admin approved</span>
+            )}
+            {d.proposal_status === "rejected" && (
+              <span className="rounded-full bg-red-50 px-3 py-1.5 text-red-600">
+                Admin rejected{d.proposal_note ? ` — ${d.proposal_note}` : ""}
+              </span>
+            )}
+          </div>
+
+          {d.proposal_status === "approved" && (
+            <div className="mt-4">
+              <button disabled={busy === "book"} onClick={doBook}
+                className="btn w-full justify-center bg-charcoal text-white hover:bg-gold sm:w-auto">
+                <CheckCircle2 className="h-4 w-4" /> {busy === "book" ? "Booking…" : "Confirm Booking (reserve dates)"}
+              </button>
+            </div>
+          )}
+        </div>
+      )}
+
+      {/* Floating action bar — Generate PDF · Share · Request Booking Confirmation */}
+      {selected.length > 0 && (
+        <div className="sticky bottom-3 z-30 mt-6 print:hidden">
+          <div className="flex gap-2 rounded-2xl border border-gold/25 bg-white/95 p-2.5 shadow-lift backdrop-blur sm:gap-3 sm:p-3">
+            <button
+              disabled={busy === "quote"}
+              onClick={() => quotes[0] ? window.open(`/quotation/${quotes[0].id}`, "_blank") : doQuote()}
+              className="btn-outline flex-1 justify-center whitespace-nowrap px-2 py-3 text-xs sm:text-sm">
+              <FileText className="h-4 w-4" />
+              {busy === "quote" ? "Generating…" : quotes[0] ? "Generate PDF" : "Generate Quotation"}
+            </button>
+            <button
+              disabled={!quotes[0] || busy === ("share" + quotes[0]?.id)}
+              onClick={() => quotes[0] && doShare(quotes[0])}
+              className="btn-outline flex-1 justify-center whitespace-nowrap px-2 py-3 text-xs disabled:opacity-40 sm:text-sm">
+              <Share2 className="h-4 w-4" /> Share
+            </button>
+            <button
+              disabled={busy === "proposal" || d.proposal_status === "pending" || d.proposal_status === "approved"}
+              onClick={doRequestBooking}
+              className="btn-gold flex-1 justify-center whitespace-nowrap px-2 py-3 text-xs disabled:opacity-40 sm:text-sm">
+              <CheckCircle2 className="h-4 w-4" />
+              {busy === "proposal" ? "Sending…"
+                : d.proposal_status === "pending" ? "Request Sent"
+                : d.proposal_status === "approved" ? "Approved"
+                : "Request Booking Confirmation"}
+            </button>
           </div>
         </div>
       )}

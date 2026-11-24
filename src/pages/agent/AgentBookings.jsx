@@ -1,7 +1,10 @@
 import { useEffect, useState } from "react";
-import { CheckCircle2, FileText, XCircle } from "lucide-react";
+import { CheckCircle2, FileText, XCircle, CreditCard, CalendarClock, KeyRound } from "lucide-react";
 import { useAuth } from "../../context/AuthContext.jsx";
-import { listBookings, cancelBooking, chf } from "../../services/booking.js";
+import {
+  listBookings, cancelBooking, chf,
+  setPaymentDeadline, recordPayment, markCheckIn, markCheckOut,
+} from "../../services/booking.js";
 import { getAllProperties } from "../../services/properties.js";
 import { supabase } from "../../lib/supabase.js";
 import { Link } from "react-router-dom";
@@ -10,6 +13,39 @@ export default function AgentBookings({ admin = false }) {
   const { agent, loading: authLoading } = useAuth();
   const [rows, setRows] = useState(null);
   const [pmap, setPmap] = useState({});
+  async function onDeadline(b) {
+    const date = window.prompt("Payment deadline (YYYY-MM-DD):", b.payment_deadline || "");
+    if (!date) return;
+    const applyInc = b.payment_deadline
+      ? window.confirm("Apply the configured late-payment increase to this extension?")
+      : false;
+    const note = window.prompt("Note for the agent (optional):") || null;
+    try { await setPaymentDeadline(b.id, date, note, applyInc); reload(); }
+    catch (e) { alert("Error: " + (e.message || e)); }
+  }
+
+  async function onPayment(b) {
+    // No online payment here — money is paid locally/cash. Admin simply
+    // confirms it was received; the full outstanding amount is marked paid.
+    const outstanding = b.total_minor - (b.payment_received_minor || 0);
+    if (outstanding <= 0) return;
+    if (!window.confirm(
+      `Confirm payment received for ${b.reference} (${chf(outstanding)})?\nBooking will be marked as PAID.`)) return;
+    const ref = window.prompt("Payment note / reference (optional — e.g. cash, bank):") || null;
+    try { await recordPayment(b.id, outstanding, ref); reload(); }
+    catch (e) { alert("Error: " + (e.message || e)); }
+  }
+
+  async function onCheckIn(b) {
+    if (!window.confirm(`Record guest check-in for ${b.reference}?`)) return;
+    try { await markCheckIn(b.id); reload(); } catch (e) { alert(e.message); }
+  }
+
+  async function onCheckOut(b) {
+    if (!window.confirm(`Record guest check-out for ${b.reference}? This completes the stay.`)) return;
+    try { await markCheckOut(b.id); reload(); } catch (e) { alert(e.message); }
+  }
+
   const reload = () => {
     if (admin) listBookings().then(setRows).catch(() => setRows([]));
     else if (agent?.id) listBookings({ agentId: agent.id }).then(setRows).catch(() => setRows([]));
@@ -68,7 +104,8 @@ export default function AgentBookings({ admin = false }) {
                 )}
                 <span className="flex-1" />
                 <span className={`rounded-full px-3 py-1 text-xs font-bold ${
-                  b.status === "Confirmed" ? "bg-emerald-50 text-emerald-700" : "bg-red-50 text-red-600"}`}>
+                  b.status === "Confirmed" ? "bg-emerald-50 text-emerald-700"
+                  : b.status === "CheckedOut" ? "bg-charcoal text-white" : "bg-red-50 text-red-600"}`}>
                   {b.status}
                 </span>
                 <span className="font-serif text-lg font-bold text-charcoal">{chf(b.total_minor)}</span>
@@ -77,6 +114,60 @@ export default function AgentBookings({ admin = false }) {
                     className="flex items-center gap-1 rounded-full border border-red-200 px-3 py-1 text-xs font-bold text-red-600 hover:bg-red-50">
                     <XCircle className="h-3.5 w-3.5" /> Cancel
                   </button>
+                )}
+              </div>
+
+              {/* Payment & stay status */}
+              <div className="flex flex-wrap items-center gap-2 border-b border-charcoal/[0.06] px-4 py-2.5 text-xs font-bold sm:px-5">
+                <span className={`rounded-full px-3 py-1 ${
+                  b.payment_status === "paid" ? "bg-emerald-50 text-emerald-700"
+                  : b.payment_status === "partial" ? "bg-amber-50 text-amber-600"
+                  : "bg-cloud text-charcoal/60"}`}>
+                  {b.payment_status === "paid" ? "✓ Paid"
+                    : b.payment_status === "partial"
+                      ? `Partial · ${chf(b.payment_received_minor || 0)} received`
+                      : "Reserved — awaiting payment"}
+                </span>
+                {b.payment_deadline && b.payment_status !== "paid" && (
+                  <span className="rounded-full bg-red-50 px-3 py-1 text-red-600">
+                    Pay by {b.payment_deadline}
+                  </span>
+                )}
+                {b.checked_in_at && !b.checked_out_at && (
+                  <span className="rounded-full bg-gold/10 px-3 py-1 text-gold">Checked-in</span>
+                )}
+                {b.checked_out_at && (
+                  <span className="rounded-full bg-charcoal px-3 py-1 text-white">Checked-out</span>
+                )}
+                {admin && (
+                  <>
+                    <span className="flex-1" />
+                    {b.status !== "Cancelled" && b.payment_status !== "paid" && (
+                      <>
+                        <button onClick={() => onDeadline(b)}
+                          className="flex items-center gap-1 rounded-full border border-charcoal/15 px-3 py-1 hover:border-gold hover:text-gold">
+                          <CalendarClock className="h-3.5 w-3.5" />
+                          {b.payment_deadline ? "Extend Deadline" : "Set Deadline"}
+                        </button>
+                        <button onClick={() => onPayment(b)}
+                          className="flex items-center gap-1 rounded-full bg-charcoal px-3 py-1 text-white hover:bg-gold">
+                          <CreditCard className="h-3.5 w-3.5" /> Payment Received
+                        </button>
+                      </>
+                    )}
+                    {b.status === "Confirmed" && b.payment_status === "paid" && !b.checked_in_at && (
+                      <button onClick={() => onCheckIn(b)}
+                        className="flex items-center gap-1 rounded-full bg-charcoal px-3 py-1 text-white hover:bg-gold">
+                        <KeyRound className="h-3.5 w-3.5" /> Check-in
+                      </button>
+                    )}
+                    {b.status === "Confirmed" && b.checked_in_at && !b.checked_out_at && (
+                      <button onClick={() => onCheckOut(b)}
+                        className="flex items-center gap-1 rounded-full border border-charcoal/15 px-3 py-1 hover:border-gold hover:text-gold">
+                        <KeyRound className="h-3.5 w-3.5" /> Check-out
+                      </button>
+                    )}
+                  </>
                 )}
               </div>
               <div className="divide-y divide-charcoal/[0.06]">

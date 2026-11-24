@@ -306,6 +306,49 @@ export async function decideProposal(delegationId, approve, note = null) {
   if (error) throw error;
 }
 
+export async function clientRespond(token, action, comment = null) {
+  const { error } = await supabase.rpc("client_respond", {
+    p_token: token, p_action: action, p_comment: comment,
+  });
+  if (error) throw error;
+}
+
+export async function requestBookingConfirmation(delegationId, override = false) {
+  need();
+  const { error } = await supabase.rpc("request_booking_confirmation", {
+    p_delegation: delegationId, p_override: override,
+  });
+  if (error) throw error;
+}
+
+export async function setPaymentDeadline(bookingId, deadline, note = null, applyIncrease = false) {
+  need();
+  const { error } = await supabase.rpc("set_payment_deadline", {
+    p_booking: bookingId, p_deadline: deadline, p_note: note, p_apply_increase: applyIncrease,
+  });
+  if (error) throw error;
+}
+
+export async function recordPayment(bookingId, amountMinor, ref = null) {
+  need();
+  const { error } = await supabase.rpc("record_payment", {
+    p_booking: bookingId, p_amount_minor: amountMinor, p_ref: ref,
+  });
+  if (error) throw error;
+}
+
+export async function markCheckIn(bookingId) {
+  need();
+  const { error } = await supabase.rpc("mark_check_in", { p_booking: bookingId });
+  if (error) throw error;
+}
+
+export async function markCheckOut(bookingId) {
+  need();
+  const { error } = await supabase.rpc("mark_check_out", { p_booking: bookingId });
+  if (error) throw error;
+}
+
 export async function issueQuotation(delegationId) {
   need();
   const { data, error } = await supabase.rpc("issue_quotation", {

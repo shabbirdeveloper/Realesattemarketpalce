@@ -1,8 +1,8 @@
 import { useEffect, useState } from "react";
 import { useParams, Link } from "react-router-dom";
-import { MapPin, Users, Calendar, BedDouble, Printer, Star } from "lucide-react";
+import { MapPin, Users, Calendar, BedDouble, Printer, Star, Check, X, RefreshCw } from "lucide-react";
 import Logo from "../components/Logo.jsx";
-import { getProposal, chf } from "../services/booking.js";
+import { getProposal, clientRespond, chf } from "../services/booking.js";
 
 /**
  * Private delegation proposal — opened via secure one-time link, no login.
@@ -11,6 +11,26 @@ import { getProposal, chf } from "../services/booking.js";
 export default function ProposalPage() {
   const { token } = useParams();
   const [p, setP] = useState(undefined);
+  const [comment, setComment] = useState("");
+  const [busy, setBusy] = useState("");
+  const [done, setDone] = useState(null); // local echo of decision
+
+  const respond = async (action) => {
+    const labels = {
+      accepted: "Accept this proposal?",
+      rejected: "Reject this proposal?",
+      changes_requested: "Request changes / alternative properties?",
+    };
+    if (!window.confirm(labels[action])) return;
+    setBusy(action);
+    try {
+      await clientRespond(token, action, comment || null);
+      setDone(action);
+    } catch (e) {
+      alert("Could not submit your response. Please try again or contact your advisor.");
+    }
+    setBusy("");
+  };
 
   useEffect(() => {
     // noindex for shared private pages
@@ -129,6 +149,59 @@ export default function ProposalPage() {
               {p.agent.phone && <span>· {p.agent.phone}</span>}
               {p.agent.email && <span>· {p.agent.email}</span>}
             </div>
+          )}
+        </div>
+
+        {/* Client decision */}
+        <div className="overflow-hidden rounded-2xl bg-white p-6 shadow-soft print:hidden">
+          {(done || p.client_status !== "pending") ? (
+            <div className="text-center">
+              {(done || p.client_status) === "accepted" && (
+                <p className="font-serif text-xl font-bold text-emerald-700">
+                  ✓ Proposal accepted — thank you!
+                </p>
+              )}
+              {(done || p.client_status) === "rejected" && (
+                <p className="font-serif text-xl font-bold text-red-600">
+                  Proposal declined
+                </p>
+              )}
+              {(done || p.client_status) === "changes_requested" && (
+                <p className="font-serif text-xl font-bold text-amber-600">
+                  Changes requested
+                </p>
+              )}
+              <p className="mt-2 text-sm text-charcoal/55">
+                Your advisor has been notified and will follow up shortly.
+              </p>
+            </div>
+          ) : (
+            <>
+              <p className="text-center font-serif text-lg font-bold text-charcoal">
+                Your decision
+              </p>
+              <textarea
+                rows="2"
+                value={comment}
+                onChange={(e) => setComment(e.target.value)}
+                placeholder="Optional comment for your advisor…"
+                className="mt-3 w-full rounded-xl border border-charcoal/15 bg-cloud px-4 py-3 text-sm outline-none focus:border-gold"
+              />
+              <div className="mt-4 grid grid-cols-1 gap-2.5 sm:grid-cols-3">
+                <button disabled={!!busy} onClick={() => respond("accepted")}
+                  className="btn justify-center bg-charcoal py-3.5 text-white hover:bg-gold">
+                  <Check className="h-5 w-5" /> Accept Proposal
+                </button>
+                <button disabled={!!busy} onClick={() => respond("changes_requested")}
+                  className="btn-outline justify-center py-3.5">
+                  <RefreshCw className="h-4 w-4" /> Request Alternative
+                </button>
+                <button disabled={!!busy} onClick={() => respond("rejected")}
+                  className="btn justify-center border border-red-200 bg-red-50 py-3.5 text-red-600 hover:bg-red-500 hover:text-white">
+                  <X className="h-5 w-5" /> Reject
+                </button>
+              </div>
+            </>
           )}
         </div>
 
