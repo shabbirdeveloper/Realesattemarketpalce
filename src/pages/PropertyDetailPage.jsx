@@ -18,7 +18,6 @@ import RequestModal from "../components/RequestModal.jsx";
 import { useAuth } from "../context/AuthContext.jsx";
 import PropertyGallery from "../components/PropertyGallery.jsx";
 import PropertyFeatureCards from "../components/PropertyFeatureCards.jsx";
-import ContactAgentCard from "../components/ContactAgentCard.jsx";
 import PropertyCard from "../components/PropertyCard.jsx";
 import { useProperty, useProperties } from "../hooks/useProperties.js";
 import { useSaved } from "../context/SavedContext.jsx";
@@ -239,8 +238,8 @@ export default function PropertyDetailPage() {
 
         {/* Two-column content — agents/admin only */}
         {full && (
-        <div className="mt-10 grid grid-cols-1 gap-8 lg:grid-cols-3">
-          <div className="space-y-8 lg:col-span-2">
+        <div className="mt-10 grid grid-cols-1 gap-8">
+          <div className="space-y-8">
 
             {/* Exact-address location map */}
             <div className="card-luxe overflow-hidden">
@@ -262,13 +261,6 @@ export default function PropertyDetailPage() {
                 )}&z=16&output=embed`}
               />
             </div>
-          </div>
-          <div>
-            <ContactAgentCard
-              property={property}
-              onDownloadBrochure={handleDownloadBrochure}
-              onRequestViewing={() => openRequest("Booking")}
-            />
           </div>
         </div>
         )}
