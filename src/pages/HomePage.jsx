@@ -221,12 +221,10 @@ export default function HomePage() {
       )}
 
       {/* FEATURED */}
-      <section id="featured" className="container-luxe scroll-mt-24 py-20">
-        <Reveal className="mb-12 flex flex-col items-center justify-between gap-6 sm:flex-row sm:items-end">
+      <section id="featured" className="container-luxe scroll-mt-24 py-10 sm:py-12">
+        <Reveal className="mb-7">
           <SectionHeading
-            eyebrow="Curated Selection"
             title="Featured Properties"
-            subtitle="A handpicked collection of Switzerland's most distinguished residences."
             align="left"
             className="!mx-0"
           />
