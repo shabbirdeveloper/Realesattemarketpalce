@@ -476,16 +476,32 @@ export default function AgentDelegationDetail() {
               className="btn-outline flex-1 justify-center whitespace-nowrap px-2 py-3 text-xs disabled:opacity-40 sm:text-sm">
               <Share2 className="h-4 w-4" /> Share
             </button>
-            <button
-              disabled={busy === "proposal" || d.proposal_status === "pending" || d.proposal_status === "approved"}
-              onClick={doRequestBooking}
-              className="btn-gold flex-1 justify-center whitespace-nowrap px-2 py-3 text-xs disabled:opacity-40 sm:text-sm">
-              <CheckCircle2 className="h-4 w-4" />
-              {busy === "proposal" ? "Sending…"
-                : d.proposal_status === "pending" ? "Request Sent"
-                : d.proposal_status === "approved" ? "Approved"
-                : "Request Booking Confirmation"}
-            </button>
+            {quotes[0]?.client_status === "accepted" || d.proposal_status === "pending" || d.proposal_status === "approved" ? (
+              /* Client approved → send the contract/invoice request to admin */
+              <button
+                disabled={busy === "proposal" || d.proposal_status === "pending" || d.proposal_status === "approved"}
+                onClick={doRequestBooking}
+                className="btn-gold flex-1 justify-center whitespace-nowrap px-2 py-3 text-xs disabled:opacity-40 sm:text-sm">
+                <CheckCircle2 className="h-4 w-4" />
+                {busy === "proposal" ? "Sending…"
+                  : d.proposal_status === "pending" ? "Sent to Admin"
+                  : d.proposal_status === "approved" ? "Approved"
+                  : "Contract Invoice"}
+              </button>
+            ) : (
+              /* Before client approval → send the proposal to the client */
+              <button
+                disabled={!!busy}
+                onClick={() => {
+                  if (!quotes[0]) { alert("Generate the quotation first."); return; }
+                  doShare(quotes[0]); // creates link + emails the client automatically
+                }}
+                className="btn-gold flex-1 justify-center whitespace-nowrap px-2 py-3 text-xs sm:text-sm">
+                <Share2 className="h-4 w-4" />
+                {quotes[0]?.client_status === "rejected" || quotes[0]?.client_status === "changes_requested"
+                  ? "Re-send to Client" : "Request to Client"}
+              </button>
+            )}
           </div>
         </div>
       )}
