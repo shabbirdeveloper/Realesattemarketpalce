@@ -32,6 +32,7 @@ export default function AgentDelegationDetail() {
   const [lastToken, setLastToken] = useState(null);
   const [lastPdf, setLastPdf] = useState(null);
   const [emailedTo, setEmailedTo] = useState(null);
+  const [emailFail, setEmailFail] = useState(false);
   const [err, setErr] = useState("");
   const [pimg, setPimg] = useState({}); // property_id -> {img, slug}
 
@@ -185,17 +186,24 @@ export default function AgentDelegationDetail() {
       // Automatic email via the deployed send-proposal function;
       // if it fails (not set up / client has no email), Gmail opens pre-filled.
       const to = (d?.client_contact || "").trim();
-      let sent = false;
+      setEmailedTo(null); setEmailFail(false);
       if (to.includes("@")) {
         try {
           const { data: fx, error: fxErr } = await supabase.functions.invoke("send-proposal", {
             body: { to, clientName: d?.client_name, delegationName: d?.name,
                     arrival: d?.arrival, departure: d?.departure, url },
           });
-          if (!fxErr && !fx?.error) { sent = true; setEmailedTo(to); }
-        } catch { /* fall through */ }
+          if (fxErr || fx?.error) {
+            console.error("send-proposal failed:", fxErr || fx?.error);
+            setEmailFail(true);
+          } else {
+            setEmailedTo(to);
+          }
+        } catch (e) {
+          console.error("send-proposal failed:", e);
+          setEmailFail(true);
+        }
       }
-      if (!sent) emailProposal(url);
     } catch (e) { alert(e.message); }
     setBusy("");
   };
@@ -285,6 +293,11 @@ export default function AgentDelegationDetail() {
           <span className="font-semibold">
             {emailedTo ? `✓ Proposal emailed to ${emailedTo} — link (copied):` : "Private link (copied):"}
           </span>
+          {emailFail && (
+            <span className="w-full rounded-lg bg-amber-50 px-3 py-1.5 text-xs font-bold text-amber-700">
+              Automatic email could not be sent — use the Email or WhatsApp button below to send the link.
+            </span>
+          )}
           <code className="break-all text-xs">{lastToken}</code>
           <button onClick={() => navigator.clipboard?.writeText(lastToken)} className="btn-outline px-2 py-1 text-xs"><Copy className="h-3 w-3" />Copy</button>
           <button onClick={() => emailProposal(lastToken)} className="btn-gold px-3 py-1 text-xs">
