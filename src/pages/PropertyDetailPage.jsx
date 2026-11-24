@@ -127,31 +127,49 @@ export default function PropertyDetailPage() {
       </div>
 
       <div className="container-luxe py-8">
-        {/* Title row */}
-        <div className="flex flex-col gap-5 lg:flex-row lg:items-end lg:justify-between">
-          <div>
-            <div className="flex flex-wrap items-center gap-2">
+        {/* Title row — badge + price on one line, then title + address */}
+        <div className="flex flex-col gap-3 lg:flex-row lg:items-end lg:justify-between">
+          <div className="min-w-0 flex-1">
+            <div className="flex flex-wrap items-center justify-between gap-2">
               <span className="rounded-full bg-gold px-3 py-1 text-[11px] font-semibold uppercase tracking-wide text-white">
                 {statusLabel(property.status)}
               </span>
-              
+              {/* compact price on mobile, right beside the badge */}
+              <span className="lg:hidden">
+                {full ? (
+                  property.price && property.price !== "Price on request" ? (
+                    <span className="font-serif text-lg font-bold text-charcoal">{property.price}</span>
+                  ) : (
+                    <span className="rounded-full bg-gold/10 px-3 py-1 text-xs font-bold text-gold">On Request</span>
+                  )
+                ) : (
+                  <span className="flex items-center gap-1.5 text-sm font-bold text-charcoal/50">
+                    <Lock className="h-4 w-4 text-gold" /> Agents only
+                  </span>
+                )}
+              </span>
             </div>
-            <h1 className="mt-3 font-serif text-3xl font-semibold uppercase text-charcoal sm:text-4xl">
+            <h1 className="mt-2.5 truncate font-serif text-2xl font-semibold uppercase leading-tight text-charcoal sm:text-4xl">
               {property.title}
             </h1>
-            <p className="mt-2 flex items-center gap-1.5 text-charcoal/55">
-              <MapPin className="h-4 w-4 text-gold" />
+            <p className="mt-1.5 flex items-center gap-1.5 text-sm text-charcoal/55 sm:text-base">
+              <MapPin className="h-4 w-4 shrink-0 text-gold" />
               {displayAddress(property.address, role === "admin")}
             </p>
           </div>
-          <div className="text-left lg:text-right">
-            <p className="text-xs uppercase tracking-wide text-charcoal/45">
-              Price
-            </p>
+          {/* full price block — desktop only */}
+          <div className="hidden shrink-0 text-right lg:block">
+            <p className="text-xs uppercase tracking-wide text-charcoal/45">Price</p>
             {full ? (
-              <p className="font-serif text-3xl font-semibold text-charcoal sm:text-4xl">
-                {property.price}
-              </p>
+              property.price && property.price !== "Price on request" ? (
+                <p className="font-serif text-3xl font-semibold text-charcoal sm:text-4xl">
+                  {property.price}
+                </p>
+              ) : (
+                <p className="font-serif text-2xl font-semibold text-gold sm:text-3xl">
+                  On Request
+                </p>
+              )
             ) : (
               <p className="flex items-center gap-2 font-serif text-2xl font-semibold text-charcoal/50 lg:justify-end">
                 <Lock className="h-5 w-5 text-gold" /> Agents only
@@ -160,9 +178,11 @@ export default function PropertyDetailPage() {
           </div>
         </div>
 
-        <p className="mt-4 max-w-3xl leading-relaxed text-charcoal/65">
-          {property.shortDescription}
-        </p>
+        {property.shortDescription && (
+          <p className="mt-3 max-w-3xl text-sm leading-relaxed text-charcoal/60 sm:text-base">
+            {property.shortDescription}
+          </p>
+        )}
 
 
         {/* Gallery — guests see only the first photo */}
