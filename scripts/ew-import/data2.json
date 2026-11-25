@@ -1,0 +1,117 @@
+[
+  {
+    "dir": "1bedroom-1bathroom-bahnhofstrasse-10-66-7260-2154-davos-dorf", "code": "EW-20",
+    "title": "Apartment – Bahnhofstrasse EW-20", "address": "Bahnhofstrasse 10, Apt 66, 7260 Davos Dorf",
+    "location": "Davos Dorf", "type": "Apartment", "bedrooms": 1, "bathrooms": 1, "guests": 2, "km": 2.1,
+    "highlights": ["Studio apartment with a double bed", "Small kitchen", "Bathroom", "Wi-Fi", "3 min by car / 25 min walk to the Congress Center"]
+  },
+  {
+    "dir": "1bedroom-1bathroom-dammstrasse-6-1-3-7270-1080-davos-dorf", "code": "EW-21",
+    "title": "Apartment – Dammstrasse EW-21", "address": "Dammstrasse 6, Apt 13, 7270 Davos",
+    "location": "Davos Dorf", "type": "Apartment", "bedrooms": 1, "bathrooms": 1, "guests": 2, "km": 1.7,
+    "highlights": ["One double bedroom", "Kitchen with dining area", "Living room", "Balcony", "Bathroom with bath/shower", "3 min by car / 20 min walk to the Congress Center"]
+  },
+  {
+    "dir": "1bedroom-1bathroom-dischmastrasse-33-91-7260-1727-davos-dorf", "code": "EW-22",
+    "title": "Apartment – Dischmastrasse EW-22", "address": "Dischmastrasse 33, Apt 91, 7260 Davos Dorf",
+    "location": "Davos Dorf", "type": "Apartment", "bedrooms": 1, "bathrooms": 1, "guests": 2, "km": 1.7,
+    "highlights": ["One double bedroom", "Living room with dining table", "Kitchen", "Bathroom with bath/shower", "3 min by car / 20 min walk to the Congress Center"]
+  },
+  {
+    "dir": "1bedroom-1bathroom-dischmastrasse-38-83-7260-1835-davos-dorf", "code": "EW-23",
+    "title": "Apartment – Dischmastrasse EW-23", "address": "Dischmastrasse 38, Apt 83, 7260 Davos Dorf",
+    "location": "Davos Dorf", "type": "Apartment", "bedrooms": 1, "bathrooms": 1, "guests": 2, "km": 1.5,
+    "highlights": ["Studio apartment with a double bed", "Kitchen with dining area", "Living room", "Balcony", "Bathroom with shower", "Wi-Fi", "6 min by car / 18 min walk to the Congress Center"]
+  },
+  {
+    "dir": "1bedroom-1bathroom-edenstrasse-1-88-7270-1099-davos-platz", "code": "EW-24",
+    "title": "Apartment – Edenstrasse EW-24", "address": "Edenstrasse 1, Apt 88, 7270 Davos Platz",
+    "location": "Davos Platz", "type": "Apartment", "bedrooms": 1, "bathrooms": 1, "guests": 2, "km": 1.5,
+    "highlights": ["Studio apartment with pull-down bed", "Living room", "Bathroom", "6 min by car / 18 min walk to the Congress Center"]
+  },
+  {
+    "dir": "1bedroom-1bathroom-goristrasse-9-66-7260-1121-davos-dorf", "code": "EW-25",
+    "title": "Apartment – Goristrasse EW-25", "address": "Goristrasse 9, Apt 66, 7260 Davos Dorf",
+    "location": "Davos Dorf", "type": "Apartment", "bedrooms": 1, "bathrooms": 1, "guests": 3, "km": 2.4,
+    "highlights": ["2 single beds and one pull-down bed in the living room", "Small kitchen", "Dining area", "Bathroom", "6 min by car / 29 min walk to the Congress Center"]
+  },
+  {
+    "dir": "1bedroom-1bathroom-grischunaweg-4-14-7270-2300-davos-platz", "code": "EW-26",
+    "title": "Apartment – Grischunaweg EW-26", "address": "Grischunaweg 4, Apt 14, 7270 Davos Platz",
+    "location": "Davos Platz", "type": "Apartment", "bedrooms": 1, "bathrooms": 1, "guests": 2, "km": 2.3,
+    "highlights": ["Newly renovated apartment with one double bed", "Living room with dining area", "Kitchen", "Bathroom", "4 min by car / 27 min walk to the Congress Center"]
+  },
+  {
+    "dir": "1bedroom-1bathroom-grischunaweg-4-66-7270-1127-davos-platz", "code": "EW-27",
+    "title": "Apartment – Grischunaweg EW-27", "address": "Grischunaweg 4, Apt 66, 7270 Davos Platz",
+    "location": "Davos Platz", "type": "Apartment", "bedrooms": 1, "bathrooms": 1, "guests": 2, "km": 2.4,
+    "highlights": ["Studio apartment with two pull-down beds", "Small dining area", "Closet", "Bathroom", "6 min by car / 29 min walk to the Congress Center"]
+  },
+  {
+    "dir": "1bedroom-1bathroom-guggerbachstrasse-10-88-7270-2026-davos-p", "code": "EW-28",
+    "title": "Apartment – Guggerbachstrasse EW-28", "address": "Guggerbachstrasse 10, Apt 88, 7270 Davos Platz",
+    "location": "Davos Platz", "type": "Apartment", "bedrooms": 1, "bathrooms": 1, "guests": 2, "km": 1.3,
+    "highlights": ["Modern 1.5-room apartment", "Living room with open dining room and modern kitchen", "Bedroom with a double bed", "Bathroom with shower", "Winter garden", "Balcony"]
+  },
+  {
+    "dir": "1b-1bt-hertistrasse-15a-16-7270-davos-platz", "code": "EW-29",
+    "title": "Apartment – Hertistrasse EW-29", "address": "Hertistrasse 15A, Apt 16, 7270 Davos Platz",
+    "location": "Davos Platz", "type": "Apartment", "bedrooms": 1, "bathrooms": 1, "guests": 2, "km": 0.5,
+    "highlights": ["Studio apartment with one queen-size bed", "Small kitchen", "Shower/toilet", "2 min by car / 6 min walk to the Congress Center"]
+  },
+  {
+    "dir": "1bedroom-1bathroom-horlaubenstrasse-2a-99-7270-1171-davos-pl", "code": "EW-30",
+    "title": "Apartment – Horlaubenstrasse EW-30", "address": "Horlaubenstrasse 2A, Apt 99, 7270 Davos Platz",
+    "location": "Davos Platz", "type": "Apartment", "bedrooms": 1, "bathrooms": 1, "guests": 2, "km": 0.8,
+    "highlights": ["One double bedroom", "Living room", "Kitchen", "Bathroom", "1 min by car / 10 min walk to the Congress Center"]
+  },
+  {
+    "dir": "1bedroom-1bathroom-horlaubenstrasse-4-77-7260-2371-davos-dor", "code": "EW-31",
+    "title": "Apartment – Horlaubenstrasse EW-31", "address": "Horlaubenstrasse 4, Apt 77, 7260 Davos Dorf",
+    "location": "Davos Dorf", "type": "Apartment", "bedrooms": 1, "bathrooms": 1, "guests": 1, "km": 0.8,
+    "highlights": ["Studio with a single bed in the living room", "Open kitchen with eating area", "Bathroom with bath/shower", "2 min by car / 10 min walk to the Congress Center"]
+  },
+  {
+    "dir": "1bedroom-1bathroom-horlaubenstrasse-8a-99-7260-1783-davos-do", "code": "EW-32",
+    "title": "Apartment – Horlaubenstrasse EW-32", "address": "Horlaubenstrasse 8A, Apt 99, 7260 Davos Dorf",
+    "location": "Davos Dorf", "type": "Apartment", "bedrooms": 1, "bathrooms": 1, "guests": 2, "km": 1.2,
+    "highlights": ["One double bedroom", "Open kitchen with dining area", "Living room with study table", "Bathroom", "2 min by car / 14 min walk to the Congress Center"]
+  },
+  {
+    "dir": "1-5bedroom-1bathroom-parkstrasse-5-70-7270-1292-davos-platz", "code": "EW-33",
+    "title": "Apartment – Parkstrasse EW-33", "address": "Parkstrasse 5, Apt 70, 7270 Davos Platz",
+    "location": "Davos Platz", "type": "Apartment", "bedrooms": 1, "bathrooms": 1, "guests": 2, "km": 2.3,
+    "highlights": ["1.5-room flat with two pull-down beds in the living room", "Separate kitchen", "Dining area", "Bathroom with bath/shower", "6 min by car / 28 min walk to the Congress Center"]
+  },
+  {
+    "dir": "1bed-1bath-rosenh-gelweg-15-17-7270-davos-platz", "code": "EW-34",
+    "title": "Apartment – Rosenhügelweg EW-34", "address": "Rosenhügelweg 15, Apt 17, 7270 Davos Platz",
+    "location": "Davos Platz", "type": "Apartment", "bedrooms": 1, "bathrooms": 1, "guests": 3, "km": 1.3,
+    "highlights": ["One bedroom with a double bed", "Living room with pull-down bed", "Separate kitchen", "Bathroom", "4 min by car / 15 min walk to the Congress Center"]
+  },
+  {
+    "dir": "1bed-1bath-rosenh-gelweg-15-18-7270-davos-platz", "code": "EW-35",
+    "title": "Apartment – Rosenhügelweg EW-35", "address": "Rosenhügelweg 15, Apt 18, 7270 Davos Platz",
+    "location": "Davos Platz", "type": "Apartment", "bedrooms": 1, "bathrooms": 1, "guests": 3, "km": 1.3,
+    "highlights": ["One bedroom with a double bed", "Living room with pull-down bed", "Separate kitchen", "Bathroom", "4 min by car / 15 min walk to the Congress Center"]
+  },
+  {
+    "dir": "1-5bedroom-1bathroom-salzg-bastrasse-3d-77-7260-1614-davos-d", "code": "EW-36",
+    "title": "Apartment – Salzgäbastrasse EW-36", "address": "Salzgäbastrasse 3D, Apt 77, 7260 Davos Dorf",
+    "location": "Davos Dorf", "type": "Apartment", "bedrooms": 1, "bathrooms": 1, "guests": 2, "km": 1.3,
+    "highlights": ["Studio apartment with one double bed", "Small kitchen", "Balcony", "Bathroom", "3 min by car / 16 min walk to the Congress Center"]
+  },
+  {
+    "dir": "1-5bedroom-1bathroom-scalettastrasse-13-15-7270-2539-davos-p", "code": "EW-37",
+    "title": "Apartment – Scalettastrasse EW-37", "address": "Scalettastrasse 13, Apt 15, 7270 Davos Platz",
+    "location": "Davos Platz", "type": "Apartment", "bedrooms": 1, "bathrooms": 1, "guests": 2, "km": 0.4,
+    "highlights": ["Living room with dining area and open kitchen", "Bedroom", "Bathroom", "2 min by car / 5 min walk to the Congress Center"]
+  },
+  {
+    "dir": "hotel-meierhof-32-promenade-135-7260-davos-dorf-4c7ecefb", "code": "EW-38",
+    "title": "Hotel Meierhof", "address": "Promenade 135, 7260 Davos Dorf",
+    "location": "Davos Dorf", "type": "Apartment", "bedrooms": 7, "bathrooms": 7, "guests": 14, "km": 1.0,
+    "desc": "7 hotel rooms at Hotel Meierhof, Promenade 135, Davos Dorf.",
+    "highlights": ["7 hotel rooms"]
+  }
+]

@@ -1,0 +1,117 @@
+[
+  {
+    "dir": "apartmen-im-b-el", "code": "EW-01", "title": "Apartment Im Büel",
+    "address": "Büelweg 5, 7260 Davos Dorf", "location": "Davos Dorf", "type": "Apartment",
+    "bedrooms": 1, "bathrooms": 1, "guests": 3, "km": 1.7,
+    "highlights": ["1 Bedroom with double bed", "1 Sofa bed", "1 Bathroom", "Garage space"]
+  },
+  {
+    "dir": "apartment-bahn", "code": "EW-02", "title": "Apartment Bahn",
+    "address": "Bahnhofstrasse 6, 7260 Davos Dorf", "location": "Davos Dorf", "type": "Apartment",
+    "bedrooms": 1, "bathrooms": 1, "guests": 2, "km": 1.5,
+    "highlights": ["1 Bedroom with double bed", "1 Bathroom", "Entrance, dining and kitchen", "Sitting room", "Large balcony"]
+  },
+  {
+    "dir": "apartment-davoser-see", "code": "EW-03", "title": "Apartment Davoser See",
+    "address": "Seewiesenstrasse 7, 7260 Davos Dorf", "location": "Davos Dorf", "type": "Apartment",
+    "bedrooms": 2, "bathrooms": 1, "guests": 4, "km": 2.2,
+    "highlights": ["1 Bedroom with double bed", "1 Bedroom with single bed and extra mattress", "1 Bathroom", "Indoor parking lot"]
+  },
+  {
+    "dir": "apartment-gstein", "code": "EW-04", "title": "Apartment Gstein",
+    "address": "Gsteinweg 3a, 7250 Klosters", "location": "Klosters", "type": "Apartment",
+    "bedrooms": 2, "bathrooms": 2, "guests": 6, "km": 12.5,
+    "highlights": ["1 Bedroom with double bed", "1 Bedroom with 2 bunk beds", "1 Bathroom with shower", "1 Service bathroom", "2 Indoor parking lots", "Fully equipped kitchen"]
+  },
+  {
+    "dir": "apartment-winkel", "code": "EW-05", "title": "Apartment Winkel",
+    "address": "Winkelstrasse, 7250 Klosters", "location": "Klosters", "type": "Apartment",
+    "bedrooms": 3, "bathrooms": 1, "guests": 6, "km": 12, "sizeM2": 110,
+    "desc": "The 3.5-room apartment with a gallery (approx. 110 m²) is located directly next to the Gotschna cable car, 70 meters from the train station, and accommodates 3 to 6 adults.",
+    "highlights": ["2 Sleeping rooms + 1 bed at the gallery", "1 Bathroom + separate toilet", "Daily cleaning", "Office room", "Parking place available", "Fast wireless internet access", "Linen and towels"]
+  },
+  {
+    "dir": "apartmentbobbahnstrasse", "code": "EW-06", "title": "Apartment Bobbahnstrasse",
+    "address": "Bobbahnstrasse, 7270 Davos Platz", "location": "Davos Platz", "type": "Apartment",
+    "bedrooms": 3, "bathrooms": 1, "guests": 6, "km": 0.6,
+    "highlights": ["3 Bedrooms, one with a balcony", "1 Bathroom with bathtub", "1 Kitchen"]
+  },
+  {
+    "dir": "apartmentdw1", "code": "EW-07", "title": "Apartment DW 1",
+    "address": "Obere Strasse 41a, 1 OG, 7270 Davos Platz", "location": "Davos Platz", "type": "Apartment",
+    "bedrooms": 1, "bathrooms": 1, "guests": 2, "km": 1.2,
+    "highlights": ["Living and dining room", "Fully equipped kitchen", "1 Bathroom with shower and toilet"]
+  },
+  {
+    "dir": "apartmentdw2", "code": "EW-08", "title": "Apartment DW 2",
+    "address": "Obere Strasse 41a, 2 OG, 7270 Davos Platz", "location": "Davos Platz", "type": "Apartment",
+    "bedrooms": 1, "bathrooms": 1, "guests": 2, "km": 1.2,
+    "highlights": ["Living and dining room", "Fully equipped kitchen", "1 Double bedroom", "1 Bathroom with shower and toilet"]
+  },
+  {
+    "dir": "apartmentguardaval", "code": "EW-09", "title": "Apartment Guardaval",
+    "address": "Salzgäbastrasse 9, 7260 Davos Dorf", "location": "Davos Dorf", "type": "Apartment",
+    "bedrooms": 1, "bathrooms": 2, "guests": 4, "km": 1.4,
+    "highlights": ["1 Sleeping room with balcony", "Living room with 2 foldaway beds and balcony", "Dining area and kitchen", "1 Bathroom with bathtub and toilet", "1 Bathroom with toilet", "Sauna and swimming pool in the house", "Parking place available"]
+  },
+  {
+    "dir": "apartmentheim", "code": "EW-10", "title": "Apartment Heim",
+    "address": "Heimstrasse 1, 7270 Davos Platz", "location": "Davos Platz", "type": "Apartment",
+    "bedrooms": 1, "bathrooms": 1, "guests": 2, "km": 0.8,
+    "highlights": ["Living room", "Dining area with kitchen", "1 Bathroom with shower and toilet", "1 Sleeping room"]
+  },
+  {
+    "dir": "apartmenthorlauben", "code": "EW-11", "title": "Apartment Horlauben",
+    "address": "Horlaubenstrasse 17, 7260 Davos Dorf", "location": "Davos Dorf", "type": "Apartment",
+    "bedrooms": 2, "bathrooms": 1, "guests": 4, "km": 1.0,
+    "highlights": ["Living room", "Dining area with kitchen", "1 Bathroom", "1 Sleeping room", "1 Sleeping room with a bed sofa", "Terrace", "Parking place available"]
+  },
+  {
+    "dir": "apartmentpal-dastrasse", "code": "EW-12", "title": "Apartment Palüdastrasse",
+    "address": "Palüdastrasse, 7260 Davos Dorf", "location": "Davos Dorf", "type": "Apartment",
+    "bedrooms": 1, "bathrooms": 1, "guests": 3, "km": 2,
+    "highlights": ["1 Sleeping room", "1 Foldaway bed", "1 Bathroom with bathtub and toilet", "Fully equipped kitchen", "Living and dining area", "Balcony with mountain view"]
+  },
+  {
+    "dir": "apartmentseeweri", "code": "EW-13", "title": "Apartment Seewer I",
+    "address": "Seewerstrasse 4, 7260 Davos Dorf", "location": "Davos Dorf", "type": "Apartment",
+    "bedrooms": 1, "bathrooms": 1, "guests": 2, "km": 2,
+    "highlights": ["Living room", "Dining area with kitchen", "1 Bathroom with shower and toilet", "1 Sleeping room with a double bed", "Parking place available"]
+  },
+  {
+    "dir": "apartmentseewerii", "code": "EW-14", "title": "Apartment Seewer II",
+    "address": "Seewerstrasse 4, 7260 Davos Dorf", "location": "Davos Dorf", "type": "Apartment",
+    "bedrooms": 1, "bathrooms": 1, "guests": 2, "km": 2,
+    "highlights": ["Living room", "Dining area with kitchen", "1 Bathroom with shower and toilet", "1 Sleeping room with a double bed", "Parking place available"]
+  },
+  {
+    "dir": "apartmentski", "code": "EW-15", "title": "Apartment Ski",
+    "address": "Skistrasse 10, 7270 Davos Platz", "location": "Davos Platz", "type": "Apartment",
+    "bedrooms": 1, "bathrooms": 1, "guests": 2, "km": 1.3,
+    "highlights": ["1 Bedroom", "1 Bathroom with shower and toilet", "Balcony", "Living room and fully equipped kitchen"]
+  },
+  {
+    "dir": "apartmentstall", "code": "EW-16", "title": "Apartment Stall",
+    "address": "Höfjiweg 4a, 7250 Klosters-Serneus", "location": "Klosters", "type": "Apartment",
+    "bedrooms": 5, "bathrooms": 2, "guests": 10, "km": 12,
+    "highlights": ["5 Bedrooms (1 with en-suite toilet and shower), all with double beds", "1 Additional bathroom with shower and bathtub", "1 Guest toilet", "1 Study room", "Kitchen", "Garage parking space"]
+  },
+  {
+    "dir": "apartmentsteinbock1", "code": "EW-17", "title": "Apartment Steinbock 1",
+    "address": "Landstrasse 146, 7250 Klosters", "location": "Klosters", "type": "Apartment",
+    "bedrooms": 2, "bathrooms": 2, "guests": 4, "km": 12,
+    "highlights": ["2 Bedrooms", "Living room", "Kitchen with coffee machine and tea maker", "2 Bathrooms with toilet — 1 with shower, 1 with bathtub", "Iron and ironing board", "Free Wi-Fi"]
+  },
+  {
+    "dir": "apartmenttanzb-hl", "code": "EW-18", "title": "Apartment Tanzbühl",
+    "address": "Tanzbühlstrasse 8, 7270 Davos Platz", "location": "Davos Platz", "type": "Apartment",
+    "bedrooms": 1, "bathrooms": 1, "guests": 2, "km": 1.6,
+    "highlights": ["1 Bedroom", "1 Bathroom", "Balcony and sunroom"]
+  },
+  {
+    "dir": "houseseewer", "code": "EW-19", "title": "House Seewer",
+    "address": "Seewerstrasse 4, 7260 Davos Dorf", "location": "Davos Dorf", "type": "House",
+    "bedrooms": 2, "bathrooms": 2, "guests": 4, "km": 2,
+    "highlights": ["2 Living rooms", "2 Dining areas with kitchen", "2 Bathrooms with shower and toilet", "2 Sleeping rooms with a double bed", "Parking place available"]
+  }
+]
