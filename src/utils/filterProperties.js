@@ -31,6 +31,33 @@ export const sortOptions = [
   { value: "distance-asc", label: "Nearest to City Center" },
 ];
 
+/**
+ * Smart query parser — understands spec phrases typed into the search box:
+ * "2bath", "2 bathrooms", "3bed", "2bedrooms", "2bhk", "4 guests",
+ * "2 bed 1 bath davos" … Numbers mean "that many or more".
+ * Returns { beds, baths, guests, words } where words = remaining text tokens.
+ */
+export function parseSmartQuery(raw) {
+  let q = String(raw || "").toLowerCase().trim();
+  const out = { beds: null, baths: null, guests: null, words: [] };
+  const grab = (re, key) => {
+    q = q.replace(re, (_, n) => { out[key] = parseFloat(n); return " "; });
+  };
+  grab(/(\d+(?:\.\d+)?)\s*(?:bedrooms?|beds?|br|bhk)\b/g, "beds");
+  grab(/(\d+(?:\.\d+)?)\s*(?:bathrooms?|baths?|washrooms?|wc|bt)\b/g, "baths");
+  grab(/(\d+(?:\.\d+)?)\s*(?:guests?|people|persons?|pax)\b/g, "guests");
+  out.words = q.split(/\s+/).filter(Boolean);
+  return out;
+}
+
+/** True when a property satisfies the spec part of a smart query. */
+export function matchesSmartSpecs(p, specs) {
+  if (specs.beds != null && (Number(p.bedrooms) || 0) < specs.beds) return false;
+  if (specs.baths != null && (Number(p.bathrooms) || 0) < specs.baths) return false;
+  if (specs.guests != null && (Number(p.maxGuests) || 0) < specs.guests) return false;
+  return true;
+}
+
 const hasParking = (parking) =>
   !!parking && !/^(no|none|on-street)/i.test(parking);
 
@@ -89,11 +116,11 @@ export function filterProperties(properties, filters) {
     if (p.visiblePublic === false || p.archivedAt) return false;
     // Keyword — title, location, type, address
     if (f.keyword) {
-      const q = f.keyword.toLowerCase().trim();
+      const specs = parseSmartQuery(f.keyword);
+      if (!matchesSmartSpecs(p, specs)) return false;
       const haystack = `${p.title} ${p.location} ${p.address} ${p.propertyType} ${p.shortDescription} ${p.propertyCode || ""} ${p.slug || ""} ${p.id || ""}`.toLowerCase();
-      // every word must match somewhere — "92 davos" finds street no. 92 in Davos
-      const words = q.split(/\s+/).filter(Boolean);
-      if (!words.every((w) => haystack.includes(w))) return false;
+      // every remaining word must match somewhere — "92 davos" finds street no. 92 in Davos
+      if (!specs.words.every((w) => haystack.includes(w))) return false;
     }
     if (f.location && p.location !== f.location) return false;
     if (f.propertyType && p.propertyType !== f.propertyType) return false;

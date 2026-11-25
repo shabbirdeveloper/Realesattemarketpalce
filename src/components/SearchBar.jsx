@@ -10,7 +10,7 @@ import {
 } from "lucide-react";
 import { propertyTypes } from "../data/sampleProperties.js";
 import { ACTIVE_LOCATIONS as locations } from "../config/locations.js";
-import { sortOptions } from "../utils/filterProperties.js";
+import { sortOptions, parseSmartQuery, matchesSmartSpecs } from "../utils/filterProperties.js";
 import PriceRangeSlider from "./PriceRangeSlider.jsx";
 
 // Defined at module scope so the text input is not remounted on each keystroke.
@@ -53,10 +53,13 @@ export default function SearchBar({ maxPrice = 100000, totalCount = 0 }) {
   const suggestions = useMemo(() => {
     const q = keyword.trim().toLowerCase();
     if (q.length < 1) return [];
-    const words = q.split(/\s+/).filter(Boolean);
+    // Smart specs: "2bath", "3 bedrooms", "2bhk 4 guests" are understood
+    const specs = parseSmartQuery(q);
+    const words = specs.words;
     const scored = [];
     for (const p of properties) {
       if (p.visiblePublic === false || p.archivedAt) continue;
+      if (!matchesSmartSpecs(p, specs)) continue;
       const hay = `${p.title} ${p.address || ""} ${p.location || ""} ${
         p.propertyType || ""} ${p.propertyCode || ""} ${p.slug || ""} ${p.id || ""}`.toLowerCase();
       if (!words.every((w) => hay.includes(w))) continue;
