@@ -241,7 +241,7 @@ export default function AgentDelegationDetail() {
         <ArrowLeft className="h-4 w-4" /> All delegations
       </Link>
 
-      <h1 className="mt-3 font-serif text-4xl font-extrabold capitalize text-charcoal lg:text-5xl">{d.name}</h1>
+      <h1 className="mt-3 font-serif text-2xl font-extrabold capitalize text-charcoal sm:text-4xl lg:text-5xl">{d.name}</h1>
 
       {/* Client strip */}
       {(d.client_name || d.country || d.client_contact) && (
@@ -252,7 +252,7 @@ export default function AgentDelegationDetail() {
               .filter(([, v]) => v).map(([k, v], i) => (
                 <div key={k} className={`min-w-0 px-4 py-4 sm:px-5 ${i > 0 ? "border-l border-charcoal/[0.07]" : ""}`}>
                   <p className="text-[9px] font-bold uppercase tracking-[0.22em] text-charcoal/45">{k}</p>
-                  <p className="mt-1.5 truncate font-serif text-lg font-bold capitalize text-charcoal sm:text-xl">{v}</p>
+                  <p className="mt-1.5 truncate font-serif text-sm font-bold capitalize text-charcoal sm:text-xl" title={v}>{v}</p>
                 </div>
               ))}
           </div>
