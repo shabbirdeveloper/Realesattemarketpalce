@@ -89,9 +89,11 @@ export function filterProperties(properties, filters) {
     if (p.visiblePublic === false || p.archivedAt) return false;
     // Keyword — title, location, type, address
     if (f.keyword) {
-      const q = f.keyword.toLowerCase();
-      const haystack = `${p.title} ${p.location} ${p.address} ${p.propertyType} ${p.shortDescription}`.toLowerCase();
-      if (!haystack.includes(q)) return false;
+      const q = f.keyword.toLowerCase().trim();
+      const haystack = `${p.title} ${p.location} ${p.address} ${p.propertyType} ${p.shortDescription} ${p.propertyCode || ""} ${p.slug || ""} ${p.id || ""}`.toLowerCase();
+      // every word must match somewhere — "92 davos" finds street no. 92 in Davos
+      const words = q.split(/\s+/).filter(Boolean);
+      if (!words.every((w) => haystack.includes(w))) return false;
     }
     if (f.location && p.location !== f.location) return false;
     if (f.propertyType && p.propertyType !== f.propertyType) return false;

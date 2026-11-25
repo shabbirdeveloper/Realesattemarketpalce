@@ -52,13 +52,13 @@ export default function SearchBar({ maxPrice = 100000, totalCount = 0 }) {
   // code (P155) / slug / id — instant result cards while typing.
   const suggestions = useMemo(() => {
     const q = keyword.trim().toLowerCase();
-    if (q.length < 2) return [];
+    if (q.length < 1) return [];
     const words = q.split(/\s+/).filter(Boolean);
     const scored = [];
     for (const p of properties) {
       if (p.visiblePublic === false || p.archivedAt) continue;
       const hay = `${p.title} ${p.address || ""} ${p.location || ""} ${
-        p.propertyType || ""} ${p.slug || ""} ${p.id || ""}`.toLowerCase();
+        p.propertyType || ""} ${p.propertyCode || ""} ${p.slug || ""} ${p.id || ""}`.toLowerCase();
       if (!words.every((w) => hay.includes(w))) continue;
       const t = `${p.title}`.toLowerCase();
       scored.push({ p, s: t.startsWith(q) ? 0 : t.includes(q) ? 1 : 2 });
@@ -80,7 +80,7 @@ export default function SearchBar({ maxPrice = 100000, totalCount = 0 }) {
     };
   }, []);
 
-  const showDrop = focused && keyword.trim().length >= 2;
+  const showDrop = focused && keyword.trim().length >= 1;
   const [hoverId, setHoverId] = useState(null);
   const previewP =
     suggestions.find((p) => p.id === hoverId) || suggestions[0] || null;
