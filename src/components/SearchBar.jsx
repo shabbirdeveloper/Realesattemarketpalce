@@ -276,17 +276,6 @@ export default function SearchBar({ maxPrice = 100000, totalCount = 0 }) {
         )}
       </div>
 
-      {/* Price range */}
-      <div className="mb-5 rounded-xl bg-cloud px-4 py-3">
-        <PriceRangeSlider
-          min={0}
-          max={maxPrice}
-          step={step}
-          value={price}
-          onChange={handlePrice}
-        />
-      </div>
-
       {/* Bedrooms / Washrooms / Guests / Sort */}
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
         <label className="flex flex-col gap-1.5">
@@ -369,6 +358,16 @@ export default function SearchBar({ maxPrice = 100000, totalCount = 0 }) {
       </button>
 
       {moreOpen && (
+        <>
+        <div className="mt-3 rounded-xl bg-cloud px-4 py-3">
+          <PriceRangeSlider
+            min={0}
+            max={maxPrice}
+            step={step}
+            value={price}
+            onChange={handlePrice}
+          />
+        </div>
         <div className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-2">
           <Wrap icon={MapPin}>
             <select
@@ -400,6 +399,7 @@ export default function SearchBar({ maxPrice = 100000, totalCount = 0 }) {
             </select>
           </Wrap>
         </div>
+        </>
       )}
 
       <button type="submit" className="btn-gold mt-5 w-full py-4 text-base">
