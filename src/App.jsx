@@ -2,7 +2,6 @@ import { Routes, Route, useLocation, useNavigate } from "react-router-dom";
 import { useEffect } from "react";
 import Navbar from "./components/Navbar.jsx";
 import MobileTabBar from "./components/MobileTabBar.jsx";
-import Footer from "./components/Footer.jsx";
 import { SavedProvider } from "./context/SavedContext.jsx";
 import { AuthProvider } from "./context/AuthContext.jsx";
 import { ToastProvider } from "./context/ToastContext.jsx";
@@ -229,7 +228,7 @@ export default function App() {
             </Routes>
           </main>
           {!isPrint && <MobileTabBar />}
-          {!isPrint && !isPortal && <Footer />}
+          {/* Footer removed site-wide per request */}
         </div>
         </SavedProvider>
         </CallProvider>
