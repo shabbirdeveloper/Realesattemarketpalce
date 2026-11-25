@@ -50,11 +50,11 @@ export function parseSmartQuery(raw) {
   return out;
 }
 
-/** True when a property satisfies the spec part of a smart query. */
+/** True when a property satisfies the spec part of a smart query (exact match). */
 export function matchesSmartSpecs(p, specs) {
-  if (specs.beds != null && (Number(p.bedrooms) || 0) < specs.beds) return false;
-  if (specs.baths != null && (Number(p.bathrooms) || 0) < specs.baths) return false;
-  if (specs.guests != null && (Number(p.maxGuests) || 0) < specs.guests) return false;
+  if (specs.beds != null && (Number(p.bedrooms) || 0) !== specs.beds) return false;
+  if (specs.baths != null && (Number(p.bathrooms) || 0) !== specs.baths) return false;
+  if (specs.guests != null && (Number(p.maxGuests) || 0) !== specs.guests) return false;
   return true;
 }
 
