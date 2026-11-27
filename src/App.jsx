@@ -228,7 +228,12 @@ export default function App() {
             </Routes>
           </main>
           {!isPrint && <MobileTabBar />}
-          {/* Footer removed site-wide per request */}
+          {/* Slim copyright-only footer */}
+          {!isPrint && !isPortal && (
+            <footer className="bg-charcoal py-5 text-center text-xs text-white/60">
+              © {new Date().getFullYear()} SwissProperty · Premium Real Estate. All rights reserved.
+            </footer>
+          )}
         </div>
         </SavedProvider>
         </CallProvider>
