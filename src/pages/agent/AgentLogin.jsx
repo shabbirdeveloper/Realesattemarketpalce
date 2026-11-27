@@ -3,6 +3,7 @@ import { useNavigate, Link } from "react-router-dom";
 import { Lock, Mail, AlertCircle } from "lucide-react";
 import Logo from "../../components/Logo.jsx";
 import { useAuth } from "../../context/AuthContext.jsx";
+import { checkAgentCountry } from "../../utils/geoGate.js";
 
 export default function AgentLogin() {
   const { signIn } = useAuth();
@@ -17,6 +18,13 @@ export default function AgentLogin() {
     setError("");
     setBusy(true);
     try {
+      // Geo gate: agent portal is only available from Tanzania & Switzerland
+      const geo = await checkAgentCountry();
+      if (!geo.allowed) {
+        setError("Access blocked: the agent portal can only be used from Tanzania or Switzerland.");
+        setBusy(false);
+        return;
+      }
       await signIn(email, password);
       navigate("/", { replace: true });
     } catch (err) {
