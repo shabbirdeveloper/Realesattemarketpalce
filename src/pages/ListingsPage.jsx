@@ -257,11 +257,26 @@ export default function ListingsPage() {
         {/* ---- Sort by + results count ---- */}
         <div ref={resultsRef} className="card-luxe mt-5 scroll-mt-24 p-4 sm:p-5">
           <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-            <p className="text-base font-bold text-charcoal">
-              {results.length} {results.length === 1 ? "Property" : "Properties"}
-            </p>
+            <div className="flex items-center justify-between gap-3">
+              <p className="text-base font-bold text-charcoal">
+                {results.length} {results.length === 1 ? "Property" : "Properties"}
+              </p>
+              {/* view toggle sits right beside the count on mobile */}
+              <div className="flex overflow-hidden rounded-xl border border-charcoal/10 sm:hidden">
+                <button onClick={() => switchView("grid")} aria-label="Grid view"
+                  className={`flex h-9 w-9 items-center justify-center transition ${
+                    view === "grid" ? "bg-charcoal text-white" : "bg-white text-charcoal/60 hover:text-gold"}`}>
+                  <LayoutGrid className="h-4 w-4" />
+                </button>
+                <button onClick={() => switchView("list")} aria-label="List view"
+                  className={`flex h-9 w-9 items-center justify-center transition ${
+                    view === "list" ? "bg-charcoal text-white" : "bg-white text-charcoal/60 hover:text-gold"}`}>
+                  <ListIcon className="h-4 w-4" />
+                </button>
+              </div>
+            </div>
             <div className="flex w-full flex-wrap items-center gap-2 sm:w-auto">
-              <div className="flex overflow-hidden rounded-xl border border-charcoal/10">
+              <div className="hidden overflow-hidden rounded-xl border border-charcoal/10 sm:flex">
                 <button onClick={() => switchView("grid")} aria-label="Grid view"
                   className={`flex h-10 w-10 items-center justify-center transition ${
                     view === "grid" ? "bg-charcoal text-white" : "bg-white text-charcoal/60 hover:text-gold"}`}>
