@@ -16,8 +16,8 @@ export default function PropertyFeatureCards({ property }) {
           { label: "Max Guests", icon: Users, value: property.maxGuests ?? property.bedrooms },
         ],
         [
-          { label: "Promenade", icon: Footprints, value: nearbyDistance(property.nearbyPlaces, "promenade") },
-          { label: "Congress Center", icon: MapPin, value: nearbyDistance(property.nearbyPlaces, "congress") || property.distanceFromCityCenter },
+          (() => { const v = nearbyDistance(property.nearbyPlaces, "promenade"); return v ? { label: "Promenade", icon: Footprints, value: v } : null; })(),
+          (() => { const v = nearbyDistance(property.nearbyPlaces, "congress") || property.distanceFromCityCenter; return v ? { label: "Congress Center", icon: MapPin, value: v } : null; })(),
         ],
       ]}
     />
