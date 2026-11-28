@@ -1,5 +1,5 @@
 /**
- * SwissProperty — Booking / Delegation / Quotation service layer.
+ * Rebook — Booking / Delegation / Quotation service layer.
  * All sensitive logic (pricing, booking, share links) runs inside Postgres
  * functions; this file only calls them and does simple CRUD guarded by RLS.
  */

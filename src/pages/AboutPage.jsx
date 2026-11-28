@@ -47,12 +47,12 @@ export default function AboutPage() {
       <section className="border-b border-charcoal/[0.06] bg-cloud">
         <div className="container-luxe grid grid-cols-1 items-center gap-12 py-16 lg:grid-cols-2">
           <div>
-            <span className="eyebrow">About SwissProperty</span>
+            <span className="eyebrow">About Rebook</span>
             <h1 className="mt-3 font-serif text-3xl font-semibold leading-tight text-charcoal sm:text-4xl lg:text-5xl">
               Switzerland's home for premium real estate
             </h1>
             <p className="mt-5 leading-relaxed text-charcoal/65">
-              For over fifteen years, SwissProperty has connected discerning
+              For over fifteen years, Rebook has connected discerning
               buyers with Switzerland's most exceptional homes. We combine local
               market mastery with magazine-quality presentation to make every
               property feel like the landmark it is.
@@ -112,7 +112,7 @@ export default function AboutPage() {
         <div className="container-luxe">
           <SectionHeading
             eyebrow="What We Stand For"
-            title="Why SwissProperty"
+            title="Why Rebook"
             subtitle="The principles behind every property we represent."
           />
           <div className="mt-12 grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-4">
@@ -134,20 +134,6 @@ export default function AboutPage() {
               </Reveal>
             ))}
           </div>
-        </div>
-      </section>
-
-      {/* Stats / Trust */}
-      <section className="bg-charcoal py-16">
-        <div className="container-luxe grid grid-cols-2 gap-8 lg:grid-cols-4">
-          {stats.map((s) => (
-            <div key={s.label} className="text-center">
-              <p className="font-serif text-3xl font-semibold text-gold sm:text-4xl">
-                {s.value}
-              </p>
-              <p className="mt-2 text-sm text-white/60">{s.label}</p>
-            </div>
-          ))}
         </div>
       </section>
 

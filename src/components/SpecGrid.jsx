@@ -1,5 +1,5 @@
 /**
- * SpecGrid — the standard SwissProperty detail layout used everywhere:
+ * SpecGrid — the standard Rebook detail layout used everywhere:
  * bordered cells with a tiny uppercase label, gold icon and bold value.
  * rows = [[{ label, icon, value }, ...], ...]
  */

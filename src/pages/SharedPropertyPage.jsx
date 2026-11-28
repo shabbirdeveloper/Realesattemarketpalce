@@ -27,7 +27,7 @@ export default function SharedPropertyPage() {
   if (!p)
     return (
       <div className="flex min-h-screen flex-col items-center justify-center bg-charcoal px-6 text-center">
-        <p className="text-xs uppercase tracking-[0.3em] text-gold">SwissProperty</p>
+        <p className="text-xs uppercase tracking-[0.3em] text-gold">Rebook</p>
         <h1 className="mt-3 font-serif text-2xl font-bold text-white">This link is invalid or has expired</h1>
         <p className="mt-2 text-sm text-white/60">Please ask for a fresh link.</p>
       </div>
@@ -104,7 +104,7 @@ export default function SharedPropertyPage() {
         </div>
 
         <p className="mt-6 text-center text-[11px] text-charcoal/40">
-          Shared privately by SwissProperty · swisproperty.vercel.app
+          Shared privately by Rebook · swisproperty.vercel.app
         </p>
       </main>
 

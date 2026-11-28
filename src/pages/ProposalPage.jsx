@@ -48,10 +48,10 @@ export default function ProposalPage() {
   if (!p)
     return (
       <div className="flex min-h-screen flex-col items-center justify-center bg-charcoal px-6 text-center">
-        <p className="text-xs uppercase tracking-[0.3em] text-gold">SwissProperty</p>
+        <p className="text-xs uppercase tracking-[0.3em] text-gold">Rebook</p>
         <h1 className="mt-3 font-serif text-2xl font-bold text-white">This proposal link is invalid or has expired</h1>
         <p className="mt-2 max-w-md text-sm text-white/60">
-          Please contact your SwissProperty advisor to receive a fresh link.
+          Please contact your Rebook advisor to receive a fresh link.
         </p>
       </div>
     );
@@ -211,7 +211,7 @@ export default function ProposalPage() {
             <Printer className="h-4 w-4" /> Download PDF
           </button>
           <p className="mt-4 text-[11px] text-charcoal/40">
-            This private proposal was prepared by SwissProperty. Prices are subject to availability at confirmation.
+            This private proposal was prepared by Rebook. Prices are subject to availability at confirmation.
           </p>
         </div>
       </main>

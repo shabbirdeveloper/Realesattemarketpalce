@@ -17,7 +17,7 @@ const details = [
     value: "Bahnhofstrasse 42, 8001 Zurich, Switzerland",
   },
   { icon: Phone, label: "Call Us", value: "+41 44 123 45 67" },
-  { icon: Mail, label: "Email Us", value: "hello@swissproperty.ch" },
+  { icon: Mail, label: "Email Us", value: "hello@rebook.ch" },
   { icon: Clock, label: "Office Hours", value: "Mon–Fri · 9:00 – 18:00" },
 ];
 
@@ -57,7 +57,7 @@ export default function ContactPage() {
         <div className="container-luxe py-14 text-center">
           <span className="eyebrow">Get in Touch</span>
           <h1 className="mt-3 font-serif text-3xl font-semibold text-charcoal sm:text-4xl lg:text-5xl">
-            Contact SwissProperty
+            Contact Rebook
           </h1>
           <p className="mx-auto mt-4 max-w-2xl text-charcoal/60">
             Speak with an advisor about buying, renting, or listing a premium
@@ -195,7 +195,7 @@ export default function ContactPage() {
                 <span className="text-xs text-charcoal/50">Quick replies</span>
               </a>
               <a
-                href="mailto:hello@swissproperty.ch"
+                href="mailto:hello@rebook.ch"
                 className="card-luxe flex flex-col items-center gap-2 p-6 text-center transition hover:-translate-y-1 hover:shadow-card"
               >
                 <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-gold/10 text-gold">
@@ -215,7 +215,7 @@ export default function ContactPage() {
         {/* Map */}
         <div className="mt-10 overflow-hidden rounded-3xl border border-charcoal/[0.06] shadow-soft">
           <iframe
-            title="SwissProperty Office"
+            title="Rebook Office"
             className="h-80 w-full grayscale-[0.2]"
             loading="lazy"
             src="https://maps.google.com/maps?q=Bahnhofstrasse%2042%20Zurich&t=&z=14&ie=UTF8&iwloc=&output=embed"

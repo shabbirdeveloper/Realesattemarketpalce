@@ -69,7 +69,7 @@ export default function AgentSignup() {
           <Logo />
         </div>
         <div className="card-luxe p-8">
-          <span className="eyebrow">Join SwissProperty</span>
+          <span className="eyebrow">Join Rebook</span>
           <h1 className="mt-2 text-2xl font-semibold text-charcoal">
             Register as an Agent
           </h1>

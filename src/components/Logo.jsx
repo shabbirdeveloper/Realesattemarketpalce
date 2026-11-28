@@ -21,7 +21,7 @@ export default function Logo({ light = false }) {
             light ? "text-white" : "text-charcoal"
           }`}
         >
-          Swiss<span className="text-gold">Property</span>
+          Re<span className="text-gold">book</span>
         </span>
         <span
           className={`mt-0.5 text-[10px] font-medium uppercase tracking-luxe ${

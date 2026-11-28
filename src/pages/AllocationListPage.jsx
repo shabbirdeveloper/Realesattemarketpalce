@@ -5,7 +5,7 @@ const WORDS = { 0: "Studios & Others", 1: "One Bedroom", 2: "Two Bedrooms", 3: "
   4: "Four Bedrooms", 5: "Five Bedrooms", 6: "Six Bedrooms", 7: "Seven Bedrooms" };
 
 /**
- * Allocation List — light, elegant SwissProperty A4 PDF.
+ * Allocation List — light, elegant Rebook A4 PDF.
  * Data arrives via sessionStorage from the Admin Property Directory.
  */
 const letterId = (i) => {

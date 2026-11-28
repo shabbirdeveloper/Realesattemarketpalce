@@ -28,7 +28,7 @@ export default function ProposalPropertyPage() {
   if (!p)
     return (
       <div className="flex min-h-screen flex-col items-center justify-center bg-charcoal px-6 text-center">
-        <p className="text-xs uppercase tracking-[0.3em] text-gold">SwissProperty</p>
+        <p className="text-xs uppercase tracking-[0.3em] text-gold">Rebook</p>
         <h1 className="mt-3 font-serif text-2xl font-bold text-white">This property is not available in this proposal</h1>
         <Link to={`/proposal/${token}`} className="btn-gold mt-6">Back to Proposal</Link>
       </div>
@@ -122,7 +122,7 @@ export default function ProposalPropertyPage() {
         </div>
 
         <p className="mt-6 text-center text-[11px] text-charcoal/40">
-          Private proposal by SwissProperty — this page is only accessible through your personal link.
+          Private proposal by Rebook — this page is only accessible through your personal link.
         </p>
       </main>
 

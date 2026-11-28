@@ -68,7 +68,7 @@ export default function AdminLogin() {
                   required
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
-                  placeholder="admin@swissproperty.ch"
+                  placeholder="admin@rebook.ch"
                   className="field-luxe pl-9"
                 />
               </div>

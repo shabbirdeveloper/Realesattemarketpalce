@@ -1,5 +1,5 @@
 /**
- * SwissProperty — Local sample data.
+ * Rebook — Local sample data.
  *
  * This file is the single source of truth for the frontend UI phase.
  * It is intentionally shaped to mirror a future Supabase `properties` table
@@ -111,7 +111,7 @@ export const agents = {
     designation: "Senior Property Advisor",
     phone: "+41 44 123 45 67",
     whatsapp: "+41791234567",
-    email: "elena.vogel@swissproperty.ch",
+    email: "elena.vogel@rebook.ch",
     rating: 4.9,
     reviews: 128,
     avatar: img("photo-1573496359142-b8d87734a5a2", 200),
@@ -121,7 +121,7 @@ export const agents = {
     designation: "Luxury Real Estate Specialist",
     phone: "+41 22 987 65 43",
     whatsapp: "+41789876543",
-    email: "marco.bianchi@swissproperty.ch",
+    email: "marco.bianchi@rebook.ch",
     rating: 4.8,
     reviews: 96,
     avatar: img("photo-1560250097-0b93528c311a", 200),
@@ -131,7 +131,7 @@ export const agents = {
     designation: "Investment Property Consultant",
     phone: "+41 91 456 78 90",
     whatsapp: "+41794567890",
-    email: "sophie.keller@swissproperty.ch",
+    email: "sophie.keller@rebook.ch",
     rating: 5.0,
     reviews: 154,
     avatar: img("photo-1580489944761-15a19d654956", 200),
@@ -141,7 +141,7 @@ export const agents = {
     designation: "Alpine & Chalet Specialist",
     phone: "+41 27 321 09 87",
     whatsapp: "+41793210987",
-    email: "lukas.meier@swissproperty.ch",
+    email: "lukas.meier@rebook.ch",
     rating: 4.9,
     reviews: 112,
     avatar: img("photo-1507003211169-0a1dd7228f2d", 200),

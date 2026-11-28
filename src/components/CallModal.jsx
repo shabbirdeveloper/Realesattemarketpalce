@@ -17,7 +17,7 @@ export default function CallModal({ open, onClose, room, displayName }) {
       <div className="relative flex w-full max-w-4xl flex-col overflow-hidden rounded-2xl bg-charcoal shadow-lift">
         <div className="flex items-center justify-between px-4 py-3">
           <span className="text-sm font-medium text-white">
-            SwissProperty Call
+            Rebook Call
           </span>
           <button
             onClick={onClose}

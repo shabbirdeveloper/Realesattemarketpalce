@@ -75,11 +75,11 @@ function normalize(row) {
     })),
     agentUserId: a.user_id || null,
     agent: {
-      name: a.name || "SwissProperty Advisor",
+      name: a.name || "Rebook Advisor",
       designation: a.designation || "Property Advisor",
       phone: a.phone || "+41 44 123 45 67",
       whatsapp: a.whatsapp || "+41791234567",
-      email: a.email || "hello@swissproperty.ch",
+      email: a.email || "hello@rebook.ch",
       rating: a.rating ?? 5.0,
       reviews: a.reviews ?? 0,
       avatar: a.avatar || "",

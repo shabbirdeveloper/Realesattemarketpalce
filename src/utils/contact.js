@@ -1,6 +1,6 @@
 /** Mask contact details for non-privileged viewers.
  *  Phone: keep country code, hide the rest  → "+41 ••• ••• ••"
- *  Email: keep 2 letters + domain           → "he•••••@swissproperty.ch"
+ *  Email: keep 2 letters + domain           → "he•••••@rebook.ch"
  *  Admin & approved agents see the real values. */
 export function maskPhone(phone) {
   if (!phone) return phone;

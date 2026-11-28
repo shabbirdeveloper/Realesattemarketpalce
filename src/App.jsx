@@ -231,7 +231,7 @@ export default function App() {
           {/* Slim copyright-only footer */}
           {!isPrint && !isPortal && (
             <footer className="bg-charcoal py-5 text-center text-xs text-white/60">
-              © {new Date().getFullYear()} SwissProperty · Premium Real Estate. All rights reserved.
+              © {new Date().getFullYear()} Rebook · Premium Real Estate. All rights reserved.
             </footer>
           )}
         </div>

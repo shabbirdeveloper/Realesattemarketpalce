@@ -100,7 +100,7 @@ export default function AgentDelegationDetail() {
         check_in: it.check_in, check_out: it.check_out,
         units: it.units, guests: it.guests,
       });
-      alert("Price request sent to SwissProperty admin.");
+      alert("Price request sent to Rebook admin.");
     } catch (e) { alert(e.message); }
     setBusy("");
   };
@@ -134,7 +134,7 @@ export default function AgentDelegationDetail() {
       override = window.confirm(
         "The client has not accepted this proposal yet.\nSubmit to admin anyway (override client approval)?");
       if (!override) return;
-    } else if (!window.confirm("Request booking confirmation from the SwissProperty admin?")) {
+    } else if (!window.confirm("Request booking confirmation from the Rebook admin?")) {
       return;
     }
     setBusy("proposal");
@@ -164,7 +164,7 @@ export default function AgentDelegationDetail() {
   const emailProposal = (url) => {
     // Opens Gmail in the browser with everything pre-filled — no mail app needed.
     const to = (d?.client_contact || "").trim();
-    const subject = encodeURIComponent(`SwissProperty Proposal - ${d?.name || ""}`);
+    const subject = encodeURIComponent(`Rebook Proposal - ${d?.name || ""}`);
     window.open(
       `https://mail.google.com/mail/?view=cm&fs=1&to=${encodeURIComponent(to.includes("@") ? to : "")}&su=${subject}&body=${shareText(url)}`,
       "_blank");

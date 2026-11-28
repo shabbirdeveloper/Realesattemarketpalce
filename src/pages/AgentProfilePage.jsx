@@ -58,7 +58,7 @@ export default function AgentProfilePage() {
 
   const bio =
     agent.bio ||
-    `${agent.name} is a ${agent.designation.toLowerCase()} at SwissProperty, ` +
+    `${agent.name} is a ${agent.designation.toLowerCase()} at Rebook, ` +
       `pairing deep local market knowledge with a discreet, client-first approach. ` +
       `Trusted by ${agent.reviews}+ clients, ${
         agent.name.split(" ")[0]
@@ -141,7 +141,7 @@ export default function AgentProfilePage() {
                 </div>
                 <div className="mt-5 flex items-center justify-center gap-2 rounded-xl bg-gold/10 py-2.5 text-xs font-semibold text-gold">
                   <BadgeCheck className="h-4 w-4" />
-                  SwissProperty Verified Agent
+                  Rebook Verified Agent
                 </div>
               </div>
             </div>

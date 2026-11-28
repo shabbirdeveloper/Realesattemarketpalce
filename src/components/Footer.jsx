@@ -33,7 +33,7 @@ export default function Footer() {
         <div className="space-y-5">
           <Logo light />
           <p className="max-w-xs text-sm leading-relaxed text-white/60">
-            SwissProperty curates Switzerland's most exceptional homes,
+            Rebook curates Switzerland's most exceptional homes,
             apartments, and investment properties — presented with the elegance
             they deserve.
           </p>
@@ -84,7 +84,7 @@ export default function Footer() {
             </li>
             <li className="flex items-center gap-3">
               <Mail className="h-4 w-4 shrink-0 text-gold" />
-              hello@swissproperty.ch
+              hello@rebook.ch
             </li>
           </ul>
         </div>
@@ -114,7 +114,7 @@ export default function Footer() {
 
       <div className="border-t border-white/10">
         <div className="container-luxe flex flex-col items-center justify-between gap-3 py-6 text-xs text-white/40 sm:flex-row">
-          <p>© {new Date().getFullYear()} SwissProperty. All rights reserved.</p>
+          <p>© {new Date().getFullYear()} Rebook. All rights reserved.</p>
           <p className="flex gap-5">
             <a href="#" className="transition hover:text-white">
               Privacy Policy

@@ -129,7 +129,7 @@ export default function HomePage() {
             style={{ animationDelay: "80ms" }}
           >
             Discover Premium Properties with{" "}
-            <span className="text-gold">SwissProperty</span>
+            <span className="text-gold">Rebook</span>
           </h1>
 
           <div
@@ -283,48 +283,6 @@ export default function HomePage() {
           </div>
         </section>
       ))}
-
-      {/* WHY CHOOSE */}
-      <section className="container-luxe py-20">
-        <Reveal>
-          <SectionHeading
-            eyebrow="The SwissProperty Difference"
-            title="Why Choose SwissProperty"
-            subtitle="A premium experience built on trust, presentation, and expertise."
-          />
-        </Reveal>
-        <div className="mt-12 grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3">
-          {reasons.map(({ icon: Icon, title, text }, i) => (
-            <Reveal key={title} delay={(i % 3) * 90}>
-              <div className="card-luxe group h-full p-7 transition duration-300 hover:-translate-y-1 hover:shadow-card">
-                <span className="flex h-12 w-12 items-center justify-center rounded-xl bg-gold/10 text-gold transition duration-300 group-hover:bg-gold group-hover:text-white">
-                  <Icon className="h-6 w-6" />
-                </span>
-                <h3 className="mt-5 text-lg font-semibold text-charcoal">
-                  {title}
-                </h3>
-                <p className="mt-2 text-sm leading-relaxed text-charcoal/60">
-                  {text}
-                </p>
-              </div>
-            </Reveal>
-          ))}
-        </div>
-      </section>
-
-      {/* STATS */}
-      <section className="bg-charcoal py-16">
-        <div className="container-luxe grid grid-cols-2 gap-8 lg:grid-cols-4">
-          {stats.map((s, i) => (
-            <Reveal key={s.label} delay={(i % 4) * 80} className="text-center">
-              <p className="text-3xl font-bold text-gold sm:text-4xl">
-                {s.value}
-              </p>
-              <p className="mt-2 text-sm text-white/60">{s.label}</p>
-            </Reveal>
-          ))}
-        </div>
-      </section>
 
       {/* CTA */}
       <section className="py-20">
