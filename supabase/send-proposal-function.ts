@@ -68,7 +68,7 @@ Deno.serve(async (req) => {
     });
 
     await client.send({
-      from: `SwissProperty <${gmailUser}>`,
+      from: `Rebook <${gmailUser}>`,
       to,
       subject: `Private Proposal — ${delegationName || "Accommodation"}`,
       html,
