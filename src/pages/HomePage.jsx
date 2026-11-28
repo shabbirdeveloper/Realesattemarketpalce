@@ -123,7 +123,7 @@ export default function HomePage() {
             className="max-w-4xl animate-fadeUp text-4xl font-bold leading-[1.05] text-white sm:text-5xl lg:text-6xl"
             style={{ animationDelay: "80ms" }}
           >
-            Discover Premium Properties with{" "}
+            Discover{" "}
             <span className="text-gold">Rebook</span>
           </h1>
 
