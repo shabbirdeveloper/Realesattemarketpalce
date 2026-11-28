@@ -133,12 +133,12 @@ export default function SearchBar({ maxPrice = 100000, totalCount = 0 }) {
       onSubmit={handleSearch}
       className="w-full rounded-2xl border border-white/40 bg-white/95 p-5 text-left shadow-lift backdrop-blur sm:rounded-3xl sm:p-7"
     >
-      <div className="mb-5 flex flex-wrap items-center justify-between gap-2">
-        <h2 className="font-serif text-xl font-semibold text-charcoal sm:text-2xl">
+      <div className="mb-5 flex items-center justify-between gap-2">
+        <h2 className="whitespace-nowrap font-serif text-xl font-semibold text-charcoal sm:text-2xl">
           Find Your Stay
         </h2>
         {totalCount > 0 && (
-          <span className="rounded-full bg-gold/10 px-3.5 py-1.5 text-sm font-bold text-gold">
+          <span className="whitespace-nowrap rounded-full bg-gold/10 px-3 py-1.5 text-xs font-bold text-gold sm:px-3.5 sm:text-sm">
             {totalCount.toLocaleString()} Properties Found
           </span>
         )}
@@ -279,6 +279,26 @@ export default function SearchBar({ maxPrice = 100000, totalCount = 0 }) {
         )}
       </div>
 
+
+      {/* Location — right under the search bar */}
+      <label className="mb-4 flex flex-col gap-1.5">
+        <Label>Select Location</Label>
+        <Wrap icon={MapPin}>
+          <select
+            value={location}
+            onChange={(e) => setLocation(e.target.value)}
+            className="field-luxe pl-9 appearance-none"
+          >
+            <option value="">Select Location</option>
+            {locations.map((l) => (
+              <option key={l} value={l}>
+                {l}
+              </option>
+            ))}
+          </select>
+        </Wrap>
+      </label>
+
       {/* Bedrooms / Washrooms / Guests / Sort */}
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
         <label className="flex flex-col gap-1.5">
@@ -289,7 +309,7 @@ export default function SearchBar({ maxPrice = 100000, totalCount = 0 }) {
             className={selectCls}
           >
             <option value="">Any</option>
-            {["1", "2", "3+"].map((n) => (
+            {Array.from({ length: 25 }, (_, i) => String(i + 1)).map((n) => (
               <option key={n} value={n}>
                 {n}
               </option>
@@ -305,7 +325,7 @@ export default function SearchBar({ maxPrice = 100000, totalCount = 0 }) {
             className={selectCls}
           >
             <option value="">Any</option>
-            {["1", "2", "3+"].map((n) => (
+            {Array.from({ length: 25 }, (_, i) => String(i + 1)).map((n) => (
               <option key={n} value={n}>
                 {n}
               </option>
@@ -321,7 +341,7 @@ export default function SearchBar({ maxPrice = 100000, totalCount = 0 }) {
             className={selectCls}
           >
             <option value="">Any</option>
-            {["1", "2", "3", "4", "5", "6+"].map((n) => (
+            {Array.from({ length: 25 }, (_, i) => String(i + 1)).map((n) => (
               <option key={n} value={n}>
                 {n}
               </option>
@@ -372,21 +392,6 @@ export default function SearchBar({ maxPrice = 100000, totalCount = 0 }) {
           />
         </div>
         <div className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-2">
-          <Wrap icon={MapPin}>
-            <select
-              value={location}
-              onChange={(e) => setLocation(e.target.value)}
-              className="field-luxe pl-9 appearance-none"
-            >
-              <option value="">All Locations</option>
-              {locations.map((l) => (
-                <option key={l} value={l}>
-                  {l}
-                </option>
-              ))}
-            </select>
-          </Wrap>
-
           <Wrap icon={Home}>
             <select
               value={propertyType}

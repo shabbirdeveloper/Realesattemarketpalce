@@ -122,7 +122,11 @@ export function filterProperties(properties, filters) {
       // every remaining word must match somewhere — "92 davos" finds street no. 92 in Davos
       if (!specs.words.every((w) => haystack.includes(w))) return false;
     }
-    if (f.location && p.location !== f.location) return false;
+    if (f.location) {
+      if (f.location === "Davos Region") {
+        if (!(p.location || "").toLowerCase().includes("davos")) return false;
+      } else if (p.location !== f.location) return false;
+    }
     if (f.propertyType && p.propertyType !== f.propertyType) return false;
     if (f.status && p.status !== f.status) return false;
     if (f.furnished && p.furnished !== f.furnished) return false;

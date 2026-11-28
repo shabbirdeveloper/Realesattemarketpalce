@@ -107,12 +107,12 @@ export default function ListingsPage() {
     <>
       {/* Page header */}
       <section className="border-b border-charcoal/[0.06] bg-cloud">
-        <div className="container-luxe py-14 text-center">
+        <div className="container-luxe py-8 text-center sm:py-14">
           <span className="eyebrow">Portfolio</span>
-          <h1 className="mt-3 font-serif text-3xl font-semibold text-charcoal sm:text-4xl lg:text-5xl">
+          <h1 className="mt-2 font-serif text-2xl font-semibold text-charcoal sm:text-4xl lg:text-5xl">
             {savedOnly ? "Saved Properties" : "Premium Property Listings"}
           </h1>
-          <p className="mx-auto mt-4 max-w-2xl text-charcoal/60">
+          <p className="mx-auto mt-3 max-w-2xl text-sm text-charcoal/60 sm:text-base">
             {savedOnly
               ? "Your shortlisted residences, kept in one place."
               : "Explore verified luxury properties with advanced search and filters."}
@@ -120,7 +120,7 @@ export default function ListingsPage() {
         </div>
       </section>
 
-      <section className="container-luxe py-10">
+      <section className="container-luxe py-5 sm:py-10">
         {/* ---- Find Your Stay panel ---- */}
         <div className="card-luxe p-5 sm:p-7">
           <h2 className="mb-5 font-serif text-xl font-semibold text-charcoal">
@@ -159,7 +159,7 @@ export default function ListingsPage() {
                 className={selectCls}
               >
                 <option value="">Any</option>
-                {["1", "2", "3+"].map((n) => (
+                {Array.from({ length: 25 }, (_, i) => String(i + 1)).map((n) => (
                   <option key={n} value={n}>
                     {n}
                   </option>
@@ -177,7 +177,7 @@ export default function ListingsPage() {
                 className={selectCls}
               >
                 <option value="">Any</option>
-                {["1", "2", "3+"].map((n) => (
+                {Array.from({ length: 25 }, (_, i) => String(i + 1)).map((n) => (
                   <option key={n} value={n}>
                     {n}
                   </option>
@@ -195,7 +195,7 @@ export default function ListingsPage() {
                 className={selectCls}
               >
                 <option value="">Any</option>
-                {["1", "2", "3", "4", "5", "6+"].map((n) => (
+                {Array.from({ length: 25 }, (_, i) => String(i + 1)).map((n) => (
                   <option key={n} value={n}>
                     {n}
                   </option>
@@ -258,10 +258,7 @@ export default function ListingsPage() {
         <div ref={resultsRef} className="card-luxe mt-5 scroll-mt-24 p-4 sm:p-5">
           <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
             <p className="text-base font-bold text-charcoal">
-              {results.length} {results.length === 1 ? "Property" : "Properties"} Found
-              <span className="ml-3 text-sm font-semibold text-charcoal/45">
-                {properties.length} Listings
-              </span>
+              {results.length} {results.length === 1 ? "Property" : "Properties"}
             </p>
             <div className="flex w-full flex-wrap items-center gap-2 sm:w-auto">
               <div className="flex overflow-hidden rounded-xl border border-charcoal/10">

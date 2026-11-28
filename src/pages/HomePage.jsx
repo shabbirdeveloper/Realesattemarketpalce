@@ -189,16 +189,16 @@ export default function HomePage() {
                 <Link
                   key={type}
                   to={`/listings?propertyType=${encodeURIComponent(type)}`}
-                  className="group flex items-center gap-3 rounded-2xl border border-charcoal/[0.06] bg-white p-4 shadow-soft transition hover:-translate-y-0.5 hover:shadow-card"
+                  className="group flex items-center gap-2.5 rounded-2xl border border-charcoal/[0.06] bg-white p-3 shadow-soft transition hover:-translate-y-0.5 hover:shadow-card sm:gap-3 sm:p-4"
                 >
-                  <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-gold/10 text-gold transition group-hover:bg-gold group-hover:text-white">
+                  <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-gold/10 text-gold transition group-hover:bg-gold group-hover:text-white sm:h-11 sm:w-11">
                     <Icon className="h-5 w-5" />
                   </span>
-                  <span>
-                    <span className="block text-base font-bold leading-tight text-charcoal">
+                  <span className="min-w-0">
+                    <span className="block truncate text-sm font-bold leading-tight text-charcoal sm:text-base">
                       {label}
                     </span>
-                    <span className="text-sm font-semibold text-charcoal/50">
+                    <span className="block whitespace-nowrap text-xs font-semibold text-charcoal/50 sm:text-sm">
                       {count} {count === 1 ? "listing" : "listings"}
                     </span>
                   </span>
