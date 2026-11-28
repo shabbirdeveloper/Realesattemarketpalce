@@ -13,7 +13,6 @@ import {
 } from "lucide-react";
 import PropertyCard from "../components/PropertyCard.jsx";
 import Reveal from "../components/Reveal.jsx";
-import CTASection from "../components/CTASection.jsx";
 import { getAgentBySlug } from "../services/agents.js";
 import { useProperties } from "../hooks/useProperties.js";
 
@@ -202,7 +201,6 @@ export default function AgentProfilePage() {
       </section>
 
       <section className="pb-16">
-        <CTASection />
       </section>
     </>
   );

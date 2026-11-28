@@ -23,13 +23,6 @@ export default function Logo({ light = false }) {
         >
           Re<span className="text-gold">book</span>
         </span>
-        <span
-          className={`mt-0.5 text-[10px] font-medium uppercase tracking-luxe ${
-            light ? "text-white/60" : "text-charcoal/50"
-          }`}
-        >
-          Premium Real Estate
-        </span>
       </span>
     </Link>
   );

@@ -3,7 +3,6 @@ import { useFullAccess } from "../components/AgentLock.jsx";
 import { useState, useEffect } from "react";
 import { Link } from "react-router-dom";
 import { Star, Phone, Mail, ArrowRight } from "lucide-react";
-import CTASection from "../components/CTASection.jsx";
 import Reveal from "../components/Reveal.jsx";
 import { getAgents } from "../services/agents.js";
 
@@ -99,10 +98,6 @@ export default function AgentsPage() {
             </Reveal>
           ))}
         </div>
-      </section>
-
-      <section className="py-16">
-        <CTASection />
       </section>
     </>
   );

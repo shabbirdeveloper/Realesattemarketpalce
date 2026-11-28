@@ -26,7 +26,6 @@ import SearchBar from "../components/SearchBar.jsx";
 import PropertyCard from "../components/PropertyCard.jsx";
 import PropertyCardSkeleton from "../components/PropertyCardSkeleton.jsx";
 import SectionHeading from "../components/SectionHeading.jsx";
-import CTASection from "../components/CTASection.jsx";
 import Reveal from "../components/Reveal.jsx";
 import { useProperties } from "../hooks/useProperties.js";
 
@@ -120,10 +119,6 @@ export default function HomePage() {
         </div>
 
         <div className="container-luxe relative flex flex-col items-center justify-center pt-10 pb-16 text-center sm:pt-12 sm:pb-20 lg:pt-14 lg:pb-24">
-          <span className="mb-4 inline-flex animate-fadeUp items-center gap-2 rounded-full border border-white/20 bg-white/10 px-4 py-1.5 text-xs font-medium uppercase tracking-luxe text-white backdrop-blur">
-            <Star className="h-3.5 w-3.5 fill-gold text-gold" />
-            Premium Real Estate
-          </span>
           <h1
             className="max-w-4xl animate-fadeUp text-4xl font-bold leading-[1.05] text-white sm:text-5xl lg:text-6xl"
             style={{ animationDelay: "80ms" }}
@@ -284,12 +279,6 @@ export default function HomePage() {
         </section>
       ))}
 
-      {/* CTA */}
-      <section className="py-20">
-        <Reveal>
-          <CTASection />
-        </Reveal>
-      </section>
     </>
   );
 }

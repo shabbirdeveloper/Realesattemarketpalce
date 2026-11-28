@@ -7,7 +7,6 @@ import {
   Award,
 } from "lucide-react";
 import SectionHeading from "../components/SectionHeading.jsx";
-import CTASection from "../components/CTASection.jsx";
 import Reveal from "../components/Reveal.jsx";
 
 const stats = [
@@ -135,10 +134,6 @@ export default function AboutPage() {
             ))}
           </div>
         </div>
-      </section>
-
-      <section className="py-16">
-        <CTASection />
       </section>
     </>
   );
