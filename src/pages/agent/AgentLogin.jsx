@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { useNavigate, Link } from "react-router-dom";
-import { Lock, Mail, AlertCircle } from "lucide-react";
+import { Lock, Mail, AlertCircle, Eye, EyeOff } from "lucide-react";
 import Logo from "../../components/Logo.jsx";
 import { useAuth } from "../../context/AuthContext.jsx";
 import { checkAgentCountry } from "../../utils/geoGate.js";
@@ -12,6 +12,7 @@ export default function AgentLogin() {
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
+  const [showPw, setShowPw] = useState(false);
 
   const submit = async (e) => {
     e.preventDefault();
@@ -77,12 +78,20 @@ export default function AgentLogin() {
               <div className="relative flex items-center">
                 <Lock className="pointer-events-none absolute left-3 h-4 w-4 text-gold" />
                 <input
-                  type="password"
+                  type={showPw ? "text" : "password"}
                   required
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
-                  className="field-luxe pl-9"
+                  className="field-luxe pl-9 pr-10"
                 />
+                <button
+                  type="button"
+                  onClick={() => setShowPw((v) => !v)}
+                  aria-label={showPw ? "Hide password" : "Show password"}
+                  className="absolute right-3 text-charcoal/40 transition hover:text-gold"
+                >
+                  {showPw ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+                </button>
               </div>
             </label>
             <button
