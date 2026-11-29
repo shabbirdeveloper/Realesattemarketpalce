@@ -127,7 +127,11 @@ export function filterProperties(properties, filters) {
         if (!(p.location || "").toLowerCase().includes("davos")) return false;
       } else if (p.location !== f.location) return false;
     }
-    if (f.propertyType && p.propertyType !== f.propertyType) return false;
+    if (f.propertyType) {
+      // comma-separated list → any match (checkbox multi-select)
+      const want = String(f.propertyType).split(",").map((t) => t.trim()).filter(Boolean);
+      if (want.length && !want.includes(p.propertyType)) return false;
+    }
     if (f.status && p.status !== f.status) return false;
     if (f.furnished && p.furnished !== f.furnished) return false;
 

@@ -141,7 +141,7 @@ export default function ListingsPage() {
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
             <label className="flex flex-col gap-1.5">
               <span className="text-xs font-semibold uppercase tracking-wide text-charcoal/60">
-                No. of Bedrooms
+                Bedrooms
               </span>
               <input
                 type="number"
@@ -157,7 +157,7 @@ export default function ListingsPage() {
 
             <label className="flex flex-col gap-1.5">
               <span className="text-xs font-semibold uppercase tracking-wide text-charcoal/60">
-                No. of Washrooms
+                Bathrooms
               </span>
               <input
                 type="number"
@@ -173,7 +173,7 @@ export default function ListingsPage() {
 
             <label className="flex flex-col gap-1.5">
               <span className="text-xs font-semibold uppercase tracking-wide text-charcoal/60">
-                Max Guests
+                Maximum Guests
               </span>
               <input
                 type="number"
@@ -327,49 +327,9 @@ export default function ListingsPage() {
             </div>
           ) : (
             <div className="space-y-3">
-              {results.map((p) => {
-                const promenade = (p.nearbyPlaces || []).find((n) =>
-                  `${n.name}`.toLowerCase().includes("promenade"));
-                const congress = (p.nearbyPlaces || []).find((n) =>
-                  `${n.name}`.toLowerCase().includes("congress"));
-                return (
-                  <div key={p.id}
-                    className="card-luxe flex flex-wrap items-center gap-4 p-3 transition hover:shadow-card sm:flex-nowrap">
-                    <Link to={`/property/${p.slug}`} className="shrink-0">
-                      <img loading="lazy" src={p.gallery?.[0]?.url} alt=""
-                        className="h-20 w-28 rounded-xl object-cover" />
-                    </Link>
-                    <div className="min-w-0 flex-1">
-                      <Link to={`/property/${p.slug}`}
-                        className="block truncate font-serif text-base font-bold text-charcoal hover:text-gold">
-                        {p.title}
-                      </Link>
-                      <p className="truncate text-xs text-charcoal/55">
-                        {p.location}{p.propertyType ? ` · ${p.propertyType}` : ""}
-                      </p>
-                      <p className="mt-0.5 text-[11px] text-charcoal/45">
-                        {promenade ? `Promenade ${promenade.distance}` : ""}
-                        {promenade && congress ? " · " : ""}
-                        {congress ? `Congress ${congress.distance}` : ""}
-                      </p>
-                    </div>
-                    <div className="flex shrink-0 gap-4 text-center text-xs font-bold text-charcoal/70">
-                      <span>{p.bedrooms}<span className="block font-normal text-charcoal/45">Beds</span></span>
-                      <span>{p.bathrooms}<span className="block font-normal text-charcoal/45">Baths</span></span>
-                      {p.maxGuests && (
-                        <span>{p.maxGuests}<span className="block font-normal text-charcoal/45">Guests</span></span>
-                      )}
-                    </div>
-                    <div className="shrink-0 text-right">
-                      <p className="text-sm font-bold text-charcoal">{p.price}</p>
-                    </div>
-                    <div className="w-full shrink-0 sm:w-auto">
-                      <AddToDelegationButton property={p} variant="button"
-                        className="w-full justify-center px-4 py-2 text-xs sm:w-auto" />
-                    </div>
-                  </div>
-                );
-              })}
+              {results.map((p) => (
+                <PropertyCard key={p.id} property={p} variant="list" />
+              ))}
             </div>
           )}
         </div>

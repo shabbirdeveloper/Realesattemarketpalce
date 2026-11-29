@@ -49,7 +49,7 @@
     @apply text-xs font-semibold uppercase tracking-luxe text-gold;
   }
   .btn {
-    @apply inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-full px-5 py-3 text-sm font-bold transition-all duration-300 sm:px-7 sm:py-3.5;
+    @apply inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-full px-5 py-3 text-sm font-bold transition-all duration-300 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold sm:px-7 sm:py-3.5;
   }
   .btn-primary {
     @apply btn bg-charcoal text-white hover:bg-gold hover:shadow-gold;
@@ -58,7 +58,7 @@
     @apply btn bg-gold text-white hover:bg-charcoal hover:shadow-soft;
   }
   .btn-outline {
-    @apply btn border border-charcoal/15 bg-white text-charcoal hover:border-gold hover:text-gold;
+    @apply btn border border-charcoal/15 bg-white text-charcoal hover:border-charcoal hover:bg-charcoal hover:text-white;
   }
   .btn-ghost {
     @apply btn text-charcoal hover:text-gold;

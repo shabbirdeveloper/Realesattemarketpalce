@@ -48,14 +48,14 @@ export default function FilterFields({ filters, set, includeSort = true }) {
         </IconField>
       </Labelled>
 
-      <Labelled label="Location">
+      <Labelled label="Select Location">
         <IconField icon={MapPin}>
           <select
             value={filters.location}
             onChange={(e) => set("location", e.target.value)}
             className="field-luxe pl-9 appearance-none"
           >
-            <option value="">All Locations</option>
+            <option value="">All</option>
             {locations.map((l) => (
               <option key={l}>{l}</option>
             ))}
@@ -63,20 +63,31 @@ export default function FilterFields({ filters, set, includeSort = true }) {
         </IconField>
       </Labelled>
 
-      <Labelled label="Property Type">
-        <IconField icon={Home}>
-          <select
-            value={filters.propertyType}
-            onChange={(e) => set("propertyType", e.target.value)}
-            className="field-luxe pl-9 appearance-none"
-          >
-            <option value="">All Types</option>
-            {propertyTypes.map((t) => (
-              <option key={t}>{t}</option>
-            ))}
-          </select>
-        </IconField>
-      </Labelled>
+      <div className="flex flex-col gap-1.5 sm:col-span-2 lg:col-span-3">
+        <span className="text-xs font-medium uppercase tracking-wide text-charcoal/50">
+          Property Type
+        </span>
+        <div className="flex flex-wrap gap-x-5 gap-y-2">
+          {propertyTypes.map((t) => {
+            const list = String(filters.propertyType || "").split(",").filter(Boolean);
+            const on = list.includes(t);
+            return (
+              <label key={t} className="flex cursor-pointer items-center gap-2 text-sm text-charcoal/80">
+                <input
+                  type="checkbox"
+                  checked={on}
+                  onChange={() => {
+                    const next = on ? list.filter((x) => x !== t) : [...list, t];
+                    set("propertyType", next.join(","));
+                  }}
+                  className="h-4 w-4 rounded border-charcoal/30 accent-[#B8924A]"
+                />
+                {t}
+              </label>
+            );
+          })}
+        </div>
+      </div>
 
       <Labelled label="Min Price (CHF)">
         <input
@@ -101,54 +112,42 @@ export default function FilterFields({ filters, set, includeSort = true }) {
       </Labelled>
 
       <Labelled label="Bedrooms">
-        <IconField icon={BedDouble}>
-          <select
-            value={filters.bedrooms}
-            onChange={(e) => set("bedrooms", e.target.value)}
-            className="field-luxe pl-9 appearance-none"
-          >
-            <option value="">Any</option>
-            {["1", "2", "3+"].map((n) => (
-              <option key={n} value={n}>
-                {n}
-              </option>
-            ))}
-          </select>
-        </IconField>
+        <input
+          type="number"
+          min="1"
+          max="25"
+          inputMode="numeric"
+          placeholder="Any"
+          value={filters.bedrooms}
+          onChange={(e) => set("bedrooms", e.target.value)}
+          className="field-luxe"
+        />
       </Labelled>
 
-      <Labelled label="Washrooms">
-        <IconField icon={Bath}>
-          <select
-            value={filters.bathrooms}
-            onChange={(e) => set("bathrooms", e.target.value)}
-            className="field-luxe pl-9 appearance-none"
-          >
-            <option value="">Any</option>
-            {["1", "2", "3+"].map((n) => (
-              <option key={n} value={n}>
-                {n}
-              </option>
-            ))}
-          </select>
-        </IconField>
+      <Labelled label="Bathrooms">
+        <input
+          type="number"
+          min="1"
+          max="25"
+          inputMode="numeric"
+          placeholder="Any"
+          value={filters.bathrooms}
+          onChange={(e) => set("bathrooms", e.target.value)}
+          className="field-luxe"
+        />
       </Labelled>
 
-      <Labelled label="Max Guests">
-        <IconField icon={Users}>
-          <select
-            value={filters.guests}
-            onChange={(e) => set("guests", e.target.value)}
-            className="field-luxe pl-9 appearance-none"
-          >
-            <option value="">Any</option>
-            {["1", "2", "3", "4", "5", "6+"].map((n) => (
-              <option key={n} value={n}>
-                {n} Guests
-              </option>
-            ))}
-          </select>
-        </IconField>
+      <Labelled label="Maximum Guests">
+        <input
+          type="number"
+          min="1"
+          max="25"
+          inputMode="numeric"
+          placeholder="Any"
+          value={filters.guests}
+          onChange={(e) => set("guests", e.target.value)}
+          className="field-luxe"
+        />
       </Labelled>
 
       <Labelled label="Min Size (m²)">

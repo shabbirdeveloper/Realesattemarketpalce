@@ -289,7 +289,7 @@ export default function SearchBar({ maxPrice = 100000, totalCount = 0 }) {
             onChange={(e) => setLocation(e.target.value)}
             className="field-luxe pl-9 appearance-none"
           >
-            <option value="">Select Location</option>
+            <option value="">All</option>
             {locations.map((l) => (
               <option key={l} value={l}>
                 {l}
@@ -302,7 +302,7 @@ export default function SearchBar({ maxPrice = 100000, totalCount = 0 }) {
       {/* Bedrooms / Washrooms / Guests / Sort */}
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
         <label className="flex flex-col gap-1.5">
-          <Label>No. of Bedrooms</Label>
+          <Label>Bedrooms</Label>
           <input
             type="number"
             min="1"
@@ -316,7 +316,7 @@ export default function SearchBar({ maxPrice = 100000, totalCount = 0 }) {
         </label>
 
         <label className="flex flex-col gap-1.5">
-          <Label>No. of Washrooms</Label>
+          <Label>Bathrooms</Label>
           <input
             type="number"
             min="1"
@@ -330,7 +330,7 @@ export default function SearchBar({ maxPrice = 100000, totalCount = 0 }) {
         </label>
 
         <label className="flex flex-col gap-1.5">
-          <Label>Max Guests</Label>
+          <Label>Maximum Guests</Label>
           <input
             type="number"
             min="1"

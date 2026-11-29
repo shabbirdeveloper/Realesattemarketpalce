@@ -185,11 +185,6 @@ export default function PropertyDetailPage() {
           </div>
         </div>
 
-        {property.shortDescription && (
-          <p className="mt-3 max-w-3xl text-sm leading-relaxed text-charcoal/60 sm:text-base">
-            {property.shortDescription}
-          </p>
-        )}
 
 
         {/* Gallery — guests see only the first photo */}
@@ -243,6 +238,12 @@ export default function PropertyDetailPage() {
         <div className="mt-6">
           <PropertyFeatureCards property={property} />
         </div>
+
+        {property.shortDescription && (
+          <p className="mt-3 max-w-3xl text-sm leading-relaxed text-charcoal/60 sm:text-base">
+            {property.shortDescription}
+          </p>
+        )}
 
         {/* Locked content for guests */}
         {!full && (
