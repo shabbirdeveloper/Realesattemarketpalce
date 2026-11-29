@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Link } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import { Briefcase, X, Check, Plus } from "lucide-react";
 import { useAuth } from "../context/AuthContext.jsx";
 import { supabase } from "../lib/supabase.js";
@@ -14,7 +14,7 @@ import {
  *  - Pending agent     → awaiting-approval notice
  *  - Approved agent    → pick (or create) a delegation and add the property
  */
-export default function AddToDelegationButton({ property, variant = "icon", className = "" }) {
+export default function AddToDelegationButton({ property, variant = "icon", className = "", requestBook = false }) {
   const { user, role, agent } = useAuth();
   const [open, setOpen] = useState(false);
   const [done, setDone] = useState(false);
@@ -40,8 +40,9 @@ export default function AddToDelegationButton({ property, variant = "icon", clas
           <img loading="lazy" src="/delegation-icon2.png" alt="" className="h-5 w-5 object-contain" />
         </button>
       ) : (
-        <button onClick={onClick} className={`btn-outline ${className}`}>
-          <img loading="lazy" src="/delegation-icon2.png" alt="" className="h-5 w-5 object-contain" /> Add to Delegation
+        <button onClick={onClick} className={`${requestBook ? "btn-gold" : "btn-outline"} ${className}`}>
+          {!requestBook && <img loading="lazy" src="/delegation-icon2.png" alt="" className="h-5 w-5 object-contain" />}
+          {requestBook ? "Request Book" : "Add to Delegation"}
         </button>
       )}
 
@@ -54,7 +55,7 @@ export default function AddToDelegationButton({ property, variant = "icon", clas
                 {mode === "auth" ? "Agent Access Required"
                   : mode === "pending" ? "Awaiting Approval"
                   : mode === "admin" ? "Add to Delegation (Admin)"
-                  : "Add to Delegation"}
+                  : requestBook ? "Request Book — pick delegation" : "Add to Delegation"}
               </h3>
               <button onClick={() => setOpen(false)}><X className="h-5 w-5 text-charcoal/50" /></button>
             </div>
@@ -103,7 +104,7 @@ export default function AddToDelegationButton({ property, variant = "icon", clas
                   <Link to="/agent/delegations" className="btn-gold mt-5 w-full py-3">Open My Delegations</Link>
                 </div>
               ) : (
-                <Picker property={property} agent={agent} onDone={() => {
+                <Picker property={property} agent={agent} autoSend={requestBook} onDone={() => {
                   setDone(true);
                   window.dispatchEvent(new Event("basket-changed"));
                 }} />
@@ -155,7 +156,8 @@ function AdminPicker({ property, onDone }) {
   );
 }
 
-function Picker({ property, agent, onDone, adminLinks = false }) {
+function Picker({ property, agent, onDone, adminLinks = false, autoSend = false }) {
+  const navigate = useNavigate();
   const [dels, setDels] = useState(null);
   const [groups, setGroups] = useState([]);
   const [groupId, setGroupId] = useState("");
@@ -191,6 +193,12 @@ function Picker({ property, agent, onDone, adminLinks = false }) {
       });
       setAddedIds((a) => [...a, d.id]);
       window.dispatchEvent(new Event("basket-changed"));
+      if (autoSend && !adminLinks) {
+        // Request Book: jump straight into the delegation and auto-send
+        // the proposal to the client (same flow as "Request to Client").
+        navigate(`/agent/delegations/${d.id}?autosend=1`);
+        return;
+      }
     } catch (e) { alert(e.message); }
     setAddingId(null);
   };

@@ -227,12 +227,12 @@ export default function PropertyDetailPage() {
             <Heart className={`h-4 w-4 sm:h-5 sm:w-5 ${isSaved(property.id) ? "fill-red-500 text-red-500" : ""}`} />
             {isSaved(property.id) ? "Saved" : "Wishlist"}
           </button>
-          <Link
-            to={`/contact?property=${encodeURIComponent(property.title)}`}
-            className="btn-gold flex-1 justify-center whitespace-nowrap px-2 py-3 text-xs sm:flex-none sm:px-6 sm:py-3.5 sm:text-sm"
-          >
-            Request Book
-          </Link>
+          <AddToDelegationButton
+            property={property}
+            variant="button"
+            requestBook
+            className="flex-1 justify-center whitespace-nowrap px-2 py-3 text-xs sm:flex-none sm:px-6 sm:py-3.5 sm:text-sm"
+          />
           <button onClick={handleShare} className="btn-outline hidden px-6 py-3.5 sm:flex">
             <Share2 className="h-5 w-5" />
             Share

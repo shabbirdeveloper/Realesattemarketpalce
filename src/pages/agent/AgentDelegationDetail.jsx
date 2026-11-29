@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { useParams, Link } from "react-router-dom";
+import { useParams, Link, useSearchParams } from "react-router-dom";
 import {
   ArrowLeft, Plus, Trash2, Calendar, Users, Tag, Share2,
   FileText, CheckCircle2, AlertCircle, X, Copy, Sparkles,
@@ -21,6 +21,7 @@ import { locations } from "../../data/sampleProperties.js";
 
 export default function AgentDelegationDetail() {
   const { id } = useParams();
+  const [searchParams, setSearchParams] = useSearchParams();
   const { agent } = useAuth();
   const [d, setD] = useState(null);
   const [prices, setPrices] = useState({});    // itemId -> price row
@@ -173,6 +174,31 @@ export default function AgentDelegationDetail() {
 
   const whatsappProposal = (url) => {
     window.open(`https://wa.me/?text=${shareText(url)}`, "_blank");
+  };
+
+  // Arriving from "Request Book" (?autosend=1): run the same
+  // Request-to-Client flow automatically, exactly once.
+  useEffect(() => {
+    if (searchParams.get("autosend") !== "1") return;
+    if (!d || selected.length === 0 || busy) return;
+    setSearchParams({}, { replace: true });
+    requestToClient();
+    // eslint-disable-next-line
+  }, [d, selected.length]);
+
+  // One click: always build a fresh quotation from the current
+  // basket, then link + email it to the client. No extra steps.
+  const requestToClient = async () => {
+    setBusy("quote");
+    let q = null;
+    try {
+      await issueQuotation(id);
+      const qs = await listQuotations({ delegationId: id });
+      q = qs[0];
+      await load();
+    } catch (e) { alert(e.message); setBusy(""); return; }
+    setBusy("");
+    if (q) await doShare(q);
   };
 
   const doShare = async (q) => {
@@ -540,20 +566,7 @@ export default function AgentDelegationDetail() {
               /* Before client approval → send the proposal to the client */
               <button
                 disabled={!!busy}
-                onClick={async () => {
-                  // One click: always build a fresh quotation from the current
-                  // basket, then link + email it to the client. No extra steps.
-                  setBusy("quote");
-                  let q = null;
-                  try {
-                    await issueQuotation(id);
-                    const qs = await listQuotations({ delegationId: id });
-                    q = qs[0];
-                    await load();
-                  } catch (e) { alert(e.message); setBusy(""); return; }
-                  setBusy("");
-                  if (q) await doShare(q);
-                }}
+                onClick={requestToClient}
                 className="btn-gold flex-1 justify-center whitespace-nowrap px-2 py-3 text-xs sm:text-sm">
                 <Share2 className="h-4 w-4" />
                 {quotes[0]?.client_status === "rejected" || quotes[0]?.client_status === "changes_requested"
