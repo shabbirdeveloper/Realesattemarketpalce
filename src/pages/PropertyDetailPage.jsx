@@ -206,13 +206,8 @@ export default function PropertyDetailPage() {
           )}
         </div>
 
-        {/* Feature cards */}
-        <div className="mt-8">
-          <PropertyFeatureCards property={property} />
-        </div>
-
-        {/* Action buttons — one line on mobile: Delegation · Download · Wishlist */}
-        <div className="mt-6 flex gap-2 sm:flex-wrap sm:gap-3">
+        {/* Action buttons — right after the photos: Delegation · Download · Wishlist */}
+        <div className="mt-5 flex gap-2 sm:flex-wrap sm:gap-3">
           <AddToDelegationButton
             property={property}
             variant="button"
@@ -236,6 +231,11 @@ export default function PropertyDetailPage() {
             <Share2 className="h-5 w-5" />
             Share
           </button>
+        </div>
+
+        {/* Feature cards */}
+        <div className="mt-6">
+          <PropertyFeatureCards property={property} />
         </div>
 
         {/* Locked content for guests */}
