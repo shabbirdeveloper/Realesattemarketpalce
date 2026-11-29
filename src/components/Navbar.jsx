@@ -56,15 +56,13 @@ const adminNavLinks = [
   { to: "/admin/report", label: "Report", icon: BarChart3 },
 ];
 
+// Public navbar — same style and tone as the agent/admin bars
 const navLinks = [
-  { to: "/", label: "Home", end: true },
-  { to: "/listings", label: "Listings" },
-  { to: "/listings?status=For+Sale", label: "Buy & Sell" },
-  { to: "/listings?status=For+Rent", label: "Rent" },
-  { to: "/agents", label: "Agents" },
-  { to: "/wishlist", label: "Wishlist" },
-  { to: "/about", label: "About Us" },
-  { to: "/contact", label: "Contact" },
+  { to: "/", label: "Home", end: true, icon: HomeIcon },
+  { to: "/listings", label: "Properties", icon: Building2 },
+  { to: "/wishlist", label: "Wishlist", icon: Heart },
+  { to: "/about", label: "About Us", icon: User },
+  { to: "/contact", label: "Contact", icon: MessageSquare },
 ];
 
 export default function Navbar() {
