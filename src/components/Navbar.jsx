@@ -143,11 +143,9 @@ export default function Navbar() {
 
         <div className="flex items-center gap-2 sm:gap-3">
           <span className="hidden lg:block"><NavbarBasket /></span>
-          {/* mobile: notifications instead of basket/account (both live in the bottom bar) */}
-          {user && <span className="lg:hidden"><NotificationsBell /></span>}
           <Link
             to="/wishlist"
-            className="relative flex h-11 w-11 items-center justify-center rounded-full border border-charcoal/10 text-charcoal transition hover:border-gold hover:text-gold"
+            className="relative hidden h-11 w-11 items-center justify-center rounded-full border border-charcoal/10 text-charcoal transition hover:border-gold hover:text-gold lg:flex"
             aria-label="Wishlist"
           >
             <Heart className="h-5 w-5" />
@@ -232,6 +230,22 @@ export default function Navbar() {
       {open && (
         <div className="absolute inset-x-0 top-full mt-2 max-h-[70vh] overflow-y-auto rounded-3xl border border-gold/20 bg-white shadow-[0_14px_40px_rgba(0,0,0,0.16)] lg:hidden">
           <ul className="flex flex-col px-4 py-4">
+            {/* Wishlist + Notifications live in this menu on mobile */}
+            <li className="mb-1 flex items-center justify-between border-b border-charcoal/[0.06] pb-3">
+              <Link
+                to="/wishlist"
+                className="flex items-center gap-2.5 rounded-lg px-2 py-2 text-sm font-semibold uppercase tracking-wider text-charcoal/80 transition hover:bg-cloud hover:text-gold"
+              >
+                <Heart className="h-4 w-4 text-gold" />
+                Wishlist
+                {count > 0 && (
+                  <span className="flex h-5 min-w-[20px] items-center justify-center rounded-full bg-gold px-1 text-[10px] font-semibold text-white">
+                    {count}
+                  </span>
+                )}
+              </Link>
+              {user && <NotificationsBell />}
+            </li>
             {links.map((link) => (
               <li key={link.label}>
                 <Link

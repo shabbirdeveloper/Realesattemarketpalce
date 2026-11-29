@@ -138,16 +138,6 @@ export default function ListingsPage() {
             />
           </div>
 
-          <div className="mb-5 rounded-xl bg-cloud px-4 py-3">
-            <PriceRangeSlider
-              min={0}
-              max={sliderMax}
-              step={sliderStep}
-              value={priceValue}
-              onChange={handlePrice}
-            />
-          </div>
-
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
             <label className="flex flex-col gap-1.5">
               <span className="text-xs font-semibold uppercase tracking-wide text-charcoal/60">
@@ -222,6 +212,15 @@ export default function ListingsPage() {
 
           {moreOpen && (
             <div className="mt-6 border-t border-charcoal/[0.06] pt-6">
+              <div className="mb-5 rounded-xl bg-cloud px-4 py-3">
+                <PriceRangeSlider
+                  min={0}
+                  max={sliderMax}
+                  step={sliderStep}
+                  value={priceValue}
+                  onChange={handlePrice}
+                />
+              </div>
               <FilterFields filters={filters} set={set} includeSort={false} />
             </div>
           )}
