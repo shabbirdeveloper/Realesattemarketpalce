@@ -1,6 +1,6 @@
 import { Link } from "react-router-dom";
-import { Heart, MapPin, ArrowRight, CalendarDays, BedDouble, Bath, Users, Footprints, Car, Flame } from "lucide-react";
-import SpecGrid, { nearbyDistance, congressTravel } from "./SpecGrid.jsx";
+import { Heart, MapPin, ArrowRight, CalendarDays, BedDouble, Bath, Users, Footprints, Car, Flame, Maximize, Navigation } from "lucide-react";
+import { nearbyDistance, congressTravel } from "./SpecGrid.jsx";
 import { useSaved } from "../context/SavedContext.jsx";
 import { imgUrl } from "../utils/media.js";
 import AddToDelegationButton from "./AddToDelegationButton.jsx";
@@ -19,29 +19,52 @@ export default function PropertyCard({ property, variant = "grid" }) {
   const saved = isSaved(property.id);
   const list = variant === "list";
 
+  // Compact facts box — all info, ~half the height of the old grid
+  const COMMERCIAL = ["Commercial", "Office", "Event Space", "Restaurant", "Shop", "Spa"];
+  const isCommercial = COMMERCIAL.includes(property.propertyType);
+  const num = (v) => (Number(v) > 0 ? v : "\u2014");
+  const congressKm =
+    nearbyDistance(property.nearbyPlaces, "congress") || property.distanceFromCityCenter;
+  const travel = congressTravel(congressKm);
+  const Fact = ({ icon: Icon, children }) => (
+    <span className="inline-flex items-center gap-1.5 whitespace-nowrap">
+      <Icon className="h-3.5 w-3.5 shrink-0 text-gold" />
+      {children}
+    </span>
+  );
+  const Row = ({ children }) => (
+    <div className="flex flex-wrap items-center gap-x-4 gap-y-1 px-3 py-2">{children}</div>
+  );
   const specs = (
-    <SpecGrid
-      className="rounded-xl"
-      rows={[
-        [
-          { label: "Check-in", icon: CalendarDays, value: "16 Jan 2027" },
-          { label: "Check-out", icon: CalendarDays, value: "23 Jan 2027" },
-        ],
-        [
-          { label: "Bedrooms", icon: BedDouble, value: property.bedrooms },
-          { label: "Bathrooms", icon: Bath, value: property.bathrooms },
-          { label: "Max Guests", icon: Users, value: property.maxGuests ?? property.bedrooms },
-        ],
-        [
-          { label: "Promenade", icon: Footprints, value: nearbyDistance(property.nearbyPlaces, "promenade") },
-          { label: "Congress Center", icon: MapPin, value: nearbyDistance(property.nearbyPlaces, "congress") || property.distanceFromCityCenter },
-        ],
-        [
-          { label: "Drive to Congress", icon: Car, value: congressTravel(nearbyDistance(property.nearbyPlaces, "congress") || property.distanceFromCityCenter)?.drive },
-          { label: "Walk to Congress", icon: Footprints, value: congressTravel(nearbyDistance(property.nearbyPlaces, "congress") || property.distanceFromCityCenter)?.walk },
-        ],
-      ]}
-    />
+    <div className="divide-y divide-charcoal/[0.06] rounded-xl border border-charcoal/[0.08] text-[13px] font-medium text-charcoal/80">
+      <Row>
+        <Fact icon={CalendarDays}>16 Jan – 23 Jan 2027</Fact>
+      </Row>
+      <Row>
+        {isCommercial ? (
+          <>
+            <Fact icon={Users}>Capacity {num(property.maxGuests)}</Fact>
+            <Fact icon={Maximize}>{property.size || "\u2014"}</Fact>
+          </>
+        ) : (
+          <>
+            <Fact icon={BedDouble}>{num(property.bedrooms)} Beds</Fact>
+            <Fact icon={Bath}>{num(property.bathrooms)} Baths</Fact>
+            <Fact icon={Users}>{num(property.maxGuests ?? property.bedrooms)} Guests</Fact>
+          </>
+        )}
+      </Row>
+      <Row>
+        <Fact icon={MapPin}>Congress {congressKm || "\u2014"}</Fact>
+        <Fact icon={Car}>{travel?.drive || "\u2014"}</Fact>
+        <Fact icon={Footprints}>{travel?.walk || "\u2014"}</Fact>
+      </Row>
+      <Row>
+        <Fact icon={Navigation}>
+          Promenade {nearbyDistance(property.nearbyPlaces, "promenade") || "\u2014"}
+        </Fact>
+      </Row>
+    </div>
   );
 
   const info = (
