@@ -97,7 +97,8 @@ export default function PropertyGallery({ images = [], title }) {
         )}
 
         {/* Counter + expand */}
-        <span className="absolute right-4 top-4 flex items-center gap-2">
+        {/* hidden on mobile for a clean photo — swipe / tap still work */}
+        <span className="absolute right-4 top-4 hidden items-center gap-2 sm:flex">
           <span className="rounded-full bg-charcoal/55 px-3 py-1.5 text-xs font-bold text-white backdrop-blur">
             {index + 1} / {count}
           </span>
@@ -115,14 +116,14 @@ export default function PropertyGallery({ images = [], title }) {
           <>
             <button
               onClick={() => manual(prev)}
-              className="absolute left-3 top-1/2 flex h-11 w-11 -translate-y-1/2 items-center justify-center rounded-full bg-white/85 text-charcoal shadow-soft backdrop-blur transition hover:bg-gold hover:text-white"
+              className="absolute left-3 top-1/2 hidden h-11 w-11 sm:flex -translate-y-1/2 items-center justify-center rounded-full bg-white/85 text-charcoal shadow-soft backdrop-blur transition hover:bg-gold hover:text-white"
               aria-label="Previous photo"
             >
               <ChevronLeft className="h-5 w-5" />
             </button>
             <button
               onClick={() => manual(next)}
-              className="absolute right-3 top-1/2 flex h-11 w-11 -translate-y-1/2 items-center justify-center rounded-full bg-white/85 text-charcoal shadow-soft backdrop-blur transition hover:bg-gold hover:text-white"
+              className="absolute right-3 top-1/2 hidden h-11 w-11 sm:flex -translate-y-1/2 items-center justify-center rounded-full bg-white/85 text-charcoal shadow-soft backdrop-blur transition hover:bg-gold hover:text-white"
               aria-label="Next photo"
             >
               <ChevronRight className="h-5 w-5" />
