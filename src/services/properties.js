@@ -143,6 +143,14 @@ const LIST_SELECT = `
   nearby:nearby_places(type,name,distance,sort_order)
 `;
 
+/** IDs of properties reserved/booked by 2+ different agents ("High Demand"). */
+export async function getHighDemandIds() {
+  if (!isSupabaseConfigured) return [];
+  const { data, error } = await supabase.rpc("high_demand_properties");
+  if (error) return []; // SQL not run yet → simply no badges
+  return (data || []).map((r) => (typeof r === "string" ? r : r.high_demand_properties ?? r.id ?? r));
+}
+
 export async function getAllProperties() {
   if (!isSupabaseConfigured) return sampleProperties;
   const { data, error } = await supabase
