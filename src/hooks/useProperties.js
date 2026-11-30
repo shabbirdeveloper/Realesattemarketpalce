@@ -31,7 +31,11 @@ export function useProperties() {
   const visible = useMemo(() => {
     if (agent?.restricted && Array.isArray(agent.allowedPropertyIds)) {
       const ok = new Set(agent.allowedPropertyIds);
-      return properties.filter((p) => ok.has(p.id));
+      // _forceVisible: even if admin hid these from the public catalog,
+      // the assigned (logged-in) agent still sees them.
+      return properties
+        .filter((p) => ok.has(p.id))
+        .map((p) => ({ ...p, _forceVisible: true }));
     }
     return properties;
   }, [properties, agent]);

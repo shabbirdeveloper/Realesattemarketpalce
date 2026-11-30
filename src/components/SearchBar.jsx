@@ -60,7 +60,7 @@ export default function SearchBar({ maxPrice = 100000, totalCount = 0 }) {
     const words = specs.words;
     const scored = [];
     for (const p of properties) {
-      if (p.visiblePublic === false || p.archivedAt) continue;
+      if ((p.visiblePublic === false && !p._forceVisible) || p.archivedAt) continue;
       if (!matchesSmartSpecs(p, specs)) continue;
       const hay = `${p.title} ${p.address || ""} ${p.location || ""} ${
         p.propertyType || ""} ${p.propertyCode || ""} ${p.slug || ""} ${p.id || ""}`.toLowerCase();

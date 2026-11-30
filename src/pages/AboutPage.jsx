@@ -48,7 +48,7 @@ export default function AboutPage() {
           <div>
             <span className="eyebrow">About Rebook</span>
             <h1 className="mt-3 font-serif text-3xl font-semibold leading-tight text-charcoal sm:text-4xl lg:text-5xl">
-              Switzerland's home for premium real estate
+              Switzerland's home for exceptional stays
             </h1>
             <p className="mt-5 leading-relaxed text-charcoal/65">
               For over fifteen years, Rebook has connected discerning
