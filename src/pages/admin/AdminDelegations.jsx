@@ -5,6 +5,16 @@ import { chf, revokeShareLink } from "../../services/booking.js";
 import PropertyCard from "../../components/PropertyCard.jsx";
 import { useProperties } from "../../hooks/useProperties.js";
 
+/** 1 Selected → 2 Offered (proposal sent) → 3 Reserved (client accepted / booked) → 4 Booked (paid). */
+function stageOf(d, it) {
+  const live = (d.bookings || []).filter((b) => b.status !== "Cancelled");
+  if (it.status === "booked") return live.some((b) => b.payment_status === "paid") ? 4 : 3;
+  if ((d.quotations || []).some((q) => q.client_status === "accepted")) return 3;
+  if (["pending", "approved"].includes(d.proposal_status) ||
+      (d.quotations || []).some((q) => (q.share_links || []).length)) return 2;
+  return 1;
+}
+
 /** Admin — all delegations across every agent, with drill-down. */
 export default function AdminDelegations() {
   const [rows, setRows] = useState(null);
@@ -18,8 +28,9 @@ export default function AdminDelegations() {
       .from("delegations")
       .select(`*, agents(name,email),
         delegation_items(*, properties(title,location), inventory_groups(name)),
-        quotations(id,number,version,total_minor,provisional,created_at,
-          share_links(id,expires_at,revoked_at))`)
+        quotations(id,number,version,total_minor,provisional,created_at,client_status,
+          share_links(id,expires_at,revoked_at)),
+        bookings(id,status,payment_status)`)
       .order("created_at", { ascending: false });
     if (!error) setRows(data || []);
     else setRows([]);
@@ -88,17 +99,13 @@ export default function AdminDelegations() {
                               <span className="text-charcoal/50">
                                 {it.units} unit{it.units > 1 ? "s" : ""}
                               </span>
-                              <span className="flex-1" />
-                              <span className={`rounded-full px-2.5 py-0.5 text-[11px] font-bold capitalize ${
-                                it.status === "booked" ? "bg-charcoal text-white" : "bg-gold/10 text-gold"}`}>
-                                {it.status}
-                              </span>
+
                             </div>
                           );
                           return p ? (
                             <div key={it.id} className="flex flex-col">
                               {meta}
-                              <div className="flex-1"><PropertyCard property={p} /></div>
+                              <div className="flex-1"><PropertyCard property={p} stage={stageOf(d, it)} /></div>
                             </div>
                           ) : (
                             <div key={it.id} className="card-luxe flex flex-col justify-center p-5 text-sm">

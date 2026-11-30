@@ -14,7 +14,10 @@ import { useFullAccess } from "./AgentLock.jsx";
  *
  * Hierarchy: image → town → name → address → specs → See Details.
  */
-export default function PropertyCard({ property, variant = "grid" }) {
+/** Process stages shown instead of "See Details" inside delegations. */
+const STAGES = ["Selected", "Offered", "Reserved", "Booked"];
+
+export default function PropertyCard({ property, variant = "grid", stage = null }) {
   const { isSaved, toggleSaved } = useSaved();
   const { full } = useFullAccess();
   const saved = isSaved(property.id);
@@ -114,13 +117,40 @@ export default function PropertyCard({ property, variant = "grid" }) {
 
       <div className="mt-auto" />
 
-      <Link
-        to={`/property/${property.slug}`}
-        className="btn-gold mt-4 w-full justify-center py-2.5 text-sm"
-      >
-        See Details
-        <ArrowRight className="h-4 w-4" />
-      </Link>
+      {stage ? (
+        /* Delegation process status — moves forward as the deal progresses */
+        <div className="mt-4" aria-label={`Status: ${STAGES[stage - 1]}`}>
+          <div
+            className={`flex w-full items-center justify-center rounded-full py-2.5 text-sm font-bold ${
+              stage === 4
+                ? "bg-emerald-600 text-white"
+                : stage === 3
+                ? "bg-charcoal text-white"
+                : stage === 2
+                ? "bg-gold text-white"
+                : "border border-charcoal/15 bg-white text-charcoal"
+            }`}
+          >
+            {STAGES[stage - 1]}
+          </div>
+          <div className="mt-2 grid grid-cols-4 gap-1.5">
+            {STAGES.map((t, i) => (
+              <div key={t} className="text-center">
+                <div className={`h-1 rounded-full ${i < stage ? (stage === 4 ? "bg-emerald-600" : "bg-gold") : "bg-charcoal/10"}`} />
+                <span className={`mt-1 block text-[10px] font-semibold ${i + 1 === stage ? "text-charcoal" : "text-charcoal/40"}`}>{t}</span>
+              </div>
+            ))}
+          </div>
+        </div>
+      ) : (
+        <Link
+          to={`/property/${property.slug}`}
+          className="btn-gold mt-4 w-full justify-center py-2.5 text-sm"
+        >
+          See Details
+          <ArrowRight className="h-4 w-4" />
+        </Link>
+      )}
     </div>
   );
 
