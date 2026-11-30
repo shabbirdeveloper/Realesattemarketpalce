@@ -78,10 +78,10 @@ export default function Navbar() {
   const { count } = useSaved();
   const { user, role, signOut } = useAuth();
   const full = useFullAccess();
-  const links =
-    role === "admin" ? adminNavLinks
-    : full && role === "agent" ? agentNavLinks
-    : navLinks;
+  // One identity: public visitors see the SAME navbar as agents.
+  // Protected links (Delegations/Bookings/Quotations) simply lead to the
+  // agent login for visitors who aren't signed in yet.
+  const links = role === "admin" ? adminNavLinks : agentNavLinks;
   const location = useLocation();
   const navigate = useNavigate();
 
