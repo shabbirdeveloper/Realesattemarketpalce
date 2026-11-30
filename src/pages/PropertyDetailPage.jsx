@@ -24,7 +24,8 @@ import { useSaved } from "../context/SavedContext.jsx";
 import AddToDelegationButton from "../components/AddToDelegationButton.jsx";
 import { EVENT_DATES } from "../config/event.js";
 import AgentLock, { useFullAccess } from "../components/AgentLock.jsx";
-import { Lock, Flame } from "lucide-react";
+import { Lock } from "lucide-react";
+import StageBadge from "../components/StageBadge.jsx";
 
 export default function PropertyDetailPage() {
   const { slug } = useParams();
@@ -144,12 +145,10 @@ export default function PropertyDetailPage() {
                 <span className="inline-flex items-center rounded-full border border-gold/30 bg-gold/[0.07] px-2.5 py-0.5 text-[10px] font-semibold uppercase tracking-[0.14em] text-gold">
                   {statusLabel(property.status)}
                 </span>
-                {allProperties.some((p) => p.id === property.id && p.highDemand) && (
-                  <span title="Reserved by more than one agent"
-                    className="inline-flex items-center gap-1 rounded-full bg-gold px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-[0.14em] text-white">
-                    <Flame className="h-3 w-3" /> High Demand
-                  </span>
-                )}
+                <StageBadge
+                  stage={allProperties.find((p) => p.id === property.id)?.stage || "available"}
+                  className="!py-0.5 !shadow-none ring-1 ring-charcoal/10"
+                />
               </span>
               <span className="lg:hidden">
                 {full ? (

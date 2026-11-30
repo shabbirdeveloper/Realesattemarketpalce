@@ -1,10 +1,11 @@
 import { Link } from "react-router-dom";
-import { Heart, MapPin, ArrowRight, CalendarDays, BedDouble, Bath, Users, Footprints, Car, Flame, Maximize, Navigation } from "lucide-react";
+import { Heart, MapPin, ArrowRight, CalendarDays, BedDouble, Bath, Users, Footprints, Car, Maximize, Navigation } from "lucide-react";
 import { nearbyDistance, congressTravel } from "./SpecGrid.jsx";
 import { useSaved } from "../context/SavedContext.jsx";
 import { imgUrl } from "../utils/media.js";
 import { addressExtra } from "../utils/address.js";
 import AddToDelegationButton from "./AddToDelegationButton.jsx";
+import StageBadge from "./StageBadge.jsx";
 import { useFullAccess } from "./AgentLock.jsx";
 
 /**
@@ -173,17 +174,11 @@ export default function PropertyCard({ property, variant = "grid", stage = null 
         />
       </Link>
 
-      {/* Top-right stack: High Demand → Save → Add to delegation */}
+      {/* Live status — photo top-left corner */}
+      {property.stage && <StageBadge stage={property.stage} className="absolute left-3 top-3" />}
+
+      {/* Top-right stack: Save → Add to delegation */}
       <div className="absolute right-3 top-3 flex flex-col items-end gap-2">
-        {property.highDemand && (
-          <span
-            title="Reserved by more than one agent"
-            className="flex items-center gap-1 whitespace-nowrap rounded-full bg-gold px-2.5 py-1 text-[10px] font-bold uppercase tracking-wide text-white shadow-soft"
-          >
-            <Flame className="h-3.5 w-3.5" />
-            High Demand
-          </span>
-        )}
         <button
           onClick={() => toggleSaved(property.id)}
           aria-label={saved ? "Remove from wishlist" : "Add to wishlist"}

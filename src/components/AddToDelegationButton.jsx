@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { refreshPropertyStages } from "../hooks/useProperties.js";
 import { Link, useNavigate } from "react-router-dom";
 import { Briefcase, X, Check, Plus } from "lucide-react";
 import { useAuth } from "../context/AuthContext.jsx";
@@ -194,6 +195,7 @@ function Picker({ property, agent, onDone, adminLinks = false, autoSend = false 
         guests: d.total_guests || null,
       });
       setAddedIds((a) => [...a, d.id]);
+      refreshPropertyStages(); // badge becomes "High Demand"
       window.dispatchEvent(new Event("basket-changed"));
       if (autoSend && !adminLinks) {
         // Request Book: jump straight into the delegation and auto-send

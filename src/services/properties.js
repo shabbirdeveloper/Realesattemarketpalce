@@ -151,6 +151,14 @@ export async function getHighDemandIds() {
   return (data || []).map((r) => (typeof r === "string" ? r : r.high_demand_properties ?? r.id ?? r));
 }
 
+/** Live status per property: { [id]: "high_demand" | "offered" | "booked" } (others = available). */
+export async function getPropertyStages() {
+  if (!isSupabaseConfigured) return {};
+  const { data, error } = await supabase.rpc("property_stages");
+  if (error) return {}; // SQL not run yet → everything shows Available
+  return Object.fromEntries((data || []).map((r) => [r.property_id, r.stage]));
+}
+
 export async function getAllProperties() {
   if (!isSupabaseConfigured) return sampleProperties;
   const { data, error } = await supabase

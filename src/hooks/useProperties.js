@@ -4,6 +4,7 @@ import {
   getAllProperties,
   getPropertyBySlug,
   getHighDemandIds,
+  getPropertyStages,
 } from "../services/properties.js";
 
 /** Module-level cache: the list is fetched once and shared everywhere. */
@@ -11,6 +12,10 @@ let _cache = null;
 let _promise = null;
 let _hotCache = null;
 let _hotPromise = null;
+let _stageCache = null;
+let _stagePromise = null;
+/** Call after a delegation / proposal / payment change so badges refresh. */
+export function refreshPropertyStages() { _stageCache = null; _stagePromise = null; }
 
 /** Load all properties with loading/error state (cached). */
 export function useProperties() {
@@ -42,10 +47,24 @@ export function useProperties() {
     return () => { active = false; };
   }, [user]);
 
+  // Live status: Available → High Demand → Offered → Booked
+  const [stages, setStages] = useState(_stageCache);
+  useEffect(() => {
+    if (!user || _stageCache) return;
+    let active = true;
+    _stagePromise = _stagePromise || getPropertyStages().then((m) => (_stageCache = m));
+    _stagePromise.then((m) => active && setStages(m)).catch(() => {});
+    return () => { active = false; };
+  }, [user]);
+
   const visible = useMemo(() => {
     // Catalog is for signed-in users only — guests see nothing.
     if (!user) return [];
-    const mark = (p) => (hot && hot.has(p.id) ? { ...p, highDemand: true } : p);
+    const mark = (p) => ({
+      ...p,
+      stage: (stages && stages[p.id]) || "available",
+      highDemand: !!(hot && hot.has(p.id)),
+    });
     if (agent?.restricted && Array.isArray(agent.allowedPropertyIds)) {
       const ok = new Set(agent.allowedPropertyIds);
       // _forceVisible: even if admin hid these from the public catalog,
@@ -54,8 +73,8 @@ export function useProperties() {
         .filter((p) => ok.has(p.id))
         .map((p) => mark({ ...p, _forceVisible: true }));
     }
-    return hot ? properties.map(mark) : properties;
-  }, [properties, user, agent, hot]);
+    return properties.map(mark);
+  }, [properties, user, agent, hot, stages]);
 
   return { properties: visible, loading, error };
 }
