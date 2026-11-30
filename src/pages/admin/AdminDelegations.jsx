@@ -2,12 +2,16 @@ import { useEffect, useState } from "react";
 import { Briefcase, ChevronDown, Link2Off } from "lucide-react";
 import { supabase } from "../../lib/supabase.js";
 import { chf, revokeShareLink } from "../../services/booking.js";
+import PropertyCard from "../../components/PropertyCard.jsx";
+import { useProperties } from "../../hooks/useProperties.js";
 
 /** Admin — all delegations across every agent, with drill-down. */
 export default function AdminDelegations() {
   const [rows, setRows] = useState(null);
   const [q, setQ] = useState("");
   const [open, setOpen] = useState(null);
+  const { properties } = useProperties();
+  const byId = Object.fromEntries(properties.map((p) => [p.id, p]));
 
   const load = async () => {
     const { data, error } = await supabase
@@ -69,24 +73,43 @@ export default function AdminDelegations() {
 
                 {expanded && (
                   <div className="border-t border-charcoal/[0.06]">
-                    <div className="divide-y divide-charcoal/[0.04]">
-                      {items.map((it) => (
-                        <div key={it.id} className="flex flex-wrap items-center gap-2 px-5 py-2.5 text-sm">
-                          <span className="font-semibold text-charcoal">
-                            {it.properties?.title}{it.inventory_groups?.name ? ` — ${it.inventory_groups.name}` : ""}
-                          </span>
-                          <span className="text-charcoal/50">
-                            {it.check_in} → {it.check_out} · {it.units} unit{it.units > 1 ? "s" : ""}
-                          </span>
-                          <span className="flex-1" />
-                          <span className={`rounded-full px-2.5 py-0.5 text-[11px] font-bold ${
-                            it.status === "booked" ? "bg-charcoal text-white" : "bg-gold/10 text-gold"}`}>
-                            {it.status}
-                          </span>
-                        </div>
-                      ))}
-                      {items.length === 0 && <p className="px-5 py-3 text-sm text-charcoal/45">Empty basket.</p>}
-                    </div>
+                    {/* Same property cards as the Properties section */}
+                    {items.length === 0 ? (
+                      <p className="px-5 py-3 text-sm text-charcoal/45">Empty basket.</p>
+                    ) : (
+                      <div className="grid grid-cols-1 gap-x-6 gap-y-8 p-5 sm:grid-cols-2 xl:grid-cols-3">
+                        {items.map((it) => {
+                          const p = byId[it.property_id];
+                          const meta = (
+                            <div className="mb-2 flex flex-wrap items-center gap-2 text-xs">
+                              {it.inventory_groups?.name && (
+                                <span className="font-semibold text-charcoal">{it.inventory_groups.name}</span>
+                              )}
+                              <span className="text-charcoal/50">
+                                {it.units} unit{it.units > 1 ? "s" : ""}
+                              </span>
+                              <span className="flex-1" />
+                              <span className={`rounded-full px-2.5 py-0.5 text-[11px] font-bold capitalize ${
+                                it.status === "booked" ? "bg-charcoal text-white" : "bg-gold/10 text-gold"}`}>
+                                {it.status}
+                              </span>
+                            </div>
+                          );
+                          return p ? (
+                            <div key={it.id} className="flex flex-col">
+                              {meta}
+                              <div className="flex-1"><PropertyCard property={p} /></div>
+                            </div>
+                          ) : (
+                            <div key={it.id} className="card-luxe flex flex-col justify-center p-5 text-sm">
+                              {meta}
+                              <p className="font-semibold text-charcoal">{it.properties?.title}</p>
+                              <p className="text-charcoal/50">{it.check_in} → {it.check_out}</p>
+                            </div>
+                          );
+                        })}
+                      </div>
+                    )}
 
                     {(d.quotations || []).length > 0 && (
                       <div className="border-t border-charcoal/[0.06] bg-cloud px-5 py-3">

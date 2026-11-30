@@ -53,7 +53,7 @@ function Cell({ label, children, className = "" }) {
 }
 
 const cellInput =
-  "block h-[26px] w-full min-w-0 truncate border-0 bg-transparent p-0 text-base font-medium leading-[26px] text-charcoal outline-none placeholder:text-charcoal/50 focus:ring-0";
+  "block h-[26px] w-full min-w-0 appearance-none truncate rounded-none border-0 bg-transparent p-0 text-base font-medium leading-[26px] text-charcoal shadow-none outline-none placeholder:text-charcoal/50 focus:ring-0 focus-visible:!rounded-none focus-visible:!shadow-none focus-visible:!outline-none focus-visible:!ring-0 focus-visible:!ring-offset-0 [&::-webkit-search-cancel-button]:hidden";
 
 function Opt({ label, value, onChange, children }) {
   return (
@@ -62,7 +62,7 @@ function Opt({ label, value, onChange, children }) {
       <select
         value={value}
         onChange={(e) => onChange(e.target.value)}
-        className="max-w-[190px] cursor-pointer border-0 bg-transparent py-0 pl-0 pr-6 text-sm font-semibold text-charcoal outline-none focus:ring-0"
+        className="max-w-[190px] cursor-pointer border-0 bg-transparent py-0 pl-0 pr-6 text-sm font-semibold text-charcoal outline-none focus:ring-0 focus-visible:!ring-0 focus-visible:!ring-offset-0"
       >
         {children}
       </select>
@@ -529,7 +529,7 @@ export default function HomePage() {
                 <select
                   value={filters.sort}
                   onChange={(e) => set("sort", e.target.value)}
-                  className="min-h-[44px] min-w-0 flex-1 cursor-pointer truncate border-0 bg-transparent py-0 pl-1.5 text-sm font-semibold text-charcoal outline-none focus:ring-0"
+                  className="min-h-[44px] min-w-0 flex-1 cursor-pointer truncate border-0 bg-transparent py-0 pl-1.5 text-sm font-semibold text-charcoal outline-none focus:ring-0 focus-visible:!ring-0 focus-visible:!ring-offset-0"
                 >
                   {sortOptions.map((o) => <option key={o.value} value={o.value}>{o.value === "latest" ? "Default" : o.label}</option>)}
                 </select>
