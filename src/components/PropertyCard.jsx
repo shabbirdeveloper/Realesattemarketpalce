@@ -157,7 +157,7 @@ export default function PropertyCard({ property, variant = "grid" }) {
 
       {/* Price — authorised users only; no public price labels */}
       {full && property.price && (
-        <span className="absolute bottom-3 left-3 rounded-lg bg-charcoal/85 px-3 py-1.5 text-sm font-semibold text-white backdrop-blur">
+        <span className="absolute bottom-3 left-3 rounded-md bg-charcoal/80 px-2 py-0.5 text-[11px] font-semibold text-white backdrop-blur">
           {property.price}
         </span>
       )}
