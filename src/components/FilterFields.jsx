@@ -112,42 +112,42 @@ export default function FilterFields({ filters, set, includeSort = true }) {
       </Labelled>
 
       <Labelled label="Bedrooms">
-        <input
-          type="number"
-          min="1"
-          max="25"
-          inputMode="numeric"
-          placeholder="Any"
-          value={filters.bedrooms}
-          onChange={(e) => set("bedrooms", e.target.value)}
-          className="field-luxe"
-        />
+        <select
+           value={filters.bedrooms}
+           onChange={(e) => set("bedrooms", e.target.value)}
+           className="field-luxe w-full appearance-none"
+         >
+           <option value="">Any</option>
+           {Array.from({ length: 25 }, (_, i) => String(i + 1)).map((n) => (
+             <option key={n} value={n}>{n}</option>
+           ))}
+         </select>
       </Labelled>
 
       <Labelled label="Bathrooms">
-        <input
-          type="number"
-          min="1"
-          max="25"
-          inputMode="numeric"
-          placeholder="Any"
-          value={filters.bathrooms}
-          onChange={(e) => set("bathrooms", e.target.value)}
-          className="field-luxe"
-        />
+        <select
+           value={filters.bathrooms}
+           onChange={(e) => set("bathrooms", e.target.value)}
+           className="field-luxe w-full appearance-none"
+         >
+           <option value="">Any</option>
+           {Array.from({ length: 25 }, (_, i) => String(i + 1)).map((n) => (
+             <option key={n} value={n}>{n}</option>
+           ))}
+         </select>
       </Labelled>
 
       <Labelled label="Maximum Guests">
-        <input
-          type="number"
-          min="1"
-          max="25"
-          inputMode="numeric"
-          placeholder="Any"
-          value={filters.guests}
-          onChange={(e) => set("guests", e.target.value)}
-          className="field-luxe"
-        />
+        <select
+           value={filters.guests}
+           onChange={(e) => set("guests", e.target.value)}
+           className="field-luxe w-full appearance-none"
+         >
+           <option value="">Any</option>
+           {Array.from({ length: 25 }, (_, i) => String(i + 1)).map((n) => (
+             <option key={n} value={n}>{n}</option>
+           ))}
+         </select>
       </Labelled>
 
       <Labelled label="Min Size (m²)">

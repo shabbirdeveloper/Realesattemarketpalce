@@ -79,7 +79,7 @@ export default function PropertyGallery({ images = [], title }) {
               aria-label={`Open photo ${i + 1}`}
             >
               <img
-                src={imgUrl(src)}
+                src={imgUrl(src, 1600)}
                 alt={imgLabel(src) || `${title} ${i + 1}`}
                 loading={i === 0 ? "eager" : "lazy"}
                 className="h-full w-full object-cover"
@@ -160,7 +160,7 @@ export default function PropertyGallery({ images = [], title }) {
               aria-label={`Photo ${i + 1}`}
             >
               <img
-                src={imgUrl(src)}
+                src={imgUrl(src, 300)}
                 alt=""
                 loading="lazy"
                 className="h-14 w-20 object-cover sm:h-16 sm:w-24"
@@ -200,7 +200,7 @@ export default function PropertyGallery({ images = [], title }) {
 
           <figure className="max-h-[85vh] max-w-5xl">
             <img
-              src={imgUrl(images[index])}
+              src={imgUrl(images[index], 2000)}
               alt={imgLabel(images[index]) || `${title} ${index + 1}`}
               className="max-h-[85vh] w-full rounded-xl object-contain"
             />

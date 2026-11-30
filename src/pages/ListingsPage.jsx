@@ -143,48 +143,48 @@ export default function ListingsPage() {
               <span className="text-xs font-semibold uppercase tracking-wide text-charcoal/60">
                 Bedrooms
               </span>
-              <input
-                type="number"
-                min="1"
-                max="25"
-                inputMode="numeric"
-                placeholder="Any"
+<select
                 value={filters.bedrooms}
                 onChange={(e) => set("bedrooms", e.target.value)}
-                className="field-luxe w-full"
-              />
+                className="field-luxe w-full appearance-none"
+              >
+                <option value="">Any</option>
+                {Array.from({ length: 25 }, (_, i) => String(i + 1)).map((n) => (
+                  <option key={n} value={n}>{n}</option>
+                ))}
+              </select>
             </label>
 
             <label className="flex flex-col gap-1.5">
               <span className="text-xs font-semibold uppercase tracking-wide text-charcoal/60">
                 Bathrooms
               </span>
-              <input
-                type="number"
-                min="1"
-                max="25"
-                inputMode="numeric"
-                placeholder="Any"
+<select
                 value={filters.bathrooms}
                 onChange={(e) => set("bathrooms", e.target.value)}
-                className="field-luxe w-full"
-              />
+                className="field-luxe w-full appearance-none"
+              >
+                <option value="">Any</option>
+                {Array.from({ length: 25 }, (_, i) => String(i + 1)).map((n) => (
+                  <option key={n} value={n}>{n}</option>
+                ))}
+              </select>
             </label>
 
             <label className="flex flex-col gap-1.5">
               <span className="text-xs font-semibold uppercase tracking-wide text-charcoal/60">
                 Maximum Guests
               </span>
-              <input
-                type="number"
-                min="1"
-                max="25"
-                inputMode="numeric"
-                placeholder="Any"
+<select
                 value={filters.guests}
                 onChange={(e) => set("guests", e.target.value)}
-                className="field-luxe w-full"
-              />
+                className="field-luxe w-full appearance-none"
+              >
+                <option value="">Any</option>
+                {Array.from({ length: 25 }, (_, i) => String(i + 1)).map((n) => (
+                  <option key={n} value={n}>{n}</option>
+                ))}
+              </select>
             </label>
           </div>
 

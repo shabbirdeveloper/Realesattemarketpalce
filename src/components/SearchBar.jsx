@@ -303,44 +303,44 @@ export default function SearchBar({ maxPrice = 100000, totalCount = 0 }) {
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
         <label className="flex flex-col gap-1.5">
           <Label>Bedrooms</Label>
-          <input
-            type="number"
-            min="1"
-            max="25"
-            inputMode="numeric"
-            placeholder="Any"
-            value={bedrooms}
-            onChange={(e) => setBedrooms(e.target.value)}
-            className="field-luxe w-full"
-          />
+          <select
+             value={bedrooms}
+             onChange={(e) => setBedrooms(e.target.value)}
+             className="field-luxe w-full appearance-none"
+           >
+             <option value="">Any</option>
+             {Array.from({ length: 25 }, (_, i) => String(i + 1)).map((n) => (
+               <option key={n} value={n}>{n}</option>
+             ))}
+           </select>
         </label>
 
         <label className="flex flex-col gap-1.5">
           <Label>Bathrooms</Label>
-          <input
-            type="number"
-            min="1"
-            max="25"
-            inputMode="numeric"
-            placeholder="Any"
-            value={bathrooms}
-            onChange={(e) => setBathrooms(e.target.value)}
-            className="field-luxe w-full"
-          />
+          <select
+             value={bathrooms}
+             onChange={(e) => setBathrooms(e.target.value)}
+             className="field-luxe w-full appearance-none"
+           >
+             <option value="">Any</option>
+             {Array.from({ length: 25 }, (_, i) => String(i + 1)).map((n) => (
+               <option key={n} value={n}>{n}</option>
+             ))}
+           </select>
         </label>
 
         <label className="flex flex-col gap-1.5">
           <Label>Maximum Guests</Label>
-          <input
-            type="number"
-            min="1"
-            max="25"
-            inputMode="numeric"
-            placeholder="Any"
-            value={guests}
-            onChange={(e) => setGuests(e.target.value)}
-            className="field-luxe w-full"
-          />
+          <select
+             value={guests}
+             onChange={(e) => setGuests(e.target.value)}
+             className="field-luxe w-full appearance-none"
+           >
+             <option value="">Any</option>
+             {Array.from({ length: 25 }, (_, i) => String(i + 1)).map((n) => (
+               <option key={n} value={n}>{n}</option>
+             ))}
+           </select>
         </label>
 
         <label className="flex flex-col gap-1.5">

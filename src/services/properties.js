@@ -125,12 +125,30 @@ function toRow(input) {
 
 // ---------------- READS ----------------
 
+// Slim column list for catalog views — skips full_description (the single
+// heaviest field) and pulls only the FIRST photo per property instead of
+// all ~5,000 image rows. The detail page still loads everything via
+// getPropertyBySlug.
+const LIST_SELECT = `
+  id,slug,title,location,address,price,numeric_price,property_type,status,
+  availability,short_description,bedrooms,bathrooms,max_guests,size,
+  numeric_size,distance_from_city_center,numeric_distance,parking,furnished,
+  featured,year_built,floor,total_floors,heating,agent_id,map_image,
+  visible_public,visible_agents,price_public,booking_mode,archived_at,
+  property_code,amenities,highlights,created_at,
+  agent:agents(*),
+  images:property_images(url,label,sort_order),
+  nearby:nearby_places(type,name,distance,sort_order)
+`;
+
 export async function getAllProperties() {
   if (!isSupabaseConfigured) return sampleProperties;
   const { data, error } = await supabase
     .from("properties")
-    .select(SELECT)
-    .order("created_at", { ascending: false });
+    .select(LIST_SELECT)
+    .order("created_at", { ascending: false })
+    .order("sort_order", { foreignTable: "property_images", ascending: true })
+    .limit(1, { foreignTable: "property_images" });
   if (error) throw error;
   return (data || []).map(normalize);
 }

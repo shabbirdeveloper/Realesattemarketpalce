@@ -77,7 +77,7 @@ export default function PropertyCard({ property, variant = "grid" }) {
     <div className={`relative overflow-hidden ${list ? "sm:w-64 sm:shrink-0 aspect-[4/3] sm:aspect-auto" : "aspect-[4/3]"}`}>
       <Link to={`/property/${property.slug}`} className="block h-full">
         <img
-          src={imgUrl(property.gallery[0])}
+          src={imgUrl(property.gallery[0], 800)}
           alt={property.title}
           loading="lazy"
           className="h-full w-full object-cover transition-transform duration-700 group-hover:scale-105"
