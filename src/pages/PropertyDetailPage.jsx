@@ -136,10 +136,10 @@ export default function PropertyDetailPage() {
               {/* compact price on mobile, right beside the badge */}
               <span className="lg:hidden">
                 {full ? (
-                  property.price && property.price !== "Price on request" ? (
-                    <span className="font-serif text-lg font-bold text-charcoal">{property.price}</span>
+                  property.price && property.price !== "Price on request" && !/on request/i.test(property.price) ? (
+                    <span className="max-w-[40vw] truncate font-serif text-base font-bold text-charcoal">{property.price}</span>
                   ) : (
-                    <span className="rounded-full bg-gold/10 px-3 py-1 text-xs font-bold text-gold">On Request</span>
+                    <span className="rounded-full bg-gold/10 px-2.5 py-1 text-xs font-bold text-gold" title="Price on request">POR</span>
                   )
                 ) : (
                   <span className="flex items-center gap-1.5 text-sm font-bold text-charcoal/50">
