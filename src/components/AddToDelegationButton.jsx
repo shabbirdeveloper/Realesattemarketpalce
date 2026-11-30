@@ -41,8 +41,10 @@ export default function AddToDelegationButton({ property, variant = "icon", clas
         </button>
       ) : (
         <button onClick={onClick} className={`${requestBook ? "btn-gold" : "btn-outline"} ${className}`}>
-          {!requestBook && <img loading="lazy" src="/delegation-icon2.png" alt="" className="h-5 w-5 object-contain" />}
-          {requestBook ? "Request Book" : "Add to Delegation"}
+          {!requestBook && <img loading="lazy" src="/delegation-icon2.png" alt="" className="h-4 w-4 shrink-0 object-contain sm:h-5 sm:w-5" />}
+          {/* short labels on mobile so 3 buttons fit one line */}
+          <span className="sm:hidden">{requestBook ? "Request" : "Delegation"}</span>
+          <span className="hidden sm:inline">{requestBook ? "Request Book" : "Add to Delegation"}</span>
         </button>
       )}
 

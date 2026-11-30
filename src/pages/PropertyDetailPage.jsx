@@ -232,7 +232,7 @@ export default function PropertyDetailPage() {
         </div>
 
         {/* Action buttons — right after the photos: Delegation · Download · Wishlist */}
-        <div className="mt-5 grid grid-cols-2 gap-2 sm:flex sm:flex-wrap sm:gap-3">
+        <div className="mt-5 flex gap-2 sm:flex-wrap sm:gap-3">
           <AddToDelegationButton
             property={property}
             variant="button"
@@ -243,8 +243,9 @@ export default function PropertyDetailPage() {
               onClick={handleDownloadBrochure}
               className="btn flex-1 justify-center whitespace-nowrap bg-red-500 px-2 py-3 text-xs text-white shadow-soft transition hover:bg-red-600 sm:flex-none sm:px-8 sm:py-3.5 sm:text-base"
             >
-              <Download className="h-4 w-4 sm:h-5 sm:w-5" />
-              Download PDF
+              <Download className="h-4 w-4 shrink-0 sm:h-5 sm:w-5" />
+              <span className="sm:hidden">PDF</span>
+              <span className="hidden sm:inline">Download PDF</span>
             </button>
           )}
           <button onClick={() => toggleSaved(property.id)}
@@ -256,7 +257,7 @@ export default function PropertyDetailPage() {
             property={property}
             variant="button"
             requestBook
-            className={`flex-1 justify-center whitespace-nowrap px-2 py-3 text-xs sm:flex-none sm:px-6 sm:py-3.5 sm:text-sm ${full ? "col-span-2 sm:col-auto" : ""}`}
+            className={`flex-1 justify-center whitespace-nowrap px-2 py-3 text-xs sm:flex-none sm:px-6 sm:py-3.5 sm:text-sm`}
           />
           <button onClick={handleShare} className="btn-outline hidden px-6 py-3.5 sm:flex">
             <Share2 className="h-5 w-5" />
