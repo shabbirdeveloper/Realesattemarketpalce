@@ -251,7 +251,10 @@ export default function QuotationPage() {
                       </div>
                       {/* distances */}
                       <div className="hidden w-24 shrink-0 text-[10px] leading-relaxed text-charcoal/55 sm:block print:block">
-                        {p.congress && <p>Congress <b className="text-charcoal/75">{p.congress}</b></p>}
+                        {p.congress && <p>Congress <b className="text-charcoal/75">{p.congress}</b>
+                          {(() => { const km = parseFloat(String(p.congress).replace(",", ".")); if (!km) return null;
+                            return <> · drive ≈{Math.max(1, Math.round(km * 2))} min · walk ≈{Math.max(1, Math.round(km * 12))} min</>; })()}
+                        </p>}
                         {p.promenade && <p>Promenade <b className="text-charcoal/75">{p.promenade}</b></p>}
                       </div>
                       {/* amount */}

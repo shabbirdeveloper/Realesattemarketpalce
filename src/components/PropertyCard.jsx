@@ -1,6 +1,6 @@
 import { Link } from "react-router-dom";
-import { Heart, MapPin, ArrowRight, CalendarDays, BedDouble, Bath, Users, Footprints } from "lucide-react";
-import SpecGrid, { nearbyDistance } from "./SpecGrid.jsx";
+import { Heart, MapPin, ArrowRight, CalendarDays, BedDouble, Bath, Users, Footprints, Car } from "lucide-react";
+import SpecGrid, { nearbyDistance, congressTravel } from "./SpecGrid.jsx";
 import { useSaved } from "../context/SavedContext.jsx";
 import { imgUrl } from "../utils/media.js";
 import AddToDelegationButton from "./AddToDelegationButton.jsx";
@@ -35,6 +35,10 @@ export default function PropertyCard({ property, variant = "grid" }) {
         [
           (() => { const v = nearbyDistance(property.nearbyPlaces, "promenade"); return v ? { label: "Promenade", icon: Footprints, value: v } : null; })(),
           (() => { const v = nearbyDistance(property.nearbyPlaces, "congress") || property.distanceFromCityCenter; return v ? { label: "Congress Center", icon: MapPin, value: v } : null; })(),
+        ],
+        [
+          (() => { const t = congressTravel(nearbyDistance(property.nearbyPlaces, "congress") || property.distanceFromCityCenter); return t ? { label: "Drive to Congress", icon: Car, value: t.drive } : null; })(),
+          (() => { const t = congressTravel(nearbyDistance(property.nearbyPlaces, "congress") || property.distanceFromCityCenter); return t ? { label: "Walk to Congress", icon: Footprints, value: t.walk } : null; })(),
         ],
       ]}
     />

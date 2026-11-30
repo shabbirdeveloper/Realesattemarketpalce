@@ -1,5 +1,5 @@
-import { BedDouble, Bath, Users, CalendarDays, MapPin, Footprints } from "lucide-react";
-import SpecGrid, { nearbyDistance } from "./SpecGrid.jsx";
+import { BedDouble, Bath, Users, CalendarDays, MapPin, Footprints, Car } from "lucide-react";
+import SpecGrid, { nearbyDistance, congressTravel } from "./SpecGrid.jsx";
 
 export default function PropertyFeatureCards({ property }) {
   return (
@@ -18,6 +18,10 @@ export default function PropertyFeatureCards({ property }) {
         [
           (() => { const v = nearbyDistance(property.nearbyPlaces, "promenade"); return v ? { label: "Promenade", icon: Footprints, value: v } : null; })(),
           (() => { const v = nearbyDistance(property.nearbyPlaces, "congress") || property.distanceFromCityCenter; return v ? { label: "Congress Center", icon: MapPin, value: v } : null; })(),
+        ],
+        [
+          (() => { const t = congressTravel(nearbyDistance(property.nearbyPlaces, "congress") || property.distanceFromCityCenter); return t ? { label: "Drive to Congress", icon: Car, value: t.drive } : null; })(),
+          (() => { const t = congressTravel(nearbyDistance(property.nearbyPlaces, "congress") || property.distanceFromCityCenter); return t ? { label: "Walk to Congress", icon: Footprints, value: t.walk } : null; })(),
         ],
       ]}
     />

@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { CheckCircle2, FileText, XCircle, CreditCard, CalendarClock, KeyRound } from "lucide-react";
+import { CheckCircle2, FileText, XCircle, CreditCard, CalendarClock, KeyRound, Car, Footprints } from "lucide-react";
 import { useAuth } from "../../context/AuthContext.jsx";
 import {
   listBookings, cancelBooking, chf,
@@ -8,7 +8,7 @@ import {
 import { getAllProperties } from "../../services/properties.js";
 import { supabase } from "../../lib/supabase.js";
 import { Link } from "react-router-dom";
-import SpecGrid, { nearbyDistance } from "../../components/SpecGrid.jsx";
+import SpecGrid, { nearbyDistance, congressTravel } from "../../components/SpecGrid.jsx";
 
 export default function AgentBookings({ admin = false }) {
   const { agent, loading: authLoading } = useAuth();
@@ -216,6 +216,10 @@ export default function AgentBookings({ admin = false }) {
                         [
                           prom && { label: "Promenade", value: prom },
                           cong && { label: "Congress Center", value: cong },
+                        ],
+                        [
+                          (() => { const t = congressTravel(cong); return t ? { label: "Drive to Congress", icon: Car, value: t.drive } : null; })(),
+                          (() => { const t = congressTravel(cong); return t ? { label: "Walk to Congress", icon: Footprints, value: t.walk } : null; })(),
                         ],
                       ]} />
                     </div>

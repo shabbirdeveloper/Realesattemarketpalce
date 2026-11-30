@@ -418,10 +418,20 @@ export default function AgentDelegationDetail() {
                   <Cell label="Bathrooms" className="border-l border-charcoal/[0.07]"><Bath className="h-3.5 w-3.5 text-gold" />{info.baths ?? "—"}</Cell>
                   <Cell label="Max Guests" className="border-l border-charcoal/[0.07]"><Users className="h-3.5 w-3.5 text-gold" />{info.guests ?? it.guests ?? "—"}</Cell>
                 </div>
-                <div className="grid grid-cols-2 border-t border-charcoal/[0.07] bg-cloud/40">
-                  <Cell label="Promenade"><Footprints className="h-3.5 w-3.5 text-gold" />{info.promenade || "—"}</Cell>
-                  <Cell label="Congress Center" className="border-l border-charcoal/[0.07]"><MapPin className="h-3.5 w-3.5 text-gold" />{info.congress || "—"}</Cell>
-                </div>
+                {(() => {
+                  const km = parseFloat(String(info.congress || "").replace(",", "."));
+                  const cols = km ? "grid-cols-4" : "grid-cols-2";
+                  return (
+                    <div className={`grid ${cols} border-t border-charcoal/[0.07] bg-cloud/40`}>
+                      <Cell label="Promenade"><Footprints className="h-3.5 w-3.5 text-gold" />{info.promenade || "—"}</Cell>
+                      <Cell label="Congress Center" className="border-l border-charcoal/[0.07]"><MapPin className="h-3.5 w-3.5 text-gold" />{info.congress || "—"}</Cell>
+                      {km ? (<>
+                        <Cell label="Drive" className="border-l border-charcoal/[0.07]">≈{Math.max(1, Math.round(km * 2))} min</Cell>
+                        <Cell label="Walk" className="border-l border-charcoal/[0.07]">≈{Math.max(1, Math.round(km * 12))} min</Cell>
+                      </>) : null}
+                    </div>
+                  );
+                })()}
 
                 {/* Footer */}
                 <div className="flex flex-wrap items-center justify-between gap-3 border-t border-charcoal/[0.07] px-4 py-3 sm:px-5">
