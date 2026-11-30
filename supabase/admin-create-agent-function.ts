@@ -1,0 +1,76 @@
+// Supabase Edge Function: admin-create-agent
+// Admin creates an agent login (email + password), optionally RESTRICTED
+// to a hand-picked list of property ids.
+//
+// Deploy: Dashboard → Edge Functions → New function → name EXACTLY
+// "admin-create-agent" → paste this file → Deploy.
+// Settings: "Verify JWT with legacy secret" OFF (we verify the admin here).
+// No extra secrets needed (uses the project's built-in service role env).
+
+import { createClient } from "npm:@supabase/supabase-js@2";
+
+const cors = {
+  "Access-Control-Allow-Origin": "*",
+  "Access-Control-Allow-Headers":
+    "authorization, x-client-info, apikey, content-type",
+  "Access-Control-Allow-Methods": "POST, OPTIONS",
+};
+
+Deno.serve(async (req) => {
+  if (req.method === "OPTIONS") return new Response("ok", { headers: cors });
+  try {
+    const url = Deno.env.get("SUPABASE_URL")!;
+    const service = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
+    const anon = Deno.env.get("SUPABASE_ANON_KEY")!;
+
+    // 1) caller must be a signed-in admin
+    const auth = req.headers.get("Authorization") || "";
+    const caller = createClient(url, anon, { global: { headers: { Authorization: auth } } });
+    const { data: me } = await caller.auth.getUser();
+    if (!me?.user) throw new Error("Not signed in.");
+    const admin = createClient(url, service);
+    const { data: prof } = await admin
+      .from("profiles").select("role").eq("id", me.user.id).maybeSingle();
+    if (prof?.role !== "admin") throw new Error("Admins only.");
+
+    // 2) payload
+    const { email, password, name, restricted = false, propertyIds = [] } =
+      await req.json();
+    if (!email || !password || !name) throw new Error("name, email and password are required.");
+    if (String(password).length < 6) throw new Error("Password must be at least 6 characters.");
+
+    // 3) create the auth user (confirmed — no email round-trip)
+    const { data: created, error: cErr } = await admin.auth.admin.createUser({
+      email, password, email_confirm: true,
+      user_metadata: { role: "agent", name },
+    });
+    if (cErr) throw cErr;
+    const uid = created.user.id;
+
+    // 4) profile + agent row (approved immediately)
+    await admin.from("profiles").upsert({ id: uid, role: "agent", full_name: name });
+    const { data: agentRow, error: aErr } = await admin
+      .from("agents")
+      .insert({ user_id: uid, name, email, approved: true, restricted: !!restricted })
+      .select("id")
+      .single();
+    if (aErr) throw aErr;
+
+    // 5) allowed properties
+    if (restricted && Array.isArray(propertyIds) && propertyIds.length) {
+      const rows = propertyIds.map((property_id: string) => ({
+        agent_id: agentRow.id, property_id,
+      }));
+      const { error: pErr } = await admin.from("agent_allowed_properties").insert(rows);
+      if (pErr) throw pErr;
+    }
+
+    return new Response(JSON.stringify({ ok: true, agentId: agentRow.id }), {
+      headers: { ...cors, "Content-Type": "application/json" },
+    });
+  } catch (e) {
+    return new Response(JSON.stringify({ error: String(e?.message || e) }), {
+      status: 400, headers: { ...cors, "Content-Type": "application/json" },
+    });
+  }
+});

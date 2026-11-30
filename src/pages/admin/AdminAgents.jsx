@@ -5,8 +5,114 @@ import {
   getAgents,
   deleteAgent,
   setAgentApproval,
+  adminCreateAgent,
 } from "../../services/agents.js";
+import { useProperties } from "../../hooks/useProperties.js";
 import { isSupabaseConfigured } from "../../lib/supabase.js";
+
+
+/** Admin creates a login (email+password). Optionally restricted to a
+ *  hand-picked list of properties (e.g. show this partner only 10 units). */
+function CreateAgentCard({ onCreated }) {
+  const { properties } = useProperties();
+  const [open, setOpen] = useState(false);
+  const [name, setName] = useState("");
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+  const [restricted, setRestricted] = useState(true);
+  const [q, setQ] = useState("");
+  const [picked, setPicked] = useState([]); // [{id,title,code}]
+  const [busy, setBusy] = useState(false);
+  const [msg, setMsg] = useState("");
+
+  const hits = q.trim().length < 2 ? [] : properties
+    .filter((p) => (`${p.title} ${p.propertyCode || ""} ${p.location || ""}`)
+      .toLowerCase().includes(q.trim().toLowerCase()))
+    .filter((p) => !picked.some((x) => x.id === p.id))
+    .slice(0, 8);
+
+  const submit = async (e) => {
+    e.preventDefault();
+    setMsg(""); setBusy(true);
+    try {
+      await adminCreateAgent({
+        name, email, password, restricted,
+        propertyIds: restricted ? picked.map((p) => p.id) : [],
+      });
+      setMsg(`✓ Agent "${name}" created — they can sign in now.`);
+      setName(""); setEmail(""); setPassword(""); setPicked([]);
+      onCreated?.();
+    } catch (err) {
+      setMsg(err.message || "Could not create agent.");
+    }
+    setBusy(false);
+  };
+
+  return (
+    <div className="card-luxe mb-6 p-5">
+      <button type="button" onClick={() => setOpen((v) => !v)}
+        className="flex w-full items-center justify-between text-left">
+        <span className="font-serif text-lg font-bold text-charcoal">Create Agent Login</span>
+        <Plus className={`h-5 w-5 text-gold transition ${open ? "rotate-45" : ""}`} />
+      </button>
+      {open && (
+        <form onSubmit={submit} className="mt-4 space-y-3">
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+            <input required value={name} onChange={(e) => setName(e.target.value)}
+              placeholder="Name" className="field-luxe" />
+            <input required type="email" value={email} onChange={(e) => setEmail(e.target.value)}
+              placeholder="Email (username)" className="field-luxe" />
+            <input required value={password} onChange={(e) => setPassword(e.target.value)}
+              placeholder="Password (min 6)" className="field-luxe" />
+          </div>
+          <label className="flex items-center gap-2 text-sm text-charcoal/75">
+            <input type="checkbox" checked={restricted}
+              onChange={(e) => setRestricted(e.target.checked)}
+              className="h-4 w-4 accent-[#B8924A]" />
+            Restricted — this agent only sees the properties picked below
+          </label>
+          {restricted && (
+            <div>
+              <input value={q} onChange={(e) => setQ(e.target.value)}
+                placeholder="Search properties to allow (name, code, area)…"
+                className="field-luxe" />
+              {hits.length > 0 && (
+                <div className="mt-1 overflow-hidden rounded-xl border border-charcoal/10 bg-white">
+                  {hits.map((p) => (
+                    <button type="button" key={p.id}
+                      onClick={() => { setPicked((a) => [...a, { id: p.id, title: p.title, code: p.propertyCode }]); setQ(""); }}
+                      className="block w-full px-3 py-2 text-left text-sm hover:bg-cloud">
+                      {p.title} {p.propertyCode ? `· ${p.propertyCode}` : ""}
+                    </button>
+                  ))}
+                </div>
+              )}
+              {picked.length > 0 && (
+                <div className="mt-2 flex flex-wrap gap-1.5">
+                  {picked.map((p) => (
+                    <span key={p.id}
+                      className="flex items-center gap-1 rounded-full bg-gold/10 px-2.5 py-1 text-xs font-bold text-charcoal">
+                      {p.title}
+                      <button type="button"
+                        onClick={() => setPicked((a) => a.filter((x) => x.id !== p.id))}
+                        className="text-charcoal/50 hover:text-red-500">×</button>
+                    </span>
+                  ))}
+                  <span className="px-1 py-1 text-xs text-charcoal/45">{picked.length} selected</span>
+                </div>
+              )}
+            </div>
+          )}
+          {msg && <p className="text-sm font-semibold text-charcoal/70">{msg}</p>}
+          <button disabled={busy || (restricted && picked.length === 0)}
+            className="btn-gold px-6 py-2.5 text-sm disabled:opacity-50">
+            {busy ? "Creating…" : "Create Agent"}
+          </button>
+        </form>
+      )}
+    </div>
+  );
+}
 
 export default function AdminAgents() {
   const [agents, setAgents] = useState([]);
@@ -53,6 +159,7 @@ export default function AdminAgents() {
 
   return (
     <div>
+      <CreateAgentCard onCreated={load} />
       <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
         <div>
           <h1 className="text-2xl font-semibold text-charcoal">Agents</h1>

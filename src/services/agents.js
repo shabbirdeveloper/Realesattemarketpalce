@@ -135,3 +135,36 @@ export async function setAgentApproval(id, approved) {
     .eq("id", id);
   if (error) throw error;
 }
+
+// ---------- Restricted agents (admin-created logins) ----------
+
+/** Admin: create an agent login via the admin-create-agent edge function. */
+export async function adminCreateAgent({ name, email, password, restricted, propertyIds }) {
+  const { data, error } = await supabase.functions.invoke("admin-create-agent", {
+    body: { name, email, password, restricted, propertyIds },
+  });
+  if (error) throw error;
+  if (data?.error) throw new Error(data.error);
+  return data;
+}
+
+/** Property ids a restricted agent is allowed to see. */
+export async function listAllowedPropertyIds(agentId) {
+  const { data, error } = await supabase
+    .from("agent_allowed_properties")
+    .select("property_id")
+    .eq("agent_id", agentId);
+  if (error) throw error;
+  return (data || []).map((r) => r.property_id);
+}
+
+/** Admin: replace a restricted agent's allow-list. */
+export async function setAllowedProperties(agentId, propertyIds) {
+  await supabase.from("agent_allowed_properties").delete().eq("agent_id", agentId);
+  if (propertyIds.length) {
+    const { error } = await supabase
+      .from("agent_allowed_properties")
+      .insert(propertyIds.map((property_id) => ({ agent_id: agentId, property_id })));
+    if (error) throw error;
+  }
+}

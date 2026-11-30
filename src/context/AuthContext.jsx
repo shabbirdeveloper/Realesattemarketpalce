@@ -43,7 +43,16 @@ export function AuthProvider({ children }) {
         .select("*")
         .eq("user_id", sessionUser.id)
         .maybeSingle();
-      setAgent(agentRow || null);
+      let row = agentRow || null;
+      // Restricted agents only see their assigned properties
+      if (row?.restricted) {
+        const { data: allowed } = await supabase
+          .from("agent_allowed_properties")
+          .select("property_id")
+          .eq("agent_id", row.id);
+        row = { ...row, allowedPropertyIds: (allowed || []).map((x) => x.property_id) };
+      }
+      setAgent(row);
     } else {
       setAgent(null);
     }

@@ -1,4 +1,5 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useMemo } from "react";
+import { useAuth } from "../context/AuthContext.jsx";
 import {
   getAllProperties,
   getPropertyBySlug,
@@ -25,7 +26,17 @@ export function useProperties() {
     return () => { active = false; };
   }, []);
 
-  return { properties, loading, error };
+  // Restricted agents: only their assigned properties exist for them.
+  const { agent } = useAuth();
+  const visible = useMemo(() => {
+    if (agent?.restricted && Array.isArray(agent.allowedPropertyIds)) {
+      const ok = new Set(agent.allowedPropertyIds);
+      return properties.filter((p) => ok.has(p.id));
+    }
+    return properties;
+  }, [properties, agent]);
+
+  return { properties: visible, loading, error };
 }
 
 /** Load a single property by slug. */
