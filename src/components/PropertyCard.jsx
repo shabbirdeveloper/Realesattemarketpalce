@@ -3,6 +3,7 @@ import { Heart, MapPin, ArrowRight, CalendarDays, BedDouble, Bath, Users, Footpr
 import { nearbyDistance, congressTravel } from "./SpecGrid.jsx";
 import { useSaved } from "../context/SavedContext.jsx";
 import { imgUrl } from "../utils/media.js";
+import { addressExtra } from "../utils/address.js";
 import AddToDelegationButton from "./AddToDelegationButton.jsx";
 import { useFullAccess } from "./AgentLock.jsx";
 
@@ -102,10 +103,11 @@ export default function PropertyCard({ property, variant = "grid" }) {
         )}
       </div>
 
-      {/* Address — full address only for authorised users */}
-      {full && property.address &&
-        property.address.trim().toLowerCase() !== (property.title || "").trim().toLowerCase() && (
-        <p className="mt-0.5 truncate text-xs text-charcoal/55">{property.address}</p>
+      {/* Address — only the part not already shown (no name / town repeat) */}
+      {full && addressExtra(property.address, property.title, property.location) && (
+        <p className="mt-0.5 truncate text-xs text-charcoal/55">
+          {addressExtra(property.address, property.title, property.location)}
+        </p>
       )}
 
       <div className="mt-3">{specs}</div>

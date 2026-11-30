@@ -1,5 +1,5 @@
 import { statusLabel } from "../data/sampleProperties.js";
-import { displayAddress } from "../utils/address.js";
+import { displayAddress, addressExtra } from "../utils/address.js";
 import { useState } from "react";
 import { useParams, Link, useNavigate } from "react-router-dom";
 import {
@@ -175,7 +175,7 @@ export default function PropertyDetailPage() {
                 <p className="mt-1 flex items-center gap-1.5 text-sm leading-relaxed text-charcoal/55">
                   <MapPin className="h-4 w-4 shrink-0 text-gold" />
                   <span className="min-w-0 break-words">
-                    {displayAddress(property.address, role === "admin")}
+                    {addressExtra(displayAddress(property.address, role === "admin"), property.title) || property.location}
                   </span>
                 </p>
               </div>

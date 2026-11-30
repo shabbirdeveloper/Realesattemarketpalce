@@ -21,3 +21,29 @@ export function maskAddress(addr) {
 export function displayAddress(addr, isAdmin) {
   return isAdmin ? addr : maskAddress(addr);
 }
+
+/**
+ * Address WITHOUT repeating what is already on screen.
+ * - drops the property name if the address starts with it
+ *   ("Salzgäbastrasse 3G" + "Salzgäbastrasse 3G, Apt 17, 7260 Davos Dorf" → "Apt 17, 7260 Davos Dorf")
+ * - optionally drops the town segment ("7260 Davos Dorf") when the town is shown above
+ * Returns "" when nothing new is left.
+ */
+export function addressExtra(addr, title, location) {
+  const a = String(addr || "").trim();
+  if (!a) return "";
+  const t = String(title || "").trim().toLowerCase();
+  const low = a.toLowerCase();
+  let rest = a;
+  if (t && low.startsWith(t)) rest = a.slice(t.length);
+  else if (t && t.includes(low)) rest = "";
+  const loc = String(location || "").trim().toLowerCase();
+  return rest
+    .split(",")
+    .map((s) => s.trim())
+    .filter(Boolean)
+    .filter((s) => !(loc && s.replace(/^\d{4}\s*/, "").toLowerCase() === loc))
+    // drop any part already written in the name ("Promenade 76", "7270 Davos")
+    .filter((s) => !(t && t.replace(/,/g, " ").replace(/\s+/g, " ").includes(s.toLowerCase())))
+    .join(", ");
+}
