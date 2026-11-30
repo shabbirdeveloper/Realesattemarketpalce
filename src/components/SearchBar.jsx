@@ -12,6 +12,7 @@ import { propertyTypes } from "../data/sampleProperties.js";
 import { ACTIVE_LOCATIONS as locations } from "../config/locations.js";
 import { sortOptions, parseSmartQuery, matchesSmartSpecs } from "../utils/filterProperties.js";
 import PriceRangeSlider from "./PriceRangeSlider.jsx";
+import { useFullAccess } from "./AgentLock.jsx";
 
 // Defined at module scope so the text input is not remounted on each keystroke.
 const Wrap = ({ icon: Icon, children }) => (
@@ -46,6 +47,7 @@ export default function SearchBar({ maxPrice = 100000, totalCount = 0 }) {
   const [focused, setFocused] = useState(false);
   const touchedRef = useRef(false);
   const { properties, loading: propsLoading } = useProperties();
+  const { full } = useFullAccess();
   const boxRef = useRef(null);
 
   // Live suggestions: every word must match name / address / area / type /
@@ -137,7 +139,7 @@ export default function SearchBar({ maxPrice = 100000, totalCount = 0 }) {
         <h2 className="whitespace-nowrap font-serif text-xl font-semibold text-charcoal sm:text-2xl">
           Find Your Stay
         </h2>
-        {totalCount > 0 && (
+        {full && totalCount > 0 && (
           <span className="whitespace-nowrap rounded-full bg-gold/10 px-3 py-1.5 text-xs font-bold text-gold sm:px-3.5 sm:text-sm">
             {totalCount.toLocaleString()} Properties Found
           </span>
