@@ -29,3 +29,7 @@ create policy "admin manages allowed" on public.agent_allowed_properties
   ) with check (
     exists (select 1 from public.profiles where id = auth.uid() and role = 'admin')
   );
+
+-- Vendor code shown on property cards (set during upload/edit)
+alter table public.properties
+  add column if not exists vendor_code text;

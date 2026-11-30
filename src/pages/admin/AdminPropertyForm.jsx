@@ -293,6 +293,14 @@ export default function AdminPropertyForm({
                 placeholder="e.g. A"
               />
             </Field>
+            <Field label="Vendor Code (shown on the card)">
+              <input
+                value={form.vendorCode || ""}
+                onChange={(e) => set("vendorCode", e.target.value)}
+                className="field-luxe"
+                placeholder="e.g. V-12"
+              />
+            </Field>
             <Field label="Who can see this listing?">
               <select value={visValue} onChange={(e) => setVis(e.target.value)} className="field-luxe">
                 <option value="public">Public — everyone on the site</option>

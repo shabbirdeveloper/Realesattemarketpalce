@@ -53,12 +53,22 @@ export default function PropertyCard({ property, variant = "grid" }) {
         {property.propertyType ? ` · ${property.propertyType}` : ""}
       </div>
 
-      {/* Name */}
-      <h3 className="font-serif text-lg font-semibold leading-snug text-charcoal">
-        <Link to={`/property/${property.slug}`} className="transition hover:text-gold">
-          {property.title}
-        </Link>
-      </h3>
+      {/* Name + vendor code (revealed on hover, always visible on touch) */}
+      <div className="flex items-start justify-between gap-2">
+        <h3 className="font-serif text-lg font-semibold leading-snug text-charcoal">
+          <Link to={`/property/${property.slug}`} className="transition hover:text-gold">
+            {property.title}
+          </Link>
+        </h3>
+        {property.vendorCode && (
+          <span
+            title={`Vendor code: ${property.vendorCode}`}
+            className="mt-0.5 shrink-0 rounded-md bg-charcoal px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-white opacity-100 transition sm:opacity-0 sm:group-hover:opacity-100"
+          >
+            {property.vendorCode}
+          </span>
+        )}
+      </div>
 
       {/* Address — full address only for authorised users */}
       {full && property.address && (
