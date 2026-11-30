@@ -106,13 +106,13 @@ export default function Navbar() {
   return (
     <>
     <header
-      className={`fixed left-[12px] right-[12px] top-[10px] z-50 rounded-full border bg-white/95 backdrop-blur-md transition-all duration-300 sm:left-[20px] sm:right-[20px] ${
+      className={`fixed inset-x-0 top-0 z-50 border-b border-[#e0dbd0] bg-cloud transition-all duration-300 md:left-[14px] md:right-[14px] md:top-[12px] md:rounded-full md:border md:border-white/70 md:bg-white ${
         scrolled
-          ? "border-gold/30 shadow-[0_14px_40px_rgba(0,0,0,0.16)]"
-          : "border-gold/20 shadow-[0_10px_30px_rgba(0,0,0,0.10)]"
+          ? "md:shadow-[0_14px_40px_rgba(26,26,26,0.16)]"
+          : "md:shadow-[0_8px_26px_rgba(26,26,26,0.11)]"
       }`}
     >
-      <nav className="relative flex h-[56px] items-center justify-between px-4 sm:px-7 lg:h-[68px]">
+      <nav className="relative flex h-[58px] items-center justify-between pl-[18px] pr-3.5 md:h-[68px] md:pl-[22px] md:pr-3.5">
         <Logo />
 
         <ul className="absolute left-1/2 hidden -translate-x-1/2 items-center gap-7 lg:flex">
@@ -122,7 +122,7 @@ export default function Navbar() {
                 to={link.to}
                 end={link.end}
                 className={({ isActive }) =>
-                  `relative pb-1 text-xs font-bold uppercase tracking-wider transition-colors duration-200 ${
+                  `relative pb-1 text-xs font-semibold uppercase tracking-[0.05em] transition-colors duration-200 ${
                     isActive
                       ? "text-charcoal after:absolute after:-bottom-0.5 after:left-0 after:h-[2px] after:w-full after:rounded-full after:bg-gold"
                       : "text-charcoal/70 hover:text-gold"
@@ -158,11 +158,11 @@ export default function Navbar() {
           <div className="relative hidden lg:block">
             <button
               onClick={() => setAcctOpen((v) => !v)}
-              className="flex h-11 items-center gap-2 rounded-full border border-charcoal/10 px-3 text-charcoal transition hover:border-gold hover:text-gold"
+              className="flex h-11 items-center gap-2 rounded-full border border-[#e0dbd0] px-5 text-charcoal transition hover:bg-mist"
               aria-label="Account"
             >
               <User className="h-5 w-5" />
-              <span className="hidden text-sm font-medium sm:inline">
+              <span className="hidden text-sm font-semibold sm:inline">
                 {user ? "Account" : "Sign In"}
               </span>
             </button>
@@ -215,7 +215,7 @@ export default function Navbar() {
           </div>
 
           <button
-            className="flex h-11 w-11 items-center justify-center rounded-full border border-charcoal/10 text-charcoal lg:hidden"
+            className="flex h-11 w-11 items-center justify-center rounded-full text-charcoal md:border md:border-[#e0dbd0] lg:hidden"
             onClick={() => setOpen((v) => !v)}
             aria-label="Toggle menu"
           >
@@ -300,7 +300,7 @@ export default function Navbar() {
       )}
     </header>
     {/* Spacer so the floating navbar never covers page content */}
-    <div className="h-[76px] lg:h-[88px]" />
+    <div className="h-[66px] md:h-[92px]" />
     </>
   );
 }

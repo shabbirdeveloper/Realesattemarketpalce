@@ -41,10 +41,10 @@ export default function PropertyCard({ property, variant = "grid" }) {
       {/* Check-in / Check-out — two columns (original design) */}
       <div className="grid grid-cols-2 divide-x divide-charcoal/[0.06]">
         {[["Check-in", "16 Jan 2027"], ["Check-out", "23 Jan 2027"]].map(([label, date]) => (
-          <div key={label} className="px-3 py-2.5">
+          <div key={label} className="min-w-0 px-3 py-2.5 lg:px-2.5">
             <p className="text-[10px] font-semibold uppercase tracking-[0.14em] text-charcoal/45">{label}</p>
-            <p className="mt-1 flex items-center gap-1.5 text-sm font-semibold text-charcoal">
-              <CalendarDays className="h-4 w-4 shrink-0 text-gold" />
+            <p className="mt-1 flex items-center gap-1.5 whitespace-nowrap text-sm font-semibold text-charcoal lg:gap-1 lg:text-[13px]">
+              <CalendarDays className="h-4 w-4 shrink-0 text-gold lg:h-3.5 lg:w-3.5" />
               {date}
             </p>
           </div>

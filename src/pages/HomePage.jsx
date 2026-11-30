@@ -1,284 +1,632 @@
-import { Link } from "react-router-dom";
+import { useState, useMemo, useEffect, useRef } from "react";
+import { Link, useNavigate } from "react-router-dom";
 import {
-  Building2,
-  Home,
-  Castle,
-  Briefcase,
-  Trees,
-  Gem,
-  BadgeCheck,
-  Sparkles,
-  Users,
   Search,
-  FileText,
-  ShieldCheck,
-  ArrowRight,
-  Star,
-  ChevronDown,
-  Hotel,
+  MapPin,
   CalendarDays,
-  UtensilsCrossed,
-  Store,
-  Waves,
-  DoorOpen,
+  SlidersHorizontal,
+  LayoutGrid,
+  List as ListIcon,
+  X,
+  Pause,
+  Play,
+  ChevronRight,
 } from "lucide-react";
-import SearchBar from "../components/SearchBar.jsx";
 import PropertyCard from "../components/PropertyCard.jsx";
 import PropertyCardSkeleton from "../components/PropertyCardSkeleton.jsx";
-import SectionHeading from "../components/SectionHeading.jsx";
-import Reveal from "../components/Reveal.jsx";
+import PriceRangeSlider from "../components/PriceRangeSlider.jsx";
 import { useProperties } from "../hooks/useProperties.js";
+import { useAuth } from "../context/AuthContext.jsx";
+import { useFullAccess } from "../components/AgentLock.jsx";
+import {
+  filterProperties,
+  defaultFilters,
+  sortOptions,
+  parseSmartQuery,
+  matchesSmartSpecs,
+  codeSearch,
+} from "../utils/filterProperties.js";
+import { ACTIVE_LOCATIONS } from "../config/locations.js";
+import { imgUrl } from "../utils/media.js";
 
-// Category definitions — real counts/listings come from the database below.
-const categoryDefs = [
-  { icon: Building2, label: "Apartments", type: "Apartment" },
-  { icon: Home, label: "Chalets", type: "Chalet" },
-  { icon: DoorOpen, label: "Studios", type: "Studio" },
-  { icon: Castle, label: "Villas", type: "Villa" },
-  { icon: Gem, label: "Houses", type: "House" },
-  { icon: Hotel, label: "Hotels", type: "Hotel" },
-  { icon: Briefcase, label: "Offices", type: "Office" },
-  { icon: CalendarDays, label: "Event Spaces", type: "Event Space" },
-  { icon: UtensilsCrossed, label: "Restaurants", type: "Restaurant" },
-  { icon: Store, label: "Shops", type: "Shop" },
-  { icon: Waves, label: "Spa", type: "Spa" },
-  { icon: Trees, label: "Commercial", type: "Commercial" },
-];
+/* ============================================================
+   Home — "Version C" layout:
+   rounded hero photo · floating Find-your-stay card ·
+   sidebar filters + property grid (live filtering on the page).
+   ============================================================ */
 
-const reasons = [
-  {
-    icon: BadgeCheck,
-    title: "Verified Listings",
-    text: "Every property is vetted and verified by our team for complete peace of mind.",
-  },
-  {
-    icon: Sparkles,
-    title: "Premium Presentation",
-    text: "Magazine-quality photography and presentation for every home we list.",
-  },
-  {
-    icon: Users,
-    title: "Trusted Agents",
-    text: "Work with experienced advisors who know the Swiss market intimately.",
-  },
-  {
-    icon: Search,
-    title: "Easy Property Search",
-    text: "Powerful filters help you find the right property in seconds.",
-  },
-  {
-    icon: FileText,
-    title: "Professional Brochure",
-    text: "Download an elegant brochure for any property, ready to share.",
-  },
-  {
-    icon: ShieldCheck,
-    title: "Secure Communication",
-    text: "Connect with agents safely and privately, on your terms.",
-  },
-];
+const HERO = "https://images.unsplash.com/photo-1483728642387-6c3bdd6c93e5?auto=format&fit=crop&q=75&w=2200";
+const N25 = Array.from({ length: 25 }, (_, i) => String(i + 1));
+const PAGE = 24;
+const isHidden = (p) => (p.visiblePublic === false && !p._forceVisible) || p.archivedAt;
 
-const stats = [
-  { value: "1,200+", label: "Properties Listed" },
-  { value: "CHF 4.8B", label: "Property Value" },
-  { value: "32", label: "Expert Agents" },
-  { value: "98%", label: "Client Satisfaction" },
-];
-
-export default function HomePage() {
-  const { properties, loading } = useProperties();
-  const featured = properties.filter((p) => p.featured).slice(0, 6);
-
-  // Real category data from the database: count + first 4 listings each.
-  const cats = categoryDefs
-    .map((c) => {
-      const items = properties.filter((p) => p.propertyType === c.type);
-      return { ...c, count: items.length, items: items.slice(0, 4) };
-    })
-    .filter((c) => c.count > 0);
-
-  // Slider ceiling = highest available property price (rounded up),
-  // with CHF 100,000 as the floor/reference default.
-  const maxPrice = Math.max(
-    100000,
-    ...properties.map((p) => Number(p.numericPrice) || 0)
+/* ---------- small building blocks ---------- */
+function Cell({ label, children, className = "" }) {
+  return (
+    <label
+      className={`relative block min-w-0 cursor-pointer rounded-[18px] px-5 py-3 transition hover:bg-mist focus-within:bg-white focus-within:ring-2 focus-within:ring-gold ${className}`}
+    >
+      <span className="block text-xs font-bold leading-normal text-charcoal">{label}</span>
+      {children}
+    </label>
   );
-  const sliderMax = Math.ceil(maxPrice / 50000) * 50000;
+}
+
+const cellInput =
+  "block h-[26px] w-full min-w-0 truncate border-0 bg-transparent p-0 text-base font-medium leading-[26px] text-charcoal outline-none placeholder:text-charcoal/50 focus:ring-0";
+
+function Opt({ label, value, onChange, children }) {
+  return (
+    <label className="flex min-h-[44px] items-center gap-2 text-sm">
+      <span className="whitespace-nowrap text-charcoal/60">{label}</span>
+      <select
+        value={value}
+        onChange={(e) => onChange(e.target.value)}
+        className="max-w-[190px] cursor-pointer border-0 bg-transparent py-0 pl-0 pr-6 text-sm font-semibold text-charcoal outline-none focus:ring-0"
+      >
+        {children}
+      </select>
+    </label>
+  );
+}
+
+/* ---------- sidebar / drawer filters ---------- */
+const Fs = ({ title, children }) => (
+  <fieldset className="min-w-0 border-t border-charcoal/10 py-[18px]">
+    <legend className="float-left mb-2.5 w-full font-bold">{title}</legend>
+    <div className="clear-both">{children}</div>
+  </fieldset>
+);
+
+function FilterPanel({ filters, set, toggleType, counts, full, sliderMax, clear, active, compact }) {
+  const types = filters.propertyType ? filters.propertyType.split(",") : [];
+  const box = "h-5 w-5 shrink-0 cursor-pointer accent-[#1a1a1a]";
+  const row = "flex min-h-[40px] cursor-pointer items-center gap-3 py-1.5 text-[15px]";
+  return (
+    <div>
+      {compact && (
+        <Fs title="Rooms and guests">
+          {[["bedrooms", "Bedrooms"], ["bathrooms", "Bathrooms"], ["guests", "Maximum guests"]].map(([k, t]) => (
+            <label key={k} className="flex items-center justify-between gap-3 py-1.5 text-[15px]">
+              {t}
+              <select value={filters[k]} onChange={(e) => set(k, e.target.value)} className="field-luxe w-28 py-2">
+                <option value="">Any</option>
+                {N25.map((n) => <option key={n} value={n}>{n}</option>)}
+              </select>
+            </label>
+          ))}
+          <label className="flex items-center justify-between gap-3 py-1.5 text-[15px]">
+            Sort by
+            <select value={filters.sort} onChange={(e) => set("sort", e.target.value)} className="field-luxe w-44 py-2">
+              {sortOptions.map((o) => <option key={o.value} value={o.value}>{o.value === "latest" ? "Default" : o.label}</option>)}
+            </select>
+          </label>
+        </Fs>
+      )}
+
+      {!compact && (
+        <a
+          href="https://www.google.com/maps/search/?api=1&query=Davos%2C%20Switzerland"
+          target="_blank"
+          rel="noopener noreferrer"
+          className="mb-5 grid h-[130px] w-full place-content-center justify-items-center gap-2 rounded-[20px] bg-mist"
+          style={{
+            background:
+              "repeating-linear-gradient(28deg,transparent 0 38px,#e0dbd0 38px 40px),repeating-linear-gradient(118deg,transparent 0 56px,#e0dbd0 56px 58px),#e7e2d7",
+          }}
+        >
+          <MapPin className="h-7 w-7 fill-charcoal text-white" />
+          <b className="rounded-full bg-charcoal px-[18px] py-[7px] text-sm text-white">Show on map</b>
+        </a>
+      )}
+
+      {!compact && <h3 className="mb-3.5 text-lg font-bold">Filter by</h3>}
+
+      <Fs title="Location">
+        {["", ...ACTIVE_LOCATIONS].map((l) => (
+          <label key={l || "all"} className={row}>
+            <input
+              type="radio"
+              name={compact ? "loc-m" : "loc"}
+              checked={filters.location === l}
+              onChange={() => set("location", l)}
+              className="h-5 w-5 shrink-0 cursor-pointer accent-[#1a1a1a]"
+            />
+            <span className="min-w-0 flex-1">{l || "All"}</span>
+            <small className="text-[13px] text-charcoal/50">{l ? counts.loc[l] || 0 : counts.total}</small>
+          </label>
+        ))}
+      </Fs>
+
+      <Fs title="Property type">
+        {counts.types.map(([t, n]) => (
+          <label key={t} className={row}>
+            <input type="checkbox" checked={types.includes(t)} onChange={() => toggleType(t)} className={box} />
+            <span className="min-w-0 flex-1">{t}</span>
+            <small className="text-[13px] text-charcoal/50">{n}</small>
+          </label>
+        ))}
+      </Fs>
+
+      {full && (
+        <Fs title="Price">
+          <PriceRangeSlider
+            min={0}
+            max={sliderMax}
+            step={Math.max(500, Math.ceil(sliderMax / 200 / 500) * 500)}
+            value={{
+              min: Number(filters.minPrice) || 0,
+              max: filters.maxPrice ? Number(filters.maxPrice) : sliderMax,
+            }}
+            onChange={(v) => {
+              set("minPrice", v.min > 0 ? String(v.min) : "");
+              set("maxPrice", v.max < sliderMax ? String(v.max) : "");
+            }}
+          />
+        </Fs>
+      )}
+
+      <Fs title="Facilities">
+        <label className={row}>
+          <input
+            type="checkbox"
+            checked={filters.parking === "yes"}
+            onChange={(e) => set("parking", e.target.checked ? "yes" : "")}
+            className={box}
+          />
+          <span className="flex-1">Parking</span>
+        </label>
+        <label className={row}>
+          <input
+            type="checkbox"
+            checked={!!filters.featuredOnly}
+            onChange={(e) => set("featuredOnly", e.target.checked)}
+            className={box}
+          />
+          <span className="flex-1">Featured only</span>
+        </label>
+      </Fs>
+
+      {active > 0 && (
+        <button type="button" onClick={clear} className="min-h-[44px] text-[15px] font-semibold underline underline-offset-4">
+          Clear filters
+        </button>
+      )}
+    </div>
+  );
+}
+
+/* ============================================================ */
+export default function HomePage() {
+  const navigate = useNavigate();
+  const { user } = useAuth();
+  const { full } = useFullAccess();
+  const { properties, loading } = useProperties();
+
+  const [filters, setFilters] = useState({ ...defaultFilters });
+  const set = (k, v) => setFilters((f) => ({ ...f, [k]: v }));
+  const toggleType = (t) =>
+    setFilters((f) => {
+      const cur = f.propertyType ? f.propertyType.split(",") : [];
+      const next = cur.includes(t) ? cur.filter((x) => x !== t) : [...cur, t];
+      return { ...f, propertyType: next.join(",") };
+    });
+  const clear = () => setFilters({ ...defaultFilters });
+
+  const [view, setView] = useState(() => localStorage.getItem("sp_view") || "grid");
+  const switchView = (v) => { setView(v); localStorage.setItem("sp_view", v); };
+  const [drawer, setDrawer] = useState(false);
+  const staysRef = useRef(null);
+  const toStays = () => staysRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+
+  /* ---------- results ---------- */
+  const results = useMemo(() => filterProperties(properties, filters), [properties, filters]);
+  const [shown, setShown] = useState(PAGE);
+  const moreRef = useRef(null);
+  useEffect(() => { setShown(PAGE); }, [results]);
+  useEffect(() => {
+    const el = moreRef.current;
+    if (!el || !("IntersectionObserver" in window)) return;
+    const io = new IntersectionObserver((e) => e[0].isIntersecting && setShown((n) => n + PAGE), { rootMargin: "600px" });
+    io.observe(el);
+    return () => io.disconnect();
+  }, [shown, results]);
+
+  const visible = useMemo(() => properties.filter((p) => !isHidden(p)), [properties]);
+  const counts = useMemo(() => {
+    const loc = {};
+    const types = {};
+    for (const p of visible) {
+      for (const l of ACTIVE_LOCATIONS) {
+        const hit = l === "Davos Region" ? (p.location || "").toLowerCase().includes("davos") : p.location === l;
+        if (hit) loc[l] = (loc[l] || 0) + 1;
+      }
+      if (p.propertyType) types[p.propertyType] = (types[p.propertyType] || 0) + 1;
+    }
+    return { total: visible.length, loc, types: Object.entries(types).sort((a, b) => b[1] - a[1]) };
+  }, [visible]);
+
+  const sliderMax = useMemo(
+    () => Math.ceil(Math.max(100000, ...properties.map((p) => Number(p.numericPrice) || 0)) / 50000) * 50000,
+    [properties]
+  );
+
+  const active =
+    ["location", "propertyType", "minPrice", "maxPrice", "parking", "bedrooms", "bathrooms", "guests"].filter((k) => filters[k]).length +
+    (filters.featuredOnly ? 1 : 0);
+
+  /* ---------- live search suggestions ---------- */
+  const [focused, setFocused] = useState(false);
+  const searchRef = useRef(null);
+  useEffect(() => {
+    const off = (e) => { if (searchRef.current && !searchRef.current.contains(e.target)) setFocused(false); };
+    document.addEventListener("mousedown", off);
+    document.addEventListener("touchstart", off);
+    return () => { document.removeEventListener("mousedown", off); document.removeEventListener("touchstart", off); };
+  }, []);
+  const suggestions = useMemo(() => {
+    const q = filters.keyword.trim().toLowerCase();
+    if (!q) return [];
+    const byCode = codeSearch(visible, q);
+    if (byCode) return byCode;
+    const specs = parseSmartQuery(q);
+    return visible.filter((p) => {
+      if (!matchesSmartSpecs(p, specs)) return false;
+      const hay = `${p.title} ${p.address || ""} ${p.location || ""} ${p.propertyType || ""} ${p.propertyCode || ""} ${p.vendorCode || ""} ${p.slug || ""}`.toLowerCase();
+      return specs.words.every((w) => hay.includes(w));
+    });
+  }, [filters.keyword, visible]);
+  const showDrop = focused && filters.keyword.trim().length > 0;
+
+  /* ---------- hero slideshow (featured properties, signed-in only) ---------- */
+  const featured = useMemo(
+    () => visible.filter((p) => p.featured && p.gallery?.length).slice(0, 4),
+    [visible]
+  );
+  const [slide, setSlide] = useState(0); // 0 = default mountain photo
+  const [paused, setPaused] = useState(false);
+  useEffect(() => {
+    if (paused || featured.length === 0) return;
+    const t = setTimeout(() => setSlide((s) => (s + 1) % (featured.length + 1)), 5500);
+    return () => clearTimeout(t);
+  }, [slide, paused, featured.length]);
+  const current = slide > 0 ? featured[slide - 1] : null;
 
   return (
     <>
-      {/* HERO */}
-      <section className="relative overflow-hidden">
-        <div className="absolute inset-0">
-          <img
-            src="https://images.unsplash.com/photo-1600585154340-be6161a56a0c?auto=format&fit=crop&w=2000&q=80"
-            alt="Luxury Swiss property"
-            className="h-full w-full animate-kenburns object-cover"
-          />
-          <div className="absolute inset-0 bg-gradient-to-b from-charcoal/75 via-charcoal/55 to-charcoal/80" />
-        </div>
-
-        <div className="container-luxe relative flex flex-col items-center justify-center pt-10 pb-16 text-center sm:pt-12 sm:pb-20 lg:pt-14 lg:pb-24">
-          <h1
-            className="max-w-4xl animate-fadeUp text-4xl font-bold leading-[1.05] text-white sm:text-5xl lg:text-6xl"
-            style={{ animationDelay: "80ms" }}
-          >
-            Discover{" "}
-            <span className="text-gold">Rebook</span>
-          </h1>
-
-          <div
-            className="mt-10 w-full max-w-5xl animate-fadeUp"
-            style={{ animationDelay: "240ms" }}
-          >
-            <SearchBar maxPrice={sliderMax} totalCount={properties.length} />
-          </div>
-
-          {/* Category chips — desktop hero */}
-          {cats.length > 0 && (
+      {/* ================= HERO ================= */}
+      <section className="relative pb-2">
+        <div className="relative mx-3 grid min-h-[min(430px,54svh)] items-end overflow-hidden rounded-[24px] bg-[#1c1b1a] text-white md:mx-[14px] md:min-h-[min(760px,calc(100svh-190px))] md:rounded-[30px]">
+          {/* background photos */}
+          <div className="absolute inset-0">
+            <img src={HERO} alt="" className={`absolute inset-0 h-full w-full object-cover transition-opacity duration-[1300ms] ${slide === 0 ? "opacity-100" : "opacity-0"}`} style={{ objectPosition: "50% 45%" }} />
+            {featured.map((p, i) => (
+              <img
+                key={p.id}
+                src={imgUrl(p.gallery[0], 2000)}
+                alt=""
+                loading="lazy"
+                className={`absolute inset-0 h-full w-full object-cover transition-opacity duration-[1300ms] ${slide === i + 1 ? "opacity-100" : "opacity-0"}`}
+              />
+            ))}
             <div
-              className="mt-6 hidden w-full max-w-5xl animate-fadeUp flex-wrap justify-center gap-3 lg:flex"
-              style={{ animationDelay: "320ms" }}
-            >
-              {cats.map(({ icon: Icon, label, count, type }) => (
-                <Link
-                  key={type}
-                  to={`/listings?propertyType=${encodeURIComponent(type)}`}
-                  className="group flex items-center gap-2.5 rounded-2xl border border-white/20 bg-white/10 px-5 py-3 backdrop-blur transition hover:border-gold hover:bg-gold"
-                >
-                  <Icon className="h-5 w-5 text-gold transition group-hover:text-white" />
-                  <span className="text-base font-bold text-white">
-                    {label}
-                  </span>
-                  <span className="text-sm font-semibold text-white/70 transition group-hover:text-white">
-                    {count}
-                  </span>
-                </Link>
-              ))}
-              <Link
-                to="/listings"
-                className="group flex items-center gap-2.5 rounded-2xl border border-gold bg-gold px-5 py-3 transition hover:bg-white hover:text-charcoal"
-              >
-                <span className="text-base font-bold text-white group-hover:text-charcoal">
-                  View All Listings ({properties.length})
-                </span>
-                <ArrowRight className="h-4 w-4 text-white group-hover:text-charcoal" />
-              </Link>
-            </div>
-          )}
-
-          <a
-            href="#featured"
-            aria-label="Scroll to featured properties"
-            className="mt-12 hidden animate-floaty text-white/60 transition hover:text-gold sm:block"
-          >
-            <ChevronDown className="h-7 w-7" />
-          </a>
-        </div>
-      </section>
-
-      {/* Categories — mobile, right after the hero banner */}
-      {cats.length > 0 && (
-        <section className="bg-cloud py-10 lg:hidden">
-          <div className="container-luxe">
-            <h2 className="mb-6 text-center font-serif text-2xl font-bold text-charcoal">
-              Property Categories
-            </h2>
-            <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
-              {cats.map(({ icon: Icon, label, count, type }) => (
-                <Link
-                  key={type}
-                  to={`/listings?propertyType=${encodeURIComponent(type)}`}
-                  className="group flex items-center gap-2.5 rounded-2xl border border-charcoal/[0.06] bg-white p-3 shadow-soft transition hover:-translate-y-0.5 hover:shadow-card sm:gap-3 sm:p-4"
-                >
-                  <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-gold/10 text-gold transition group-hover:bg-gold group-hover:text-white sm:h-11 sm:w-11">
-                    <Icon className="h-5 w-5" />
-                  </span>
-                  <span className="min-w-0">
-                    <span className="block truncate text-sm font-bold leading-tight text-charcoal sm:text-base">
-                      {label}
-                    </span>
-                    <span className="block whitespace-nowrap text-xs font-semibold text-charcoal/50 sm:text-sm">
-                      {count} {count === 1 ? "listing" : "listings"}
-                    </span>
-                  </span>
-                </Link>
-              ))}
-            </div>
-            <div className="mt-6 text-center">
-              <Link to="/listings" className="btn-gold">
-                View All Listings ({properties.length})
-                <ArrowRight className="h-4 w-4" />
-              </Link>
-            </div>
+              className="absolute inset-0"
+              style={{
+                background:
+                  "linear-gradient(90deg,#14120fc4,#14120f8f 55%,#14120f3d 80%),linear-gradient(#14120f00 42%,#14120fb3)",
+              }}
+            />
           </div>
-        </section>
-      )}
 
-      {/* FEATURED */}
-      <section id="featured" className="container-luxe scroll-mt-24 py-10 sm:py-12">
-        <Reveal className="mb-7">
-          <SectionHeading
-            title="Featured Properties"
-            align="left"
-            className="!mx-0"
-          />
-        </Reveal>
+          <div className="relative grid grid-cols-1 items-end gap-6 px-5 pb-16 pt-8 md:grid-cols-[minmax(0,1fr)_auto] md:gap-12 md:px-[clamp(22px,4.6vw,76px)] md:pb-32 md:pt-14">
+            <div className="animate-fadeUp">
+              <h1 className="text-[clamp(40px,12.4vw,56px)] font-extrabold leading-[0.98] tracking-[-0.04em] md:text-[clamp(44px,7.2vw,108px)]">
+                Find your stay.
+              </h1>
+              <p className="mt-2.5 max-w-[34ch] text-base font-medium md:mt-[18px] md:text-[clamp(16px,1.4vw,20px)]">
+                Homes, apartments, chalets and stays across Switzerland.
+              </p>
+            </div>
 
-        <div className="grid grid-cols-1 gap-7 sm:grid-cols-2 lg:grid-cols-3">
-          {loading
-            ? Array.from({ length: 3 }).map((_, i) => (
-                <PropertyCardSkeleton key={i} />
-              ))
-            : featured.map((p, i) => (
-                <Reveal key={p.id} delay={(i % 3) * 90} className="h-full">
-                  <PropertyCard property={p} />
-                </Reveal>
-              ))}
-        </div>
-      </section>
-
-      {/* CATEGORY LISTINGS — 4 per category + View All */}
-      {cats.map(({ icon: Icon, label, count, type, items }, idx) => (
-        <section
-          key={type}
-          className={idx % 2 === 0 ? "bg-cloud py-16" : "py-16"}
-        >
-          <div className="container-luxe">
-            <Reveal className="mb-8 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
-              <div className="flex items-center gap-4">
-                <span className="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl bg-gold/10 text-gold">
-                  <Icon className="h-7 w-7" />
-                </span>
-                <div>
-                  <h2 className="font-serif text-2xl font-bold uppercase text-charcoal sm:text-3xl">
-                    {label}
-                  </h2>
-                  <p className="mt-1 text-base font-semibold text-charcoal/50">
-                    {count} {count === 1 ? "listing" : "listings"} available
-                  </p>
+            {featured.length > 0 && (
+              <div className="grid min-w-0 justify-items-start gap-3.5 md:justify-items-end">
+                <div className="flex min-h-[44px] items-center gap-2.5">
+                  {current && (
+                    <Link
+                      to={`/property/${current.slug}`}
+                      className="flex min-h-[44px] min-w-0 items-center gap-3 rounded-full bg-[#141311b8] py-1.5 pl-5 pr-4 text-[15px] text-white"
+                    >
+                      <b className="truncate">{current.title}</b>
+                      <ChevronRight className="h-4 w-4 shrink-0" />
+                    </Link>
+                  )}
+                  <button
+                    type="button"
+                    onClick={() => setPaused((v) => !v)}
+                    aria-label={paused ? "Play changing backgrounds" : "Pause changing backgrounds"}
+                    className="grid h-11 w-11 place-items-center rounded-full bg-[#1413118c] text-white"
+                  >
+                    {paused ? <Play className="h-4 w-4" /> : <Pause className="h-4 w-4" />}
+                  </button>
+                </div>
+                <div className="flex gap-2 pt-1 md:gap-2.5" role="group" aria-label="Featured properties">
+                  {featured.map((p, i) => (
+                    <button
+                      key={p.id}
+                      type="button"
+                      onClick={() => setSlide(i + 1)}
+                      aria-label={`Show ${p.title}`}
+                      aria-pressed={slide === i + 1}
+                      className={`h-[50px] w-[68px] overflow-hidden rounded-xl border-2 transition md:h-[66px] md:w-[92px] md:rounded-[14px] ${
+                        slide === i + 1 ? "-translate-y-1 border-gold opacity-100" : "border-white/45 opacity-80 hover:opacity-100"
+                      }`}
+                    >
+                      <img src={imgUrl(p.gallery[0], 300)} alt="" className="h-full w-full object-cover" />
+                    </button>
+                  ))}
                 </div>
               </div>
-              <Link
-                to={`/listings?propertyType=${encodeURIComponent(type)}`}
-                className="btn-outline shrink-0 text-base font-bold"
-              >
-                View All {label}
-                <ArrowRight className="h-4 w-4" />
-              </Link>
-            </Reveal>
+            )}
+          </div>
+        </div>
 
-            <div className="grid grid-cols-1 gap-7 sm:grid-cols-2 lg:grid-cols-3">
-              {items.map((p, i) => (
-                <Reveal key={p.id} delay={(i % 4) * 80} className="h-full">
-                  <PropertyCard property={p} />
-                </Reveal>
-              ))}
+        {/* ================= FIND YOUR STAY (floating card) ================= */}
+        <form
+          onSubmit={(e) => { e.preventDefault(); setFocused(false); toStays(); }}
+          aria-label="Find your stay"
+          className="relative z-10 mx-auto -mt-[42px] w-[calc(100%-40px)] max-w-[1180px] animate-fadeUp rounded-[24px] border border-[#e0dbd0] bg-[#fcfbf7] px-2.5 pb-1.5 pt-2.5 shadow-[0_18px_50px_#1a1a1a26] md:-mt-[86px] md:w-[min(1180px,calc(100%-64px))] md:rounded-[26px] md:px-3 md:pt-3"
+        >
+          <div className="grid grid-cols-2 items-stretch lg:grid-cols-[minmax(0,1.5fr)_repeat(3,minmax(0,1fr))_auto]">
+            {/* Search with live results */}
+            <div ref={searchRef} className="relative col-span-2 lg:col-span-1">
+              <Cell label="Search">
+                <input
+                  type="search"
+                  value={filters.keyword}
+                  onChange={(e) => { set("keyword", e.target.value); setFocused(true); }}
+                  onFocus={() => setFocused(true)}
+                  onKeyDown={(e) => { if (e.key === "Escape") setFocused(false); }}
+                  autoComplete="off"
+                  maxLength={80}
+                  placeholder="Name, street, type, vendor or ID"
+                  className={cellInput}
+                />
+              </Cell>
+              {showDrop && (
+                <div className="absolute left-0 right-0 top-full z-30 mt-2 overflow-hidden rounded-2xl border border-charcoal/10 bg-white text-left shadow-lift lg:right-[-60%]">
+                  {suggestions.length === 0 ? (
+                    <p className="px-5 py-4 text-sm text-charcoal/50">
+                      {loading ? "Loading properties…" : `No properties match “${filters.keyword.trim()}”.`}
+                    </p>
+                  ) : (
+                    <>
+                      <div className="max-h-80 overflow-y-auto">
+                        {suggestions.slice(0, 6).map((p) => (
+                          <button
+                            key={p.id}
+                            type="button"
+                            onMouseDown={(e) => { e.preventDefault(); navigate(`/property/${p.slug}`); }}
+                            className="flex w-full items-center gap-3 border-b border-charcoal/[0.06] px-4 py-3 text-left transition hover:bg-cloud"
+                          >
+                            {p.gallery?.[0] && (
+                              <img loading="lazy" src={imgUrl(p.gallery[0], 200)} alt="" className="h-12 w-16 shrink-0 rounded-lg object-cover" />
+                            )}
+                            <span className="min-w-0 flex-1">
+                              <span className="block truncate text-sm font-bold text-charcoal">{p.title}</span>
+                              <span className="block truncate text-xs text-charcoal/50">
+                                {p.location}{p.propertyType ? ` · ${p.propertyType}` : ""}{p.vendorCode ? ` · ${p.vendorCode}` : ""}
+                              </span>
+                            </span>
+                            <ChevronRight className="h-4 w-4 shrink-0 text-gold" />
+                          </button>
+                        ))}
+                      </div>
+                      <button
+                        type="button"
+                        onMouseDown={(e) => { e.preventDefault(); setFocused(false); toStays(); }}
+                        className="block w-full bg-charcoal px-4 py-3 text-center text-sm font-bold text-white transition hover:bg-gold"
+                      >
+                        Show all {suggestions.length} results
+                      </button>
+                    </>
+                  )}
+                </div>
+              )}
+            </div>
+
+            <Cell label="Location" className="lg:before:absolute lg:before:left-0 lg:before:top-[22%] lg:before:h-[56%] lg:before:border-l lg:before:border-[#e0dbd0]">
+              <select value={filters.location} onChange={(e) => set("location", e.target.value)} className={`${cellInput} cursor-pointer appearance-none pr-5`}>
+                <option value="">All</option>
+                {ACTIVE_LOCATIONS.map((l) => <option key={l}>{l}</option>)}
+              </select>
+            </Cell>
+
+            <Cell label="Dates" className="order-last col-span-2 lg:order-none lg:col-span-1 lg:before:absolute lg:before:left-0 lg:before:top-[22%] lg:before:h-[56%] lg:before:border-l lg:before:border-[#e0dbd0]">
+              <span className="flex h-[26px] items-center gap-2 text-base font-medium">
+                <CalendarDays className="h-4 w-4 text-gold" /> 16 – 23 Jan 2027
+              </span>
+            </Cell>
+
+            <Cell label="Guests" className="lg:before:absolute lg:before:left-0 lg:before:top-[22%] lg:before:h-[56%] lg:before:border-l lg:before:border-[#e0dbd0]">
+              <select value={filters.guests} onChange={(e) => set("guests", e.target.value)} className={`${cellInput} cursor-pointer appearance-none pr-5`}>
+                <option value="">Any</option>
+                {N25.map((n) => <option key={n} value={n}>{n}</option>)}
+              </select>
+            </Cell>
+
+            <button
+              type="submit"
+              className="order-last col-span-2 mt-2 inline-flex min-h-[54px] items-center justify-center gap-2.5 rounded-[18px] bg-gold px-[30px] text-[15px] font-bold text-charcoal transition hover:bg-[#c7a25c] lg:order-none lg:col-span-1 lg:mt-0 lg:min-h-[58px]"
+            >
+              <Search className="h-[19px] w-[19px]" strokeWidth={2.2} />
+              Search
+            </button>
+          </div>
+
+          <div className="mt-1 flex flex-wrap items-center justify-center gap-x-[26px] gap-y-0.5 px-0 pb-1 pt-0.5 md:mt-3 md:justify-start md:border-t md:border-[#e0dbd0] md:px-5 md:pt-1.5">
+            <div className="hidden flex-wrap items-center gap-x-[26px] md:flex">
+              <Opt label="Bedrooms" value={filters.bedrooms} onChange={(v) => set("bedrooms", v)}>
+                <option value="">Any</option>
+                {N25.map((n) => <option key={n} value={n}>{n}</option>)}
+              </Opt>
+              <Opt label="Bathrooms" value={filters.bathrooms} onChange={(v) => set("bathrooms", v)}>
+                <option value="">Any</option>
+                {N25.map((n) => <option key={n} value={n}>{n}</option>)}
+              </Opt>
+              <Opt label="Sort by" value={filters.sort} onChange={(v) => set("sort", v)}>
+                {sortOptions.map((o) => <option key={o.value} value={o.value}>{o.value === "latest" ? "Default" : o.label}</option>)}
+              </Opt>
+            </div>
+            <button
+              type="button"
+              onClick={() => setDrawer(true)}
+              className="flex min-h-[44px] items-center gap-2 px-4 text-sm font-semibold hover:underline hover:underline-offset-4 md:ml-auto md:px-0"
+            >
+              <SlidersHorizontal className="h-[18px] w-[18px]" />
+              More filters
+              {active > 0 && (
+                <b className="min-w-[20px] rounded-full bg-charcoal px-1.5 text-center text-xs leading-5 text-white">{active}</b>
+              )}
+            </button>
+          </div>
+        </form>
+      </section>
+
+      {/* ================= STAYS ================= */}
+      <section ref={staysRef} id="stays" className="mx-auto w-full max-w-[1288px] scroll-mt-[78px] px-5 pb-11 pt-10 md:px-6 md:pb-24 md:pt-16">
+        <div className="mb-[18px] md:mb-7">
+          <h2 className="text-[clamp(26px,3vw,38px)] font-bold tracking-[-0.025em]">Featured Properties</h2>
+          <span className="mt-3 block h-[2px] w-16 bg-gold" />
+          {user && (
+            <span className="mt-3 block font-medium text-charcoal/60">
+              {loading ? "Loading…" : `${results.length} ${results.length === 1 ? "stay" : "stays"}`}
+            </span>
+          )}
+        </div>
+
+        <div className="lg:grid lg:grid-cols-[250px_minmax(0,1fr)] lg:items-start lg:gap-11">
+          <aside className="hidden lg:block" aria-label="Filters">
+            <FilterPanel
+              filters={filters} set={set} toggleType={toggleType} counts={counts}
+              full={full} sliderMax={sliderMax} clear={clear} active={active}
+            />
+          </aside>
+
+          <div className="min-w-0">
+            {/* Filters · Sort · Layout */}
+            <div className="mb-[22px] flex items-center justify-between gap-2.5">
+              <button
+                type="button"
+                onClick={() => setDrawer(true)}
+                className="inline-flex min-h-[46px] flex-none items-center gap-2 rounded-full border border-[#b5ad9d] bg-[#fcfbf7] px-[17px] text-sm font-semibold hover:border-charcoal lg:hidden"
+              >
+                <SlidersHorizontal className="h-[18px] w-[18px]" />
+                Filters
+                {active > 0 && <b className="min-w-[20px] rounded-full bg-[#765920] px-1 text-center text-xs leading-5 text-white">{active}</b>}
+              </button>
+              <label className="flex min-w-0 flex-1 items-center gap-2.5 rounded-full border border-[#b5ad9d] bg-[#fcfbf7] pl-[18px] pr-2 text-sm font-semibold text-charcoal/60 focus-within:border-charcoal lg:max-w-xs lg:flex-none">
+                Sort by
+                <select
+                  value={filters.sort}
+                  onChange={(e) => set("sort", e.target.value)}
+                  className="min-h-[44px] min-w-0 flex-1 cursor-pointer truncate border-0 bg-transparent py-0 pl-1.5 text-sm font-semibold text-charcoal outline-none focus:ring-0"
+                >
+                  {sortOptions.map((o) => <option key={o.value} value={o.value}>{o.value === "latest" ? "Default" : o.label}</option>)}
+                </select>
+              </label>
+              <div className="ml-auto hidden rounded-full bg-mist p-1 lg:flex" role="group" aria-label="Layout">
+                {[["list", ListIcon, "List"], ["grid", LayoutGrid, "Grid"]].map(([v, Icon, t]) => (
+                  <button
+                    key={v}
+                    type="button"
+                    onClick={() => switchView(v)}
+                    aria-pressed={view === v}
+                    className={`flex min-h-[40px] items-center gap-2 rounded-full px-4 text-sm font-semibold ${view === v ? "bg-[#fcfbf7] shadow-[0_1px_5px_#0002]" : ""}`}
+                  >
+                    <Icon className="h-[17px] w-[17px]" /> {t}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            {/* Results */}
+            {!user ? (
+              <div className="flex flex-wrap items-center justify-between gap-[18px] rounded-[20px] bg-charcoal px-[30px] py-[26px] text-white">
+                <div>
+                  <h3 className="mb-1.5 text-[22px] font-bold">See prices and photos</h3>
+                  <p className="text-white/80">They are shown to registered agents. Log in or register to open them.</p>
+                </div>
+                <Link to="/agent/login" className="rounded-full bg-white px-[30px] py-[15px] text-[15px] font-bold text-charcoal transition hover:bg-gold hover:text-white">
+                  Log in
+                </Link>
+              </div>
+            ) : loading ? (
+              <div className="grid grid-cols-1 gap-x-6 gap-y-9 sm:grid-cols-2 xl:grid-cols-3">
+                {Array.from({ length: 6 }).map((_, i) => <PropertyCardSkeleton key={i} />)}
+              </div>
+            ) : results.length === 0 ? (
+              <div className="grid justify-items-center gap-[18px] rounded-[20px] bg-mist px-6 py-14 text-center font-medium">
+                <p>No stays match these choices.</p>
+                <button type="button" onClick={clear} className="rounded-full bg-charcoal px-[30px] py-[15px] text-[15px] font-bold text-white hover:bg-gold">
+                  Clear everything
+                </button>
+              </div>
+            ) : view === "list" ? (
+              <div className="space-y-5">
+                {results.slice(0, shown).map((p) => <PropertyCard key={p.id} property={p} variant="list" />)}
+              </div>
+            ) : (
+              <div className="grid grid-cols-1 gap-x-6 gap-y-9 sm:grid-cols-2 xl:grid-cols-3">
+                {results.slice(0, shown).map((p) => <PropertyCard key={p.id} property={p} />)}
+              </div>
+            )}
+
+            {user && !loading && shown < results.length && (
+              <div ref={moreRef} className="flex justify-center py-8">
+                <button type="button" onClick={() => setShown((n) => n + PAGE)} className="btn-outline px-6 py-2.5 text-sm">
+                  Show more ({results.length - shown})
+                </button>
+              </div>
+            )}
+          </div>
+        </div>
+      </section>
+
+      {/* ================= FILTER DRAWER (phones / tablets / More filters) ================= */}
+      {drawer && (
+        <div className="fixed inset-0 z-[80] flex items-end justify-center bg-[#0b171c99] md:items-center" onClick={() => setDrawer(false)}>
+          <div
+            role="dialog"
+            aria-label="Filters"
+            onClick={(e) => e.stopPropagation()}
+            className="max-h-[92dvh] w-full overflow-y-auto rounded-t-[26px] bg-[#fcfbf7] px-5 pb-0 pt-5 md:w-[min(560px,calc(100vw-32px))] md:rounded-[20px] md:px-7"
+          >
+            <div className="mb-2 flex items-center justify-between">
+              <h2 className="text-2xl font-bold">Filters</h2>
+              <button type="button" onClick={() => setDrawer(false)} aria-label="Close" className="grid h-11 w-11 place-items-center rounded-full bg-mist">
+                <X className="h-5 w-5" />
+              </button>
+            </div>
+            <FilterPanel
+              compact
+              filters={filters} set={set} toggleType={toggleType} counts={counts}
+              full={full} sliderMax={sliderMax} clear={clear} active={0}
+            />
+            <div className="sticky bottom-0 -mx-5 mt-2 flex items-center justify-between gap-4 border-t border-[#e0dbd0] bg-[#fcfbf7] px-5 py-4 md:-mx-7 md:px-7">
+              <button type="button" onClick={clear} className="min-h-[44px] text-[15px] font-semibold underline underline-offset-4">
+                Clear all
+              </button>
+              <button
+                type="button"
+                onClick={() => { setDrawer(false); toStays(); }}
+                className="rounded-full bg-charcoal px-[30px] py-[15px] text-[15px] font-bold text-white hover:bg-gold"
+              >
+                Show {results.length} {results.length === 1 ? "stay" : "stays"}
+              </button>
             </div>
           </div>
-        </section>
-      ))}
-
+        </div>
+      )}
     </>
   );
 }
