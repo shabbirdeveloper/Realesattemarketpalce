@@ -126,7 +126,7 @@ export default function ListingsPage() {
         <div className="container-luxe py-8 text-center sm:py-14">
           <span className="eyebrow">Portfolio</span>
           <h1 className="mt-2 font-serif text-2xl font-semibold text-charcoal sm:text-4xl lg:text-5xl">
-            {savedOnly ? "Saved Properties" : "Premium Property Listings"}
+            {savedOnly ? "Saved Properties" : "Property Listings"}
           </h1>
           <p className="mx-auto mt-3 max-w-2xl text-sm text-charcoal/60 sm:text-base">
             {savedOnly
