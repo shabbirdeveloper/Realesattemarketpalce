@@ -10,7 +10,7 @@ import {
 } from "lucide-react";
 import { propertyTypes } from "../data/sampleProperties.js";
 import { ACTIVE_LOCATIONS as locations } from "../config/locations.js";
-import { sortOptions, parseSmartQuery, matchesSmartSpecs } from "../utils/filterProperties.js";
+import { sortOptions, parseSmartQuery, matchesSmartSpecs, codeSearch } from "../utils/filterProperties.js";
 import PriceRangeSlider from "./PriceRangeSlider.jsx";
 import { useFullAccess } from "./AgentLock.jsx";
 
@@ -55,6 +55,12 @@ export default function SearchBar({ maxPrice = 100000, totalCount = 0 }) {
   const suggestions = useMemo(() => {
     const q = keyword.trim().toLowerCase();
     if (q.length < 1) return [];
+    // Vendor name ("EW") → that vendor's properties; full code ("EW-22") → just that one
+    const byCode = codeSearch(
+      properties.filter((p) => !((p.visiblePublic === false && !p._forceVisible) || p.archivedAt)),
+      q
+    );
+    if (byCode) return byCode;
     // Smart specs: "2bath", "3 bedrooms", "2bhk 4 guests" are understood
     const specs = parseSmartQuery(q);
     const words = specs.words;
@@ -63,7 +69,7 @@ export default function SearchBar({ maxPrice = 100000, totalCount = 0 }) {
       if ((p.visiblePublic === false && !p._forceVisible) || p.archivedAt) continue;
       if (!matchesSmartSpecs(p, specs)) continue;
       const hay = `${p.title} ${p.address || ""} ${p.location || ""} ${
-        p.propertyType || ""} ${p.propertyCode || ""} ${p.slug || ""} ${p.id || ""}`.toLowerCase();
+        p.propertyType || ""} ${p.propertyCode || ""} ${p.vendorCode || ""} ${p.slug || ""} ${p.id || ""}`.toLowerCase();
       if (!words.every((w) => hay.includes(w))) continue;
       const t = `${p.title}`.toLowerCase();
       scored.push({ p, s: t.startsWith(q) ? 0 : t.includes(q) ? 1 : 2 });

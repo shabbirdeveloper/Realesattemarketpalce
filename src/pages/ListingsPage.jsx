@@ -79,6 +79,22 @@ export default function ListingsPage() {
   const chips = getActiveFilterChips(filters);
 
   // Price slider ceiling = highest available price (CHF 100,000 floor).
+  // Render cards in batches — avoids a ~300-card render blocking clicks.
+  const PAGE = 24;
+  const [shown, setShown] = useState(PAGE);
+  const moreRef = useRef(null);
+  useEffect(() => { setShown(PAGE); }, [results]);
+  useEffect(() => {
+    const el = moreRef.current;
+    if (!el || !("IntersectionObserver" in window)) return;
+    const io = new IntersectionObserver(
+      (entries) => entries[0].isIntersecting && setShown((n) => n + PAGE),
+      { rootMargin: "600px" }
+    );
+    io.observe(el);
+    return () => io.disconnect();
+  }, [shown, results]);
+
   const sliderMax = useMemo(() => {
     const top = Math.max(
       100000,
@@ -319,7 +335,7 @@ export default function ListingsPage() {
             />
           ) : view === "grid" ? (
             <div className="grid grid-cols-1 gap-7 sm:grid-cols-2 lg:grid-cols-3">
-              {results.map((p, i) => (
+              {results.slice(0, shown).map((p, i) => (
                 <Reveal key={p.id} delay={(i % 3) * 80} className="h-full">
                   <PropertyCard property={p} />
                 </Reveal>
@@ -327,9 +343,17 @@ export default function ListingsPage() {
             </div>
           ) : (
             <div className="space-y-3">
-              {results.map((p) => (
+              {results.slice(0, shown).map((p) => (
                 <PropertyCard key={p.id} property={p} variant="list" />
               ))}
+            </div>
+          )}
+          {/* Progressive rendering: next batch loads as you scroll */}
+          {!loading && shown < results.length && (
+            <div ref={moreRef} className="flex justify-center py-8">
+              <button onClick={() => setShown((n) => n + PAGE)} className="btn-outline px-6 py-2.5 text-sm">
+                Show more ({results.length - shown})
+              </button>
             </div>
           )}
         </div>

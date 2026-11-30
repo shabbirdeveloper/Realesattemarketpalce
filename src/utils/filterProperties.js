@@ -58,6 +58,42 @@ export function matchesSmartSpecs(p, specs) {
   return true;
 }
 
+
+/* ---------------- Vendor / property-code search ----------------
+ * Codes look like "EW-22", "B-292", "STP-003", "J-12".
+ *  - Type a vendor name only ("EW", "stp", "B")  → ALL properties of that vendor.
+ *  - Type a full code ("EW-22", "ew22", "ew 22", "stp3") → ONLY that property.
+ * Returns the matching list, or null when the query is not a code query.
+ */
+const normCode = (s) => String(s || "").toUpperCase().replace(/[^A-Z0-9]/g, "");
+const splitCode = (s) => {
+  const m = normCode(s).match(/^([A-Z]+)0*(\d+)$/);
+  return m ? { prefix: m[1], num: String(parseInt(m[2], 10)) } : null;
+};
+const codesOf = (p) => [p.vendorCode, p.propertyCode].filter(Boolean);
+
+export function codeSearch(properties, keyword) {
+  const q = normCode(keyword);
+  if (!q) return null;
+  const full = splitCode(q);
+  if (full) {
+    const hits = properties.filter((p) =>
+      codesOf(p).some((c) => {
+        const x = splitCode(c);
+        return x && x.prefix === full.prefix && x.num === full.num;
+      })
+    );
+    if (hits.length) return hits;
+  }
+  if (/^[A-Z]+$/.test(q)) {
+    const hits = properties.filter((p) =>
+      codesOf(p).some((c) => splitCode(c)?.prefix === q)
+    );
+    if (hits.length) return hits;
+  }
+  return null;
+}
+
 const hasParking = (parking) =>
   !!parking && !/^(no|none|on-street)/i.test(parking);
 
@@ -111,14 +147,20 @@ const sortByValue = (arr, fn, ascending = true) =>
 export function filterProperties(properties, filters) {
   const f = { ...defaultFilters, ...filters };
 
+  // Vendor name / exact property code → only those properties
+  const byCode = f.keyword ? codeSearch(properties, f.keyword) : null;
+  const codeIds = byCode ? new Set(byCode.map((p) => p.id)) : null;
+
   let result = properties.filter((p) => {
     // Hidden or archived properties never appear in public catalog views.
     if ((p.visiblePublic === false && !p._forceVisible) || p.archivedAt) return false;
     // Keyword — title, location, type, address
-    if (f.keyword) {
+    if (codeIds) {
+      if (!codeIds.has(p.id)) return false;
+    } else if (f.keyword) {
       const specs = parseSmartQuery(f.keyword);
       if (!matchesSmartSpecs(p, specs)) return false;
-      const haystack = `${p.title} ${p.location} ${p.address} ${p.propertyType} ${p.shortDescription} ${p.propertyCode || ""} ${p.slug || ""} ${p.id || ""}`.toLowerCase();
+      const haystack = `${p.title} ${p.location} ${p.address} ${p.propertyType} ${p.shortDescription} ${p.propertyCode || ""} ${p.vendorCode || ""} ${p.slug || ""} ${p.id || ""}`.toLowerCase();
       // every remaining word must match somewhere — "92 davos" finds street no. 92 in Davos
       if (!specs.words.every((w) => haystack.includes(w))) return false;
     }
