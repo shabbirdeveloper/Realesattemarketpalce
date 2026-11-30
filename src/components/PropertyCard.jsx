@@ -37,9 +37,18 @@ export default function PropertyCard({ property, variant = "grid" }) {
   );
   const specs = (
     <div className="divide-y divide-charcoal/[0.06] rounded-xl border border-charcoal/[0.08] text-[13px] font-medium text-charcoal/80">
-      <Row>
-        <Fact icon={CalendarDays}>16 Jan – 23 Jan 2027</Fact>
-      </Row>
+      {/* Check-in / Check-out — two columns (original design) */}
+      <div className="grid grid-cols-2 divide-x divide-charcoal/[0.06]">
+        {[["Check-in", "16 Jan 2027"], ["Check-out", "23 Jan 2027"]].map(([label, date]) => (
+          <div key={label} className="px-3 py-2.5">
+            <p className="text-[10px] font-semibold uppercase tracking-[0.14em] text-charcoal/45">{label}</p>
+            <p className="mt-1 flex items-center gap-1.5 text-sm font-semibold text-charcoal">
+              <CalendarDays className="h-4 w-4 shrink-0 text-gold" />
+              {date}
+            </p>
+          </div>
+        ))}
+      </div>
       <Row>
         {isCommercial ? (
           <>
