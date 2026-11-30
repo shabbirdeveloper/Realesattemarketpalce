@@ -214,12 +214,12 @@ export default function AgentBookings({ admin = false }) {
                           (it.guests || p.max_guests) && { label: "Max Guests", value: it.guests || p.max_guests },
                         ],
                         [
-                          prom && { label: "Promenade", value: prom },
-                          cong && { label: "Congress Center", value: cong },
+                          { label: "Promenade", value: prom },
+                          { label: "Congress Center", value: cong },
                         ],
                         [
-                          (() => { const t = congressTravel(cong); return t ? { label: "Drive to Congress", icon: Car, value: t.drive } : null; })(),
-                          (() => { const t = congressTravel(cong); return t ? { label: "Walk to Congress", icon: Footprints, value: t.walk } : null; })(),
+                          { label: "Drive to Congress", icon: Car, value: congressTravel(cong)?.drive },
+                          { label: "Walk to Congress", icon: Footprints, value: congressTravel(cong)?.walk },
                         ],
                       ]} />
                     </div>

@@ -16,12 +16,12 @@ export default function PropertyFeatureCards({ property }) {
           { label: "Max Guests", icon: Users, value: property.maxGuests ?? property.bedrooms },
         ],
         [
-          (() => { const v = nearbyDistance(property.nearbyPlaces, "promenade"); return v ? { label: "Promenade", icon: Footprints, value: v } : null; })(),
-          (() => { const v = nearbyDistance(property.nearbyPlaces, "congress") || property.distanceFromCityCenter; return v ? { label: "Congress Center", icon: MapPin, value: v } : null; })(),
+          { label: "Promenade", icon: Footprints, value: nearbyDistance(property.nearbyPlaces, "promenade") },
+          { label: "Congress Center", icon: MapPin, value: nearbyDistance(property.nearbyPlaces, "congress") || property.distanceFromCityCenter },
         ],
         [
-          (() => { const t = congressTravel(nearbyDistance(property.nearbyPlaces, "congress") || property.distanceFromCityCenter); return t ? { label: "Drive to Congress", icon: Car, value: t.drive } : null; })(),
-          (() => { const t = congressTravel(nearbyDistance(property.nearbyPlaces, "congress") || property.distanceFromCityCenter); return t ? { label: "Walk to Congress", icon: Footprints, value: t.walk } : null; })(),
+          { label: "Drive to Congress", icon: Car, value: congressTravel(nearbyDistance(property.nearbyPlaces, "congress") || property.distanceFromCityCenter)?.drive },
+          { label: "Walk to Congress", icon: Footprints, value: congressTravel(nearbyDistance(property.nearbyPlaces, "congress") || property.distanceFromCityCenter)?.walk },
         ],
       ]}
     />

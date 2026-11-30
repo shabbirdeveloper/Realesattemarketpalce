@@ -134,70 +134,75 @@ export default function PropertyDetailPage() {
         </div>
       </div>
 
-      <div className="container-luxe py-8">
-        {/* Title row — badge + price on one line, then title + address */}
-        <div className="flex flex-col gap-3 lg:flex-row lg:items-end lg:justify-between">
+      <div className="container-luxe py-6 sm:py-8">
+        {/* ---- Property header: name + address left, price right ---- */}
+        <header className="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
           <div className="min-w-0 flex-1">
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <span className="rounded-full bg-gold px-3 py-1 text-[11px] font-semibold uppercase tracking-wide text-white">
+            {/* Category badge + mobile price, one quiet line */}
+            <div className="flex items-center justify-between gap-2">
+              <span className="inline-flex items-center rounded-full border border-gold/30 bg-gold/[0.07] px-2.5 py-0.5 text-[10px] font-semibold uppercase tracking-[0.14em] text-gold">
                 {statusLabel(property.status)}
               </span>
-              {/* compact price on mobile, right beside the badge */}
               <span className="lg:hidden">
                 {full ? (
                   property.price && property.price !== "Price on request" && !/on request/i.test(property.price) ? (
-                    <span className="max-w-[40vw] truncate font-serif text-base font-bold text-charcoal">{property.price}</span>
+                    <span className="max-w-[44vw] truncate text-sm font-semibold text-charcoal">{property.price}</span>
                   ) : (
-                    <span className="rounded-full bg-gold/10 px-2.5 py-1 text-xs font-bold text-gold" title="Price on request">POR</span>
+                    <span className="rounded-full border border-gold/30 bg-gold/[0.07] px-2.5 py-0.5 text-[11px] font-semibold text-gold" title="Price on request">POR</span>
                   )
                 ) : (
-                  <span className="flex items-center gap-1.5 text-sm font-bold text-charcoal/50">
-                    <Lock className="h-4 w-4 text-gold" /> Agents only
+                  <span className="flex items-center gap-1.5 text-xs font-semibold text-charcoal/50">
+                    <Lock className="h-3.5 w-3.5 text-gold" /> Agents only
                   </span>
                 )}
               </span>
             </div>
-            <div className="mt-2.5 flex items-start justify-between gap-3">
+
+            {/* Name — refined weight, natural wrapping, no caps */}
+            <div className="mt-2 flex items-start justify-between gap-3">
               <div className="min-w-0">
-                <h1 className="truncate font-serif text-2xl font-semibold uppercase leading-tight text-charcoal sm:text-4xl">
+                <h1 className="font-serif text-[26px] font-medium leading-snug tracking-tight text-charcoal sm:text-[30px] lg:text-[32px]">
                   {property.title}
                 </h1>
-                <p className="mt-1.5 flex items-center gap-1.5 text-sm text-charcoal/55 sm:text-base">
+                <p className="mt-1 flex items-center gap-1.5 text-sm leading-relaxed text-charcoal/55">
                   <MapPin className="h-4 w-4 shrink-0 text-gold" />
-                  {displayAddress(property.address, role === "admin")}
+                  <span className="min-w-0 break-words">
+                    {displayAddress(property.address, role === "admin")}
+                  </span>
                 </p>
               </div>
               <button onClick={handleShare} aria-label="Share"
-                className="mt-1 flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-charcoal/15 bg-white text-charcoal shadow-soft transition hover:border-gold hover:text-gold sm:hidden">
-                <Share2 className="h-5 w-5" />
+                className="mt-1 flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-charcoal/15 bg-white text-charcoal transition hover:border-charcoal hover:bg-charcoal hover:text-white sm:hidden">
+                <Share2 className="h-4 w-4" />
               </button>
             </div>
           </div>
-          {/* full price block — desktop only */}
-          <div className="hidden shrink-0 text-right lg:block">
-            <p className="text-xs uppercase tracking-wide text-charcoal/45">Price</p>
+
+          {/* Price — desktop, quiet and precise */}
+          <div className="hidden shrink-0 pt-1 text-right lg:block">
+            <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-charcoal/40">
+              Price
+            </p>
             {full ? (
-              property.price && property.price !== "Price on request" ? (
-                <p className="font-serif text-3xl font-semibold text-charcoal sm:text-4xl">
+              property.price && property.price !== "Price on request" && !/on request/i.test(property.price) ? (
+                <p className="mt-1 font-serif text-2xl font-medium text-charcoal">
                   {property.price}
                 </p>
               ) : (
-                <p className="font-serif text-2xl font-semibold text-gold sm:text-3xl">
+                <p className="mt-1 font-serif text-xl font-medium text-gold">
                   On Request
                 </p>
               )
             ) : (
-              <p className="flex items-center gap-2 font-serif text-2xl font-semibold text-charcoal/50 lg:justify-end">
-                <Lock className="h-5 w-5 text-gold" /> Agents only
+              <p className="mt-1 flex items-center justify-end gap-2 font-serif text-xl font-medium text-charcoal/50">
+                <Lock className="h-4 w-4 text-gold" /> Agents only
               </p>
             )}
           </div>
-        </div>
-
-
+        </header>
 
         {/* Gallery — guests see only the first photo */}
-        <div className="relative mt-8">
+        <div className="relative mt-6">
           <PropertyGallery
             images={full ? property.gallery : property.gallery.slice(0, 1)}
             title={property.title}
