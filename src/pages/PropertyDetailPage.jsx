@@ -83,7 +83,7 @@ export default function PropertyDetailPage() {
 
   // Opens the print-ready A4 brochure; user exports via Save as PDF.
   const handleDownloadBrochure = () => {
-    navigate(`/brochure/${property.slug}`);
+    navigate(`/brochure/${property.slug}?download=1`);
   };
 
   const handleShare = async () => {

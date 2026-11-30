@@ -1,5 +1,7 @@
-import { useParams, Link } from "react-router-dom";
-import { ArrowLeft, Printer } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
+import { useParams, Link, useSearchParams, useNavigate } from "react-router-dom";
+import { ArrowLeft, Download, Loader2 } from "lucide-react";
+import { imgUrl } from "../utils/media.js";
 import { useProperty } from "../hooks/useProperties.js";
 import { useAuth } from "../context/AuthContext.jsx";
 import AgentLock, { useFullAccess } from "../components/AgentLock.jsx";
@@ -23,11 +25,81 @@ function Foot({ n }) {
   );
 }
 
+/** Photo as CSS background (renders identically on screen and in the PDF). */
+function Bg({ src, className = "" }) {
+  if (!src) return null;
+  return (
+    <div
+      className={className}
+      style={{
+        backgroundImage: `url("${imgUrl(src, 1600)}")`,
+        backgroundSize: "cover",
+        backgroundPosition: "center",
+      }}
+    />
+  );
+}
+
 export default function BrochurePage() {
   const { role, loading: authLoading } = useAuth();
   const { slug } = useParams();
   const { property, loading } = useProperty(slug);
-  const full = useFullAccess(); // admin or approved agent
+  const { full } = useFullAccess(); // admin or approved agent
+  const [params] = useSearchParams();
+  const navigate = useNavigate();
+  const [busy, setBusy] = useState(false);
+  const [progress, setProgress] = useState("");
+  const started = useRef(false);
+
+  // Direct PDF download — every .br-pg becomes exactly one A4 landscape page
+  // (no print dialog, no blank pages).
+  async function downloadPdf() {
+    if (busy) return;
+    setBusy(true);
+    try {
+      const [{ default: html2canvas }, { jsPDF }] = await Promise.all([
+        import("html2canvas"),
+        import("jspdf"),
+      ]);
+      if (document.fonts?.ready) await document.fonts.ready;
+      const pages = [...document.querySelectorAll(".br-pg")];
+      const pdf = new jsPDF({ orientation: "landscape", unit: "mm", format: "a4", compress: true });
+      for (let i = 0; i < pages.length; i++) {
+        setProgress(`${i + 1} / ${pages.length}`);
+        const canvas = await html2canvas(pages[i], {
+          scale: 2,
+          useCORS: true,
+          backgroundColor: "#1A1A1A",
+          logging: false,
+          windowWidth: 1400,
+          scrollX: -window.scrollX,
+          scrollY: -window.scrollY,
+        });
+        if (i > 0) pdf.addPage("a4", "landscape");
+        pdf.addImage(canvas.toDataURL("image/jpeg", 0.9), "JPEG", 0, 0, 297, 210);
+      }
+      pdf.save(`${property.slug}-brochure.pdf`);
+      return true;
+    } catch (e) {
+      alert("Could not create the PDF. Please try again.");
+      return false;
+    } finally {
+      setBusy(false);
+      setProgress("");
+    }
+  }
+
+  // Opened from the "Download PDF" button → download straight away, then go back
+  useEffect(() => {
+    if (!property || !full || started.current || params.get("download") !== "1") return;
+    started.current = true;
+    const t = setTimeout(async () => {
+      const ok = await downloadPdf();
+      if (ok) navigate(`/property/${property.slug}`, { replace: true });
+    }, 600);
+    return () => clearTimeout(t);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [property, full]);
 
   if (loading || authLoading)
     return <div className="p-10 text-center text-charcoal/50">Preparing brochure…</div>;
@@ -90,13 +162,20 @@ export default function BrochurePage() {
         .br-serif { font-family: "Montserrat", system-ui, sans-serif; }
         @media screen { .br-pg { box-shadow: 0 20px 60px rgba(0,0,0,.45); } }
         @media print {
-          @page { size: A4 landscape; margin: 0; }
+          @page { size: 297mm 210mm; margin: 0; }
           html, body { background: #fff !important; }
           * { -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }
-          .br-pg { margin: 0; page-break-after: always; }
+          .br-pg { margin: 0 !important; box-shadow: none !important; page-break-after: always; break-after: page; }
           .br-pg:last-child { page-break-after: auto; }
         }
       `}</style>
+
+      {busy && (
+        <div className="fixed inset-0 z-[90] flex flex-col items-center justify-center gap-3 bg-charcoal/90 text-white">
+          <Loader2 className="h-8 w-8 animate-spin text-gold" />
+          <p className="text-sm font-semibold">Creating your PDF… {progress}</p>
+        </div>
+      )}
 
       {/* Toolbar (screen only) */}
       <div className="mx-auto mb-5 flex max-w-[297mm] items-center justify-between px-2 print:hidden">
@@ -104,15 +183,16 @@ export default function BrochurePage() {
           className="inline-flex items-center gap-1.5 text-sm font-semibold text-white/70 hover:text-gold">
           <ArrowLeft className="h-4 w-4" /> Back to property
         </Link>
-        <button onClick={() => window.print()} className="btn-gold">
-          <Printer className="h-4 w-4" /> Print / Save as PDF
+        <button onClick={downloadPdf} disabled={busy} className="btn-gold">
+          {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <Download className="h-4 w-4" />}
+          {busy ? `Creating PDF… ${progress}` : "Download PDF"}
         </button>
       </div>
 
       {/* ---------- PAGE 1 — HERO ---------- */}
       <div className="br-pg">
         {cover && (
-          <img src={cover.url} alt="" className="absolute inset-0 h-full w-full object-cover" />
+          <Bg src={cover} className="absolute inset-0" />
         )}
         <div className="absolute inset-0 bg-gradient-to-r from-charcoal/90 via-charcoal/45 to-transparent" />
         <div className="absolute inset-x-0 bottom-0 h-[40mm] bg-gradient-to-t from-charcoal/70 to-transparent" />
@@ -153,7 +233,7 @@ export default function BrochurePage() {
       <div className="br-pg flex">
         <div className="relative h-full w-[52%]">
           {glanceImg && (
-            <img src={glanceImg.url} alt="" className="absolute inset-0 h-full w-full object-cover" />
+            <Bg src={glanceImg} className="absolute inset-0" />
           )}
         </div>
         <div className="flex h-full w-[48%] flex-col bg-charcoal p-[12mm] pb-[16mm]">
@@ -194,7 +274,7 @@ export default function BrochurePage() {
           <div key={pi} className="br-pg flex">
             {pair.map((im, i) => (
               <div key={i} className="relative h-full w-1/2">
-                <img src={im.url} alt="" className="absolute inset-0 h-full w-full object-cover" />
+                <Bg src={im} className="absolute inset-0" />
                 <div className="absolute inset-x-0 bottom-0 h-[45mm] bg-gradient-to-t from-charcoal/85 to-transparent" />
                 <div className="absolute bottom-[10mm] left-[10mm]">
                   <div className="mb-2 h-[2px] w-10 bg-gold" />
@@ -208,7 +288,7 @@ export default function BrochurePage() {
           </div>
         ) : (
           <div key={pi} className="br-pg">
-            <img src={pair[0].url} alt="" className="absolute inset-0 h-full w-full object-cover" />
+            <Bg src={pair[0]} className="absolute inset-0" />
             <div className="absolute inset-x-0 bottom-0 h-[55mm] bg-gradient-to-t from-charcoal/85 to-transparent" />
             <div className="absolute bottom-[12mm] left-[14mm] max-w-[60%]">
               <div className="mb-2 h-[2px] w-10 bg-gold" />
@@ -241,8 +321,7 @@ export default function BrochurePage() {
             </div>
             <div className="relative flex w-[62%] items-center justify-center p-[12mm]">
               {imgs[imgs.length - 1] && (
-                <img src={imgs[imgs.length - 1].url} alt=""
-                  className="absolute inset-0 h-full w-full object-cover opacity-30" />
+                <Bg src={imgs[imgs.length - 1]} className="absolute inset-0 opacity-30" />
               )}
               <div className="relative bg-charcoal/80 px-10 py-8 text-center backdrop-blur">
                 <p className="br-eyebrow">Door to door</p>
