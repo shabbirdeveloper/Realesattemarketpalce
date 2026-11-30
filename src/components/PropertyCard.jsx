@@ -36,8 +36,16 @@ export default function PropertyCard({ property, variant = "grid", stage = null 
       {children}
     </span>
   );
-  const Row = ({ children }) => (
-    <div className="flex flex-wrap items-center gap-x-4 gap-y-1 px-3 py-2">{children}</div>
+  const Row = ({ children, oneLine }) => (
+    <div
+      className={
+        oneLine
+          ? "flex flex-nowrap items-center justify-between gap-x-2 overflow-hidden px-3 py-2 lg:text-[12.5px]"
+          : "flex flex-wrap items-center gap-x-4 gap-y-1 px-3 py-2"
+      }
+    >
+      {children}
+    </div>
   );
   const specs = (
     <div className="divide-y divide-charcoal/[0.06] rounded-xl border border-charcoal/[0.08] text-[13px] font-medium text-charcoal/80">
@@ -53,7 +61,7 @@ export default function PropertyCard({ property, variant = "grid", stage = null 
           </div>
         ))}
       </div>
-      <Row>
+      <Row oneLine>
         {isCommercial ? (
           <>
             <Fact icon={Users}>Capacity {num(property.maxGuests)}</Fact>
