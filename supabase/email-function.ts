@@ -13,6 +13,20 @@
 
 import { createClient } from "npm:@supabase/supabase-js@2";
 
+// New Supabase API keys are auto-injected as JSON dictionaries; legacy names are fallbacks.
+const pickKey = (dictVar: string, ...fallbacks: string[]) => {
+  try {
+    const o = JSON.parse(Deno.env.get(dictVar) ?? "{}");
+    const v = o.default ?? Object.values(o)[0];
+    if (v) return v as string;
+  } catch { /* ignore */ }
+  for (const f of fallbacks) { const v = Deno.env.get(f); if (v) return v; }
+  return "";
+};
+const SECRET_KEY = () => pickKey("SUPABASE_SECRET_KEYS", "SB_SECRET_KEY", "SUPABASE_SERVICE_ROLE_KEY");
+const PUBLIC_KEY = () => pickKey("SUPABASE_PUBLISHABLE_KEYS", "SB_PUBLISHABLE_KEY", "SUPABASE_ANON_KEY");
+
+
 Deno.serve(async (req) => {
   try {
     const payload = await req.json();
@@ -31,7 +45,7 @@ Deno.serve(async (req) => {
     } else if (row.recipient) {
       const supa = createClient(
         Deno.env.get("SUPABASE_URL")!,
-        Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!
+        SECRET_KEY()
       );
       const { data } = await supa.auth.admin.getUserById(row.recipient);
       to = data?.user?.email || null;

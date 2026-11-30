@@ -6,6 +6,7 @@ import {
   useCallback,
 } from "react";
 import { getSavedIds, addSaved, removeSaved } from "../services/saved.js";
+import { supabase } from "../lib/supabase.js";
 import { useToast } from "./ToastContext.jsx";
 
 /**
@@ -20,9 +21,16 @@ export function SavedProvider({ children }) {
   const toast = useToast();
 
   useEffect(() => {
-    getSavedIds()
-      .then(setSaved)
-      .catch(() => setSaved([]));
+    const load = () =>
+      getSavedIds()
+        .then(setSaved)
+        .catch(() => setSaved([]));
+    load();
+    // wishlist belongs to the signed-in user — reload on login/logout
+    const sub = supabase?.auth.onAuthStateChange((evt) => {
+      if (evt === "SIGNED_IN" || evt === "SIGNED_OUT") load();
+    });
+    return () => sub?.data?.subscription?.unsubscribe();
   }, []);
 
   const toggleSaved = useCallback(

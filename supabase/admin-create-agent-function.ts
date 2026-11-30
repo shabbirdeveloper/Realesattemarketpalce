@@ -9,6 +9,20 @@
 
 import { createClient } from "npm:@supabase/supabase-js@2";
 
+// New Supabase API keys are auto-injected as JSON dictionaries; legacy names are fallbacks.
+const pickKey = (dictVar: string, ...fallbacks: string[]) => {
+  try {
+    const o = JSON.parse(Deno.env.get(dictVar) ?? "{}");
+    const v = o.default ?? Object.values(o)[0];
+    if (v) return v as string;
+  } catch { /* ignore */ }
+  for (const f of fallbacks) { const v = Deno.env.get(f); if (v) return v; }
+  return "";
+};
+const SECRET_KEY = () => pickKey("SUPABASE_SECRET_KEYS", "SB_SECRET_KEY", "SUPABASE_SERVICE_ROLE_KEY");
+const PUBLIC_KEY = () => pickKey("SUPABASE_PUBLISHABLE_KEYS", "SB_PUBLISHABLE_KEY", "SUPABASE_ANON_KEY");
+
+
 const cors = {
   "Access-Control-Allow-Origin": "*",
   "Access-Control-Allow-Headers":
@@ -20,8 +34,8 @@ Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: cors });
   try {
     const url = Deno.env.get("SUPABASE_URL")!;
-    const service = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
-    const anon = Deno.env.get("SUPABASE_ANON_KEY")!;
+    const service = SECRET_KEY();
+    const anon = PUBLIC_KEY();
 
     // 1) caller must be a signed-in admin
     const auth = req.headers.get("Authorization") || "";

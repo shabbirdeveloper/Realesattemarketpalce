@@ -35,18 +35,27 @@ function writeLocal(ids) {
   localStorage.setItem(LOCAL_SAVED_KEY, JSON.stringify(ids));
 }
 
+/** Wishlist rows belong to the signed-in user (RLS: client_id = auth.uid()). */
+async function ownerId() {
+  if (!isSupabaseConfigured) return null;
+  const { data } = await supabase.auth.getSession();
+  return data?.session?.user?.id || null;
+}
+
 export async function getSavedIds() {
-  if (!isSupabaseConfigured) return readLocal();
+  const uid = await ownerId();
+  if (!uid) return readLocal();
   const { data, error } = await supabase
     .from("saved_properties")
     .select("property_id")
-    .eq("client_id", getClientId());
+    .eq("client_id", uid);
   if (error) throw error;
   return (data || []).map((r) => r.property_id);
 }
 
 export async function addSaved(propertyId) {
-  if (!isSupabaseConfigured) {
+  const uid = await ownerId();
+  if (!uid) {
     const ids = readLocal();
     if (!ids.includes(propertyId)) writeLocal([...ids, propertyId]);
     return;
@@ -54,19 +63,20 @@ export async function addSaved(propertyId) {
   await supabase
     .from("saved_properties")
     .upsert(
-      { client_id: getClientId(), property_id: propertyId },
+      { client_id: uid, property_id: propertyId },
       { onConflict: "client_id,property_id" }
     );
 }
 
 export async function removeSaved(propertyId) {
-  if (!isSupabaseConfigured) {
+  const uid = await ownerId();
+  if (!uid) {
     writeLocal(readLocal().filter((x) => x !== propertyId));
     return;
   }
   await supabase
     .from("saved_properties")
     .delete()
-    .eq("client_id", getClientId())
+    .eq("client_id", uid)
     .eq("property_id", propertyId);
 }

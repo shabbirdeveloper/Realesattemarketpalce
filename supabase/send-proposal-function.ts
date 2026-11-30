@@ -12,6 +12,20 @@
 import { createClient } from "npm:@supabase/supabase-js@2";
 import { SMTPClient } from "https://deno.land/x/denomailer@1.6.0/mod.ts";
 
+// New Supabase API keys are auto-injected as JSON dictionaries; legacy names are fallbacks.
+const pickKey = (dictVar: string, ...fallbacks: string[]) => {
+  try {
+    const o = JSON.parse(Deno.env.get(dictVar) ?? "{}");
+    const v = o.default ?? Object.values(o)[0];
+    if (v) return v as string;
+  } catch { /* ignore */ }
+  for (const f of fallbacks) { const v = Deno.env.get(f); if (v) return v; }
+  return "";
+};
+const SECRET_KEY = () => pickKey("SUPABASE_SECRET_KEYS", "SB_SECRET_KEY", "SUPABASE_SERVICE_ROLE_KEY");
+const PUBLIC_KEY = () => pickKey("SUPABASE_PUBLISHABLE_KEYS", "SB_PUBLISHABLE_KEY", "SUPABASE_ANON_KEY");
+
+
 Deno.serve(async (req) => {
   const cors = {
     "Access-Control-Allow-Origin": "*",
@@ -23,13 +37,19 @@ Deno.serve(async (req) => {
     // only logged-in agents/admins may trigger emails
     const supabase = createClient(
       Deno.env.get("SUPABASE_URL")!,
-      Deno.env.get("SUPABASE_ANON_KEY")!,
+      PUBLIC_KEY(),
       { global: { headers: { Authorization: req.headers.get("Authorization")! } } },
     );
     const { data: { user } } = await supabase.auth.getUser();
     if (!user) {
       return new Response(JSON.stringify({ error: "unauthorized" }),
         { status: 401, headers: { ...cors, "Content-Type": "application/json" } });
+    }
+    // only admins and agents — customers/self-signups cannot use our mailer
+    const { data: prof } = await supabase.from("profiles").select("role").eq("id", user.id).maybeSingle();
+    if (!prof || !["admin", "agent"].includes(prof.role)) {
+      return new Response(JSON.stringify({ error: "forbidden" }),
+        { status: 403, headers: { ...cors, "Content-Type": "application/json" } });
     }
 
     const { to, clientName, delegationName, arrival, departure, url } = await req.json();
