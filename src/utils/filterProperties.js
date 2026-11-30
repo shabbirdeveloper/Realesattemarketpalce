@@ -94,6 +94,18 @@ export function codeSearch(properties, keyword) {
   return null;
 }
 
+/**
+ * Comparable price in CHF. Uses numeric_price, or reads the number out of the
+ * display price ("CHF 18'500", "18,500 CHF / week"). 0 = price on request.
+ */
+export function priceOf(p) {
+  const n = Number(p?.numericPrice) || 0;
+  if (n > 0) return n;
+  // first number only, with Swiss/English thousand separators ("18'500", "18,500")
+  const m = String(p?.price || "").match(/\d{1,3}(?:[’'., ]\d{3})+|\d+/);
+  return m ? Number(m[0].replace(/[^\d]/g, "")) : 0;
+}
+
 const hasParking = (parking) =>
   !!parking && !/^(no|none|on-street)/i.test(parking);
 
@@ -177,8 +189,14 @@ export function filterProperties(properties, filters) {
     if (f.status && p.status !== f.status) return false;
     if (f.furnished && p.furnished !== f.furnished) return false;
 
-    if (f.minPrice && p.numericPrice < Number(f.minPrice)) return false;
-    if (f.maxPrice && p.numericPrice > Number(f.maxPrice)) return false;
+    // Price range: only properties with a real price inside the range
+    // ("price on request" has no number, so it drops out while filtering).
+    if (f.minPrice || f.maxPrice) {
+      const v = priceOf(p);
+      if (!v) return false;
+      if (f.minPrice && v < Number(f.minPrice)) return false;
+      if (f.maxPrice && v > Number(f.maxPrice)) return false;
+    }
 
     if (f.bedrooms && !matchCount(f.bedrooms, p.bedrooms)) return false;
     if (f.bathrooms && !matchCount(f.bathrooms, p.bathrooms)) return false;
@@ -196,10 +214,10 @@ export function filterProperties(properties, filters) {
   switch (f.sort) {
     case "price-asc":
       // "Price on request" (0 / missing) goes to the end, not the top.
-      result = sortByValue(result, (p) => p.numericPrice || Infinity, true);
+      result = sortByValue(result, (p) => priceOf(p) || Infinity, true);
       break;
     case "price-desc":
-      result = sortByValue(result, (p) => p.numericPrice || 0, false);
+      result = sortByValue(result, (p) => priceOf(p), false);
       break;
     case "congress-asc":
       result = sortByValue(result, (p) => landmarkKm(p, "congress"), true);
