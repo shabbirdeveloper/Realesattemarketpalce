@@ -176,7 +176,7 @@
   overflow: hidden;
   box-shadow: 0 12px 40px -12px rgba(26, 26, 26, 0.35);
   color: #1a1a1a;
-  font-family: "Mulish", system-ui, sans-serif;
+  font-family: "Montserrat", system-ui, sans-serif;
 }
 .br-band {
   height: 25.4mm; /* exactly 1 inch */
@@ -197,7 +197,7 @@
   border-top: 1.5px solid #b8924a;
 }
 .br-logo {
-  font-family: "Mulish", system-ui, sans-serif;
+  font-family: "Montserrat", system-ui, sans-serif;
   font-size: 18px;
   letter-spacing: 0.01em;
 }
@@ -234,7 +234,7 @@
   text-transform: uppercase;
 }
 .br-title {
-  font-family: "Mulish", system-ui, sans-serif;
+  font-family: "Montserrat", system-ui, sans-serif;
   font-size: 28px;
   line-height: 1.14;
   letter-spacing: 0.01em;
@@ -298,7 +298,7 @@
   border-top: 0.4mm solid rgba(26, 26, 26, 0.1);
 }
 .br-price {
-  font-family: "Mulish", system-ui, sans-serif;
+  font-family: "Montserrat", system-ui, sans-serif;
   font-size: 20px;
   color: #b8924a;
 }
@@ -308,7 +308,7 @@
 }
 .br-h2 {
   position: relative;
-  font-family: "Mulish", system-ui, sans-serif;
+  font-family: "Montserrat", system-ui, sans-serif;
   font-size: 20px;
   color: #1a1a1a;
   letter-spacing: -0.01em;
@@ -352,7 +352,7 @@
   print-color-adjust: exact;
 }
 .br-quote {
-  font-family: "Mulish", system-ui, sans-serif;
+  font-family: "Montserrat", system-ui, sans-serif;
   font-size: 15px;
   font-style: italic;
   color: #1a1a1a;
@@ -417,7 +417,7 @@
   object-fit: cover;
 }
 .br-agent-name {
-  font-family: "Mulish", system-ui, sans-serif;
+  font-family: "Montserrat", system-ui, sans-serif;
   font-size: 15px;
 }
 .br-agent-role {

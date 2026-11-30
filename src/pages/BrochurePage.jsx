@@ -87,7 +87,7 @@ export default function BrochurePage() {
                    font-size: 6.5pt; letter-spacing: .08em; padding: 2mm 8mm; }
         .br-eyebrow { font-size: 8pt; letter-spacing: .4em; text-transform: uppercase;
                       color: rgba(255,255,255,.75); font-weight: 700; }
-        .br-serif { font-family: "Poppins", system-ui, sans-serif; }
+        .br-serif { font-family: "Montserrat", system-ui, sans-serif; }
         @media screen { .br-pg { box-shadow: 0 20px 60px rgba(0,0,0,.45); } }
         @media print {
           @page { size: A4 landscape; margin: 0; }

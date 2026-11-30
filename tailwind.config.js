@@ -24,11 +24,10 @@ export default {
         mist: "#E7E3DA",
       },
       fontFamily: {
-        // Booking.com-style single sans family across the whole UI.
-        // (Booking Sans is proprietary; Mulish is the closest free match.)
-        // Both slots point to it so headings and body share one typeface.
-        sans: ['"Mulish"', "system-ui", "sans-serif"],
-        serif: ['"Poppins"', "system-ui", "sans-serif"],
+        // Arcis-style single family across the whole UI: Montserrat
+        // (headings 500/600, body 400 — matches arcis.co.za exactly).
+        sans: ['"Montserrat"', "system-ui", "sans-serif"],
+        serif: ['"Montserrat"', "system-ui", "sans-serif"],
       },
       boxShadow: {
         soft: "0 10px 40px -12px rgba(26, 26, 26, 0.12)",
