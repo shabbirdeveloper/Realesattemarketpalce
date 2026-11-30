@@ -32,7 +32,7 @@ export default function PropertyDetailPage() {
   const { property, loading } = useProperty(slug);
   const { properties: allProperties } = useProperties();
   const { isSaved, toggleSaved } = useSaved();
-  const { role } = useAuth();
+  const { user, role } = useAuth();
   const { full } = useFullAccess();
   const [requestOpen, setRequestOpen] = useState(false);
   const [requestType, setRequestType] = useState("Buy");
@@ -105,6 +105,15 @@ export default function PropertyDetailPage() {
     .concat(allProperties.filter((p) => p.id !== property.id))
     .filter((p, i, arr) => arr.findIndex((x) => x.id === p.id) === i)
     .slice(0, 3);
+
+  // Guests see no property content at all — sign in first.
+  if (!user) {
+    return (
+      <div className="container-luxe py-16">
+        <AgentLock />
+      </div>
+    );
+  }
 
   return (
     <>

@@ -27,8 +27,10 @@ export function useProperties() {
   }, []);
 
   // Restricted agents: only their assigned properties exist for them.
-  const { agent } = useAuth();
+  const { user, agent } = useAuth();
   const visible = useMemo(() => {
+    // Catalog is for signed-in users only — guests see nothing.
+    if (!user) return [];
     if (agent?.restricted && Array.isArray(agent.allowedPropertyIds)) {
       const ok = new Set(agent.allowedPropertyIds);
       // _forceVisible: even if admin hid these from the public catalog,
@@ -38,7 +40,7 @@ export function useProperties() {
         .map((p) => ({ ...p, _forceVisible: true }));
     }
     return properties;
-  }, [properties, agent]);
+  }, [properties, user, agent]);
 
   return { properties: visible, loading, error };
 }
