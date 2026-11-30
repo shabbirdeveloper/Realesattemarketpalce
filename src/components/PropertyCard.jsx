@@ -45,7 +45,7 @@ export default function PropertyCard({ property, variant = "grid" }) {
   );
 
   const info = (
-    <div className={list ? "flex min-w-0 flex-1 flex-col p-5" : "p-5"}>
+    <div className="flex min-w-0 flex-1 flex-col p-5">
       {/* Town / type */}
       <div className="mb-1 flex items-center gap-1.5 text-xs text-charcoal/50">
         <MapPin className="h-3.5 w-3.5 text-gold" />
@@ -63,7 +63,7 @@ export default function PropertyCard({ property, variant = "grid" }) {
         {property.vendorCode && (
           <span
             title={`Vendor code: ${property.vendorCode}`}
-            className="mt-0.5 shrink-0 rounded-md bg-charcoal px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-white opacity-100 transition sm:opacity-0 sm:group-hover:opacity-100"
+            className="mt-0.5 shrink-0 rounded-md bg-charcoal px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-white transition"
           >
             {property.vendorCode}
           </span>
@@ -71,11 +71,14 @@ export default function PropertyCard({ property, variant = "grid" }) {
       </div>
 
       {/* Address — full address only for authorised users */}
-      {full && property.address && (
+      {full && property.address &&
+        property.address.trim().toLowerCase() !== (property.title || "").trim().toLowerCase() && (
         <p className="mt-0.5 truncate text-xs text-charcoal/55">{property.address}</p>
       )}
 
       <div className="mt-3">{specs}</div>
+
+      <div className="mt-auto" />
 
       <Link
         to={`/property/${property.slug}`}
@@ -122,8 +125,8 @@ export default function PropertyCard({ property, variant = "grid" }) {
 
   return (
     <article
-      className={`card-luxe group overflow-hidden transition hover:-translate-y-0.5 hover:shadow-lift ${
-        list ? "flex flex-col sm:flex-row" : ""
+      className={`card-luxe group flex h-full overflow-hidden transition hover:-translate-y-0.5 hover:shadow-lift ${
+        list ? "flex-col sm:flex-row" : "flex-col"
       }`}
     >
       {image}

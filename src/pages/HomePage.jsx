@@ -231,7 +231,7 @@ export default function HomePage() {
                 <PropertyCardSkeleton key={i} />
               ))
             : featured.map((p, i) => (
-                <Reveal key={p.id} delay={(i % 3) * 90}>
+                <Reveal key={p.id} delay={(i % 3) * 90} className="h-full">
                   <PropertyCard property={p} />
                 </Reveal>
               ))}
@@ -270,7 +270,7 @@ export default function HomePage() {
 
             <div className="grid grid-cols-1 gap-7 sm:grid-cols-2 lg:grid-cols-3">
               {items.map((p, i) => (
-                <Reveal key={p.id} delay={(i % 4) * 80}>
+                <Reveal key={p.id} delay={(i % 4) * 80} className="h-full">
                   <PropertyCard property={p} />
                 </Reveal>
               ))}

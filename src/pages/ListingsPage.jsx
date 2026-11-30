@@ -320,7 +320,7 @@ export default function ListingsPage() {
           ) : view === "grid" ? (
             <div className="grid grid-cols-1 gap-7 sm:grid-cols-2 lg:grid-cols-3">
               {results.map((p, i) => (
-                <Reveal key={p.id} delay={(i % 3) * 80}>
+                <Reveal key={p.id} delay={(i % 3) * 80} className="h-full">
                   <PropertyCard property={p} />
                 </Reveal>
               ))}
