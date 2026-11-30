@@ -215,6 +215,14 @@ export default function PropertyDetailPage() {
             images={full ? property.gallery : property.gallery.slice(0, 1)}
             title={property.title}
           />
+          {/* Mobile: wishlist as a heart icon on the photo */}
+          <button
+            onClick={() => toggleSaved(property.id)}
+            aria-label={saved ? "Remove from wishlist" : "Add to wishlist"}
+            className="absolute left-4 top-4 z-10 flex h-10 w-10 items-center justify-center rounded-full bg-white/95 text-charcoal shadow-soft transition active:scale-95 sm:hidden"
+          >
+            <Heart className={`h-5 w-5 ${saved ? "fill-red-500 text-red-500" : ""}`} />
+          </button>
           {!full && property.gallery.length > 1 && (
             <div className="pointer-events-none absolute bottom-4 right-4 flex items-center gap-2 rounded-xl bg-charcoal/85 px-4 py-2 text-sm font-semibold text-white backdrop-blur">
               <Lock className="h-4 w-4 text-gold" />
@@ -224,7 +232,7 @@ export default function PropertyDetailPage() {
         </div>
 
         {/* Action buttons — right after the photos: Delegation · Download · Wishlist */}
-        <div className="mt-5 flex gap-2 sm:flex-wrap sm:gap-3">
+        <div className="mt-5 grid grid-cols-2 gap-2 sm:flex sm:flex-wrap sm:gap-3">
           <AddToDelegationButton
             property={property}
             variant="button"
@@ -240,7 +248,7 @@ export default function PropertyDetailPage() {
             </button>
           )}
           <button onClick={() => toggleSaved(property.id)}
-            className="btn-outline flex-1 justify-center whitespace-nowrap px-2 py-3 text-xs sm:flex-none sm:px-6 sm:py-3.5 sm:text-sm">
+            className="btn-outline hidden flex-1 justify-center whitespace-nowrap px-2 py-3 text-xs sm:flex sm:flex-none sm:px-6 sm:py-3.5 sm:text-sm">
             <Heart className={`h-4 w-4 sm:h-5 sm:w-5 ${isSaved(property.id) ? "fill-red-500 text-red-500" : ""}`} />
             {isSaved(property.id) ? "Saved" : "Wishlist"}
           </button>
@@ -248,7 +256,7 @@ export default function PropertyDetailPage() {
             property={property}
             variant="button"
             requestBook
-            className="flex-1 justify-center whitespace-nowrap px-2 py-3 text-xs sm:flex-none sm:px-6 sm:py-3.5 sm:text-sm"
+            className={`flex-1 justify-center whitespace-nowrap px-2 py-3 text-xs sm:flex-none sm:px-6 sm:py-3.5 sm:text-sm ${full ? "col-span-2 sm:col-auto" : ""}`}
           />
           <button onClick={handleShare} className="btn-outline hidden px-6 py-3.5 sm:flex">
             <Share2 className="h-5 w-5" />
