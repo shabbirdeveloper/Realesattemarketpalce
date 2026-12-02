@@ -61,14 +61,29 @@ Deno.serve(async (req) => {
     if (cErr) throw cErr;
     const uid = created.user.id;
 
-    // 4) profile + agent row (approved immediately)
+    // 4) profile + agent row (approved immediately).
+    // The sign-up trigger may already have created a (pending) agent row for
+    // this user — update it instead of inserting a duplicate.
     await admin.from("profiles").upsert({ id: uid, role: "agent", full_name: name });
-    const { data: agentRow, error: aErr } = await admin
-      .from("agents")
-      .insert({ user_id: uid, name, email, approved: true, restricted: !!restricted })
-      .select("id")
-      .single();
-    if (aErr) throw aErr;
+    const { data: existing } = await admin
+      .from("agents").select("id").eq("user_id", uid).maybeSingle();
+    let agentRow;
+    if (existing) {
+      const { error: uErr } = await admin
+        .from("agents")
+        .update({ name, email, approved: true, restricted: !!restricted })
+        .eq("id", existing.id);
+      if (uErr) throw uErr;
+      agentRow = existing;
+    } else {
+      const { data: ins, error: aErr } = await admin
+        .from("agents")
+        .insert({ user_id: uid, name, email, approved: true, restricted: !!restricted })
+        .select("id")
+        .single();
+      if (aErr) throw aErr;
+      agentRow = ins;
+    }
 
     // 5) allowed properties
     if (restricted && Array.isArray(propertyIds) && propertyIds.length) {

@@ -114,6 +114,11 @@ function CreateAgentCard({ onCreated, open, setOpen }) {
               )}
             </div>
           )}
+          {restricted && picked.length === 0 && (
+            <p className="text-xs font-semibold text-gold">
+              Pick at least one property above — or untick "Restricted" to let this agent see all properties.
+            </p>
+          )}
           {msg && <p className="text-sm font-semibold text-charcoal/70">{msg}</p>}
           <button disabled={busy || (restricted && picked.length === 0)}
             className="btn-gold px-6 py-2.5 text-sm disabled:opacity-50">

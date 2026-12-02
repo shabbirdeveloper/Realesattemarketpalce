@@ -143,7 +143,19 @@ export async function adminCreateAgent({ name, email, password, restricted, prop
   const { data, error } = await supabase.functions.invoke("admin-create-agent", {
     body: { name, email, password, restricted, propertyIds },
   });
-  if (error) throw error;
+  if (error) {
+    // Show the real reason from the function instead of "non-2xx status code"
+    let msg = error.message;
+    try {
+      const body = await error.context?.json?.();
+      if (body?.error) msg = body.error;
+    } catch { /* keep default */ }
+    if (/Failed to send|not found|404/i.test(msg))
+      msg = "The 'admin-create-agent' Edge Function is not deployed (or not reachable). Deploy it in Supabase → Edge Functions.";
+    if (/already been registered|already exists|duplicate/i.test(msg))
+      msg = "This username / email is already taken. Choose another.";
+    throw new Error(msg);
+  }
   if (data?.error) throw new Error(data.error);
   return data;
 }
