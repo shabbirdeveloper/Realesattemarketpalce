@@ -13,9 +13,8 @@ import { isSupabaseConfigured } from "../../lib/supabase.js";
 
 /** Admin creates a login (email+password). Optionally restricted to a
  *  hand-picked list of properties (e.g. show this partner only 10 units). */
-function CreateAgentCard({ onCreated }) {
+function CreateAgentCard({ onCreated, open, setOpen }) {
   const { properties } = useProperties();
-  const [open, setOpen] = useState(false);
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -49,10 +48,15 @@ function CreateAgentCard({ onCreated }) {
   };
 
   return (
-    <div className="card-luxe mb-6 p-5">
+    <div id="create-agent" className={`card-luxe mb-6 scroll-mt-28 p-5 ${open ? "ring-2 ring-gold" : ""}`}>
       <button type="button" onClick={() => setOpen((v) => !v)}
         className="flex w-full items-center justify-between text-left">
-        <span className="font-serif text-lg font-bold text-charcoal">Create Agent Login</span>
+        <span>
+          <span className="block font-serif text-lg font-bold text-charcoal">Create Agent Login</span>
+          <span className="block text-xs text-charcoal/55">
+            Make a username + password for an agent (e.g. a demo agent). Optionally limit them to chosen properties.
+          </span>
+        </span>
         <Plus className={`h-5 w-5 text-gold transition ${open ? "rotate-45" : ""}`} />
       </button>
       {open && (
@@ -156,10 +160,15 @@ export default function AdminAgents() {
   };
 
   const pendingCount = agents.filter((a) => !a.approved).length;
+  const [createOpen, setCreateOpen] = useState(false);
+  const openCreate = () => {
+    setCreateOpen(true);
+    setTimeout(() => document.getElementById("create-agent")?.scrollIntoView({ behavior: "smooth" }), 50);
+  };
 
   return (
     <div>
-      <CreateAgentCard onCreated={load} />
+      <CreateAgentCard onCreated={load} open={createOpen} setOpen={setCreateOpen} />
       <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
         <div>
           <h1 className="text-2xl font-semibold text-charcoal">Agents</h1>
@@ -172,10 +181,15 @@ export default function AdminAgents() {
             )}
           </p>
         </div>
-        <Link to="/admin/agents/new" className="btn-primary">
-          <Plus className="h-4 w-4" />
-          Register Agent
-        </Link>
+        <div className="flex flex-wrap gap-2">
+          <button type="button" onClick={openCreate} className="btn-gold">
+            <Plus className="h-4 w-4" />
+            Create Agent Login
+          </button>
+          <Link to="/admin/agents/new" className="btn-outline">
+            Agent Profile Only
+          </Link>
+        </div>
       </div>
 
       {!isSupabaseConfigured && (
