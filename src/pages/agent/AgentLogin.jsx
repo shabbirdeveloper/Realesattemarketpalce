@@ -4,6 +4,7 @@ import { Lock, Mail, AlertCircle, Eye, EyeOff } from "lucide-react";
 import Logo from "../../components/Logo.jsx";
 import { useAuth } from "../../context/AuthContext.jsx";
 import { checkAgentCountry } from "../../utils/geoGate.js";
+import { loginEmail } from "../../utils/username.js";
 
 export default function AgentLogin() {
   const { signIn } = useAuth();
@@ -26,7 +27,7 @@ export default function AgentLogin() {
         setBusy(false);
         return;
       }
-      await signIn(email, password);
+      await signIn(loginEmail(email), password); // username or email
       navigate("/", { replace: true });
     } catch (err) {
       setError(err.message || "Sign in failed.");
@@ -58,12 +59,14 @@ export default function AgentLogin() {
           <form onSubmit={submit} className="mt-6 space-y-4">
             <label className="flex flex-col gap-1.5">
               <span className="text-xs font-medium uppercase tracking-wide text-charcoal/50">
-                Email
+                Email or Username
               </span>
               <div className="relative flex items-center">
                 <Mail className="pointer-events-none absolute left-3 h-4 w-4 text-gold" />
                 <input
-                  type="email"
+                  type="text"
+                  autoComplete="username"
+                  autoCapitalize="none"
                   required
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}

@@ -9,6 +9,7 @@ import {
 } from "../../services/agents.js";
 import { useProperties } from "../../hooks/useProperties.js";
 import { isSupabaseConfigured } from "../../lib/supabase.js";
+import { loginEmail, isUsername } from "../../utils/username.js";
 
 
 /** Admin creates a login (email+password). Optionally restricted to a
@@ -32,13 +33,19 @@ function CreateAgentCard({ onCreated, open, setOpen }) {
 
   const submit = async (e) => {
     e.preventDefault();
-    setMsg(""); setBusy(true);
+    setMsg("");
+    const login = email.trim();
+    if (!login.includes("@") && !isUsername(login)) {
+      setMsg("Username: 3–30 letters/numbers (dot, dash, underscore allowed), no spaces.");
+      return;
+    }
+    setBusy(true);
     try {
       await adminCreateAgent({
-        name, email, password, restricted,
+        name, email: loginEmail(login), password, restricted,
         propertyIds: restricted ? picked.map((p) => p.id) : [],
       });
-      setMsg(`✓ Agent "${name}" created — they can sign in now.`);
+      setMsg(`✓ Agent "${name}" created — sign in with username "${login}" and the password you set.`);
       setName(""); setEmail(""); setPassword(""); setPicked([]);
       onCreated?.();
     } catch (err) {
@@ -64,8 +71,8 @@ function CreateAgentCard({ onCreated, open, setOpen }) {
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
             <input required value={name} onChange={(e) => setName(e.target.value)}
               placeholder="Name" className="field-luxe" />
-            <input required type="email" value={email} onChange={(e) => setEmail(e.target.value)}
-              placeholder="Email (username)" className="field-luxe" />
+            <input required value={email} onChange={(e) => setEmail(e.target.value.replace(/\s/g, ""))}
+              autoCapitalize="none" placeholder="Username (e.g. demo1) — or an email" className="field-luxe" />
             <input required value={password} onChange={(e) => setPassword(e.target.value)}
               placeholder="Password (min 6)" className="field-luxe" />
           </div>
