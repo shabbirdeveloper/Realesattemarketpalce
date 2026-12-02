@@ -194,6 +194,10 @@ export function AuthProvider({ children }) {
 
   const signOut = async () => {
     if (isSupabaseConfigured) await supabase.auth.signOut();
+    // forget the saved property list on this device
+    try {
+      Object.keys(localStorage).filter((k) => k.startsWith("rb_props_v1_")).forEach((k) => localStorage.removeItem(k));
+    } catch { /* ignore */ }
     setUser(null);
     setRole(null);
     setAgent(null);

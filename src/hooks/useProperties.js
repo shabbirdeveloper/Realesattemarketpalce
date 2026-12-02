@@ -17,35 +17,57 @@ let _stagePromise = null;
 /** Call after a delegation / proposal / payment change so badges refresh. */
 export function refreshPropertyStages() { _stageCache = null; _stagePromise = null; }
 
-/** Load all properties with loading/error state (cached). */
+/* The list depends on WHO is signed in (database rules), so the cache is per user.
+   It is also kept in the browser, so the next visit shows properties instantly
+   while a fresh copy loads quietly in the background. */
+let _cacheUser = null;
+const LS_KEY = (uid) => `rb_props_v1_${uid}`;
+function readStored(uid) {
+  try { const s = localStorage.getItem(LS_KEY(uid)); return s ? JSON.parse(s) : null; } catch { return null; }
+}
+function writeStored(uid, data) {
+  try {
+    // drop other users' copies, keep only this user's
+    Object.keys(localStorage).filter((k) => k.startsWith("rb_props_v1_") && k !== LS_KEY(uid)).forEach((k) => localStorage.removeItem(k));
+    localStorage.setItem(LS_KEY(uid), JSON.stringify(data));
+  } catch { /* storage full or blocked — fine */ }
+}
+/** Call after admin edits so the next screen reloads the list. */
+export function refreshProperties() { _cache = null; _promise = null; }
+
+/** Load all properties with loading/error state (cached per signed-in user). */
 export function useProperties() {
-  const [properties, setProperties] = useState(_cache || []);
-  const [loading, setLoading] = useState(!_cache);
+  const { user: authUser } = useAuth();
+  const uid = authUser?.id || null;
+  if (_cacheUser !== uid) { _cache = null; _promise = null; _cacheUser = uid; }
+  const initial = _cache || (uid ? readStored(uid) : null);
+  const [properties, setProperties] = useState(initial || []);
+  const [loading, setLoading] = useState(!initial);
   const [error, setError] = useState(null);
 
   useEffect(() => {
-    if (_cache) return; // already loaded — instant
+    if (!uid) { setProperties([]); setLoading(false); return; } // guests see nothing
+    if (_cache) { setProperties(_cache); setLoading(false); return; }
+    const stored = readStored(uid);
+    if (stored) { setProperties(stored); setLoading(false); } // instant, then refresh
     let active = true;
-    _promise = _promise || getAllProperties().then((data) => { _cache = data; return data; });
+    _promise = _promise || getAllProperties().then((data) => {
+      _cache = data;
+      writeStored(uid, data);
+      return data;
+    });
     _promise
       .then((data) => active && setProperties(data))
-      .catch((e) => { _promise = null; if (active) setError(e); })
+      .catch((e) => { _promise = null; if (active && !stored) setError(e); })
       .finally(() => active && setLoading(false));
     return () => { active = false; };
-  }, []);
+  }, [uid]);
 
   // Restricted agents: only their assigned properties exist for them.
   const { user, agent } = useAuth();
 
-  // "High Demand" — properties reserved by 2+ different agents.
-  const [hot, setHot] = useState(_hotCache);
-  useEffect(() => {
-    if (!user || _hotCache) return;
-    let active = true;
-    _hotPromise = _hotPromise || getHighDemandIds().then((ids) => (_hotCache = new Set(ids)));
-    _hotPromise.then((s) => active && setHot(s)).catch(() => {});
-    return () => { active = false; };
-  }, [user]);
+  // (old 2+-agents "High Demand" lookup retired — the live status below covers it)
+  const hot = null;
 
   // Live status: Available → High Demand → Offered → Booked
   const [stages, setStages] = useState(_stageCache);
@@ -81,14 +103,17 @@ export function useProperties() {
 
 /** Load a single property by slug. */
 export function useProperty(slug) {
-  const [property, setProperty] = useState(null);
-  const [loading, setLoading] = useState(true);
+  // Show the list copy instantly (if we have it), then swap in the full record.
+  const fromList = () => (_cache || []).find((p) => p.slug === slug) || null;
+  const [property, setProperty] = useState(fromList);
+  const [loading, setLoading] = useState(() => !fromList());
   const [error, setError] = useState(null);
 
   useEffect(() => {
     let active = true;
-    setLoading(true);
-    setProperty(null);
+    const quick = fromList();
+    setProperty(quick);
+    setLoading(!quick);
     getPropertyBySlug(slug)
       .then((data) => active && setProperty(data))
       .catch((e) => active && setError(e))
