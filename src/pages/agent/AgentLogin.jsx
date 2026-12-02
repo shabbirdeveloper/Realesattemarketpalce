@@ -20,10 +20,10 @@ export default function AgentLogin() {
     setError("");
     setBusy(true);
     try {
-      // Geo gate: agent portal is only available from Tanzania & Switzerland
+      // Geo gate: agent portal is only available from Tanzania, Switzerland & Algeria
       const geo = await checkAgentCountry();
       if (!geo.allowed) {
-        setError("Access blocked: the agent portal can only be used from Tanzania or Switzerland.");
+        setError("Access blocked: the agent portal can only be used from Tanzania, Switzerland or Algeria.");
         setBusy(false);
         return;
       }

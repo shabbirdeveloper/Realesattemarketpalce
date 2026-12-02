@@ -1,11 +1,11 @@
 /**
  * Country gate for the agent portal.
- * Agents may only sign in from Tanzania (TZ) or Switzerland (CH).
+ * Agents may only sign in from Tanzania (TZ), Switzerland (CH) or Algeria (DZ).
  * Looks up the visitor's country by IP (two free services, with fallback).
  * If BOTH lookups fail (network/ad-blocker), we fail open so a geo-API
  * outage can never lock real agents out.
  */
-export const ALLOWED_COUNTRIES = ["TZ", "CH"];
+export const ALLOWED_COUNTRIES = ["TZ", "CH", "DZ"];
 
 async function lookup(url, pick) {
   const ctrl = new AbortController();
