@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { refreshPropertyStages } from "../hooks/useProperties.js";
+import { displayLogin } from "../utils/username.js";
 import { Link, useNavigate } from "react-router-dom";
 import { Briefcase, X, Check, Plus } from "lucide-react";
 import { useAuth } from "../context/AuthContext.jsx";
@@ -139,22 +140,51 @@ function AdminPicker({ property, onDone }) {
   if (agents.length === 0)
     return <p className="p-6 text-center text-sm text-charcoal/55">No approved agents yet.</p>;
 
+  const chosen = agents.find((a) => a.id === agentId);
+
+  // Step 2: the chosen agent's delegations (with a way back to the list)
+  if (chosen) {
+    return (
+      <div>
+        <div className="flex items-center gap-3 border-b border-charcoal/[0.06] px-5 py-3">
+          <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-charcoal text-sm font-bold text-white">
+            {(chosen.name || "?").slice(0, 1).toUpperCase()}
+          </span>
+          <span className="min-w-0 flex-1">
+            <b className="block truncate text-sm text-charcoal">{chosen.name}</b>
+            <span className="block truncate text-xs text-charcoal/50">{displayLogin(chosen.email)}</span>
+          </span>
+          <button type="button" onClick={() => setAgentId("")}
+            className="text-xs font-semibold text-gold underline underline-offset-4">
+            Change agent
+          </button>
+        </div>
+        <Picker key={agentId} property={property} agent={{ id: agentId }} onDone={onDone} adminLinks />
+      </div>
+    );
+  }
+
+  // Step 1: every approved agent shown directly — one tap to pick
   return (
     <div>
-      <div className="px-5 pt-4">
-        <label className="block text-xs font-semibold text-charcoal/50">Agent — whose delegation should this go to?
-          <select className="field-luxe mt-1 w-full" value={agentId}
-            onChange={(e) => setAgentId(e.target.value)}>
-            <option value="">Select agent…</option>
-            {agents.map((a) => (
-              <option key={a.id} value={a.id}>{a.name} ({a.email})</option>
-            ))}
-          </select>
-        </label>
+      <p className="px-5 pt-4 text-xs font-semibold text-charcoal/50">
+        Agent — whose delegation should this go to?
+      </p>
+      <div className="max-h-[50vh] overflow-y-auto px-3 py-2">
+        {agents.map((a) => (
+          <button key={a.id} type="button" onClick={() => setAgentId(a.id)}
+            className="flex w-full items-center gap-3 rounded-xl px-2 py-2.5 text-left transition hover:bg-cloud">
+            <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-gold/15 text-sm font-bold text-gold">
+              {(a.name || "?").slice(0, 1).toUpperCase()}
+            </span>
+            <span className="min-w-0 flex-1">
+              <b className="block truncate text-sm text-charcoal">{a.name}</b>
+              <span className="block truncate text-xs text-charcoal/50">{displayLogin(a.email)}</span>
+            </span>
+            <span className="text-charcoal/30">›</span>
+          </button>
+        ))}
       </div>
-      {agentId
-        ? <Picker key={agentId} property={property} agent={{ id: agentId }} onDone={onDone} adminLinks />
-        : <p className="px-5 pb-5 pt-3 text-xs text-charcoal/45">Select an agent to see their delegations here.</p>}
     </div>
   );
 }
