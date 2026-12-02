@@ -1,32 +1,145 @@
-import { statusLabel } from "../data/sampleProperties.js";
-import { displayAddress, addressExtra } from "../utils/address.js";
-import { useState } from "react";
+import { useState, useEffect, useRef } from "react";
 import { useParams, Link, useNavigate } from "react-router-dom";
 import {
-  ChevronRight,
-  MapPin,
-  BadgeCheck,
-  Phone,
-  MessageCircle,
-  Download,
-  Heart,
+  ArrowLeft,
   Share2,
-  ShoppingBag,
+  Heart,
+  Download,
+  MapPin,
+  Car,
+  Footprints,
+  Navigation,
+  Check,
+  X,
+  ChevronLeft,
+  ChevronRight,
+  LayoutGrid,
+  Lock,
+  UserRound,
+  Phone,
+  Mail,
+  ShieldCheck,
 } from "lucide-react";
-import { MessageSquare } from "lucide-react";
-import RequestModal from "../components/RequestModal.jsx";
 import { useAuth } from "../context/AuthContext.jsx";
-import PropertyGallery from "../components/PropertyGallery.jsx";
-import PropertyFeatureCards from "../components/PropertyFeatureCards.jsx";
 import PropertyCard from "../components/PropertyCard.jsx";
 import { useProperty, useProperties } from "../hooks/useProperties.js";
 import { useSaved } from "../context/SavedContext.jsx";
 import AddToDelegationButton from "../components/AddToDelegationButton.jsx";
-import { EVENT_DATES } from "../config/event.js";
 import AgentLock, { useFullAccess } from "../components/AgentLock.jsx";
-import { Lock } from "lucide-react";
-import StageBadge from "../components/StageBadge.jsx";
+import StageBadge, { STAGE } from "../components/StageBadge.jsx";
+import { nearbyDistance, congressTravel } from "../components/SpecGrid.jsx";
+import { displayAddress, addressExtra } from "../utils/address.js";
+import { imgUrl, imgLabel } from "../utils/media.js";
 
+/* ============================================================
+   Property page — "Version C" layout:
+   full-bleed cover · facts band · photo grid · status steps ·
+   content + sticky booking card · room by room · map · agent ·
+   more in Davos. Phones: swipeable cover, title sheet, bottom bar.
+   ============================================================ */
+
+const CHECK_IN = "16 Jan 2027";
+const CHECK_OUT = "23 Jan 2027";
+const NIGHTS = 7;
+const STEPS = ["available", "high_demand", "offered", "booked"];
+const STEP_TEXT = {
+  available: "Free — no agent has it in a delegation yet.",
+  high_demand: "In demand — at least one agent has added it to a delegation.",
+  offered: "Offered — a client has accepted the proposal. Payment still pending.",
+  booked: "Booked — payment received. This property is taken.",
+};
+const isPOR = (price) => !price || /on request/i.test(price);
+
+/* ---------- full-screen photos ---------- */
+function Lightbox({ photos, start, title, onClose }) {
+  const [i, setI] = useState(start);
+  const touch = useRef(null);
+  const n = photos.length;
+  const go = (d) => setI((x) => (x + d + n) % n);
+  useEffect(() => {
+    const key = (e) => {
+      if (e.key === "Escape") onClose();
+      if (e.key === "ArrowLeft") go(-1);
+      if (e.key === "ArrowRight") go(1);
+    };
+    document.addEventListener("keydown", key);
+    document.body.style.overflow = "hidden";
+    return () => { document.removeEventListener("keydown", key); document.body.style.overflow = ""; };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+  return (
+    <div
+      className="fixed inset-0 z-[90] flex flex-col bg-[#141210] text-white"
+      role="dialog"
+      aria-label="Photos"
+      onTouchStart={(e) => { touch.current = e.touches[0].clientX; }}
+      onTouchEnd={(e) => {
+        if (touch.current == null) return;
+        const dx = e.changedTouches[0].clientX - touch.current;
+        touch.current = null;
+        if (Math.abs(dx) > 40) go(dx < 0 ? 1 : -1);
+      }}
+    >
+      <div className="flex items-center justify-between px-5 pb-2 pt-4">
+        <span className="text-sm font-semibold">{i + 1} / {n}</span>
+        <button type="button" onClick={onClose} aria-label="Close" className="grid h-11 w-11 place-items-center rounded-full bg-white text-charcoal">
+          <X className="h-5 w-5" />
+        </button>
+      </div>
+      <div className="relative flex min-h-0 flex-1 items-center justify-center px-2 pb-6">
+        <img src={imgUrl(photos[i], 2000)} alt={`${title}, photo ${i + 1}`} className="max-h-full max-w-full object-contain" />
+        {imgLabel(photos[i]) && (
+          <span className="absolute bottom-8 left-1/2 -translate-x-1/2 rounded-full bg-white/90 px-3 py-1 text-xs font-semibold text-charcoal">
+            {imgLabel(photos[i])}
+          </span>
+        )}
+        {n > 1 && (
+          <>
+            <button type="button" onClick={() => go(-1)} aria-label="Previous photo" className="absolute left-4 hidden h-11 w-11 place-items-center rounded-full bg-white text-charcoal sm:grid">
+              <ChevronLeft className="h-5 w-5" />
+            </button>
+            <button type="button" onClick={() => go(1)} aria-label="Next photo" className="absolute right-4 hidden h-11 w-11 place-items-center rounded-full bg-white text-charcoal sm:grid">
+              <ChevronRight className="h-5 w-5" />
+            </button>
+          </>
+        )}
+      </div>
+    </div>
+  );
+}
+
+/* ---------- small pieces ---------- */
+const Tool = ({ children, ...p }) => (
+  <button
+    type="button"
+    {...p}
+    className="grid h-[46px] w-[46px] place-items-center rounded-full bg-[#fcfbf7] text-charcoal shadow-[0_2px_10px_#0003] transition hover:scale-105"
+  >
+    {children}
+  </button>
+);
+
+function Rows({ rows }) {
+  return (
+    <dl>
+      {rows.map(([k, v]) => (
+        <div key={k} className="flex justify-between gap-5 border-b border-[#e0dbd0] py-[15px] last:border-0">
+          <dt className="text-charcoal/60">{k}</dt>
+          <dd className="text-right font-semibold">{v || <span className="font-medium text-charcoal/40">—</span>}</dd>
+        </div>
+      ))}
+    </dl>
+  );
+}
+
+const Block = ({ title, children, id }) => (
+  <div id={id} className="border-t border-[#e0dbd0] pt-12 first:border-0 first:pt-0">
+    {title && <h2 className="mb-[22px] text-[clamp(24px,2.6vw,34px)] font-bold tracking-[-0.025em]">{title}</h2>}
+    {children}
+  </div>
+);
+
+/* ============================================================ */
 export default function PropertyDetailPage() {
   const { slug } = useParams();
   const navigate = useNavigate();
@@ -35,71 +148,41 @@ export default function PropertyDetailPage() {
   const { isSaved, toggleSaved } = useSaved();
   const { user, role } = useAuth();
   const { full } = useFullAccess();
-  const [requestOpen, setRequestOpen] = useState(false);
-  const [requestType, setRequestType] = useState("Buy");
+  const [lightbox, setLightbox] = useState(null); // photo index or null
+  const [mapOn, setMapOn] = useState(false);
+  const [shot, setShot] = useState(0);
+  const trackRef = useRef(null);
 
-  const openRequest = (type) => {
-    setRequestType(type);
-    setRequestOpen(true);
-  };
-
-  const messageAgent = () => {
-    if (!property?.agentUserId) return;
-    if (role === "customer") {
-      navigate(
-        `/account/messages?to=${property.agentUserId}&name=${encodeURIComponent(
-          property.agent.name
-        )}`
-      );
-    } else {
-      navigate("/customer/login");
-    }
-  };
+  useEffect(() => { setMapOn(false); setShot(0); }, [slug]);
 
   if (loading) {
-    return (
-      <div className="container-luxe py-32 text-center text-charcoal/50">
-        Loading property…
-      </div>
-    );
+    return <div className="container-luxe py-32 text-center text-charcoal/50">Loading property…</div>;
   }
-
   if (!property) {
     return (
       <div className="container-luxe py-32 text-center">
-        <h1 className="font-serif text-3xl font-semibold text-charcoal">
-          Property not found
-        </h1>
-        <p className="mt-3 text-charcoal/60">
-          This listing may have been removed or the link is incorrect.
-        </p>
-        <Link to="/listings" className="btn-primary mt-8">
-          Back to Listings
-        </Link>
+        <h1 className="text-3xl font-semibold text-charcoal">Property not found</h1>
+        <p className="mt-3 text-charcoal/60">This listing may have been removed or the link is incorrect.</p>
+        <Link to="/listings" className="btn-primary mt-8">Back to Listings</Link>
       </div>
     );
   }
+  // Guests see no property content at all — sign in first.
+  if (!user) {
+    return <div className="container-luxe py-16"><AgentLock /></div>;
+  }
 
   const saved = isSaved(property.id);
+  const stage = allProperties.find((p) => p.id === property.id)?.stage || "available";
+  const photos = full ? property.gallery : property.gallery.slice(0, 1);
+  const cover = photos[0];
+  const addr = displayAddress(property.address, role === "admin");
+  const subAddr = addressExtra(addr, property.title) || property.location;
+  const priceText = full ? (isPOR(property.price) ? "Price on request" : property.price) : "Agents only";
 
-  // Opens the print-ready A4 brochure; user exports via Save as PDF.
-  const handleDownloadBrochure = () => {
-    navigate(`/brochure/${property.slug}?download=1`);
-  };
-
-  const handleShare = async () => {
-    const url = window.location.href;
-    if (navigator.share) {
-      try {
-        await navigator.share({ title: property.title, url });
-      } catch {
-        /* user cancelled */
-      }
-    } else {
-      navigator.clipboard?.writeText(url);
-      alert("Link copied to clipboard");
-    }
-  };
+  const congress = nearbyDistance(property.nearbyPlaces, "congress") || property.distanceFromCityCenter;
+  const promenade = nearbyDistance(property.nearbyPlaces, "promenade");
+  const travel = congressTravel(congress);
 
   const related = allProperties
     .filter((p) => p.id !== property.id && p.location === property.location)
@@ -107,229 +190,411 @@ export default function PropertyDetailPage() {
     .filter((p, i, arr) => arr.findIndex((x) => x.id === p.id) === i)
     .slice(0, 3);
 
-  // Guests see no property content at all — sign in first.
-  if (!user) {
-    return (
-      <div className="container-luxe py-16">
-        <AgentLock />
-      </div>
-    );
+  // Room by room: first photo of each labelled room
+  const rooms = [];
+  for (const g of photos) {
+    const l = imgLabel(g);
+    if (l && !rooms.some((r) => r.label.toLowerCase() === l.toLowerCase())) rooms.push({ label: l, photo: g });
   }
 
+  const handleShare = async () => {
+    const url = window.location.href;
+    if (navigator.share) {
+      try { await navigator.share({ title: property.title, url }); } catch { /* cancelled */ }
+    } else {
+      navigator.clipboard?.writeText(url);
+      alert("Link copied to clipboard");
+    }
+  };
+  const downloadPdf = () => navigate(`/brochure/${property.slug}?download=1`);
+
+  const spec = [
+    property.maxGuests ? `${property.maxGuests} guests` : null,
+    property.bedrooms ? `${property.bedrooms} bedroom${property.bedrooms === 1 ? "" : "s"}` : null,
+    property.bathrooms ? `${property.bathrooms} bath${property.bathrooms === 1 ? "" : "s"}` : null,
+  ].filter(Boolean).join(" · ");
+
+  const mapQuery = addr || `${property.location}, Switzerland`;
+
   return (
-    <>
-      {/* Breadcrumb */}
-      <div className="border-b border-charcoal/[0.06] bg-cloud">
-        <div className="container-luxe flex items-center gap-1.5 py-4 text-sm text-charcoal/50">
-          <Link to="/" className="transition hover:text-gold">
-            Home
-          </Link>
-          <ChevronRight className="h-3.5 w-3.5" />
-          <Link to="/listings" className="transition hover:text-gold">
-            Listings
-          </Link>
-          <ChevronRight className="h-3.5 w-3.5" />
-          <span className="truncate font-medium text-charcoal">
-            {property.title}
-          </span>
-        </div>
-      </div>
-
-      <div className="container-luxe py-6 sm:py-8">
-        {/* ---- Property header: name + address left, price right ---- */}
-        <header className="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
-          <div className="min-w-0 flex-1">
-            {/* Category badge + mobile price, one quiet line */}
-            <div className="flex items-center justify-between gap-2">
-              <span className="flex items-center gap-2">
-                <span className="inline-flex items-center rounded-full border border-gold/30 bg-gold/[0.07] px-2.5 py-0.5 text-[10px] font-semibold uppercase tracking-[0.14em] text-gold">
-                  {statusLabel(property.status)}
-                </span>
-                <StageBadge
-                  stage={allProperties.find((p) => p.id === property.id)?.stage || "available"}
-                  className="!py-0.5 !shadow-none ring-1 ring-charcoal/10"
-                />
-              </span>
-              <span className="lg:hidden">
-                {full ? (
-                  property.price && property.price !== "Price on request" && !/on request/i.test(property.price) ? (
-                    <span className="max-w-[44vw] truncate text-sm font-semibold text-charcoal">{property.price}</span>
-                  ) : (
-                    <span className="rounded-full border border-gold/30 bg-gold/[0.07] px-2.5 py-0.5 text-[11px] font-semibold text-gold" title="Price on request">POR</span>
-                  )
-                ) : (
-                  <span className="flex items-center gap-1.5 text-xs font-semibold text-charcoal/50">
-                    <Lock className="h-3.5 w-3.5 text-gold" /> Agents only
-                  </span>
-                )}
-              </span>
-            </div>
-
-            {/* Name — refined weight, natural wrapping, no caps */}
-            <div className="mt-2 flex items-start justify-between gap-3">
-              <div className="min-w-0">
-                <h1 className="font-serif text-[26px] font-medium leading-snug tracking-tight text-charcoal sm:text-[30px] lg:text-[32px]">
-                  {property.title}
-                </h1>
-                <p className="mt-1 flex items-center gap-1.5 text-sm leading-relaxed text-charcoal/55">
-                  <MapPin className="h-4 w-4 shrink-0 text-gold" />
-                  <span className="min-w-0 break-words">
-                    {addressExtra(displayAddress(property.address, role === "admin"), property.title) || property.location}
-                  </span>
-                </p>
-              </div>
-              <button onClick={handleShare} aria-label="Share"
-                className="mt-1 flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-charcoal/15 bg-white text-charcoal transition hover:border-charcoal hover:bg-charcoal hover:text-white sm:hidden">
-                <Share2 className="h-4 w-4" />
-              </button>
-            </div>
-          </div>
-
-          {/* Price — desktop, quiet and precise */}
-          <div className="hidden shrink-0 pt-1 text-right lg:block">
-            <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-charcoal/40">
-              Price
-            </p>
-            {full ? (
-              property.price && property.price !== "Price on request" && !/on request/i.test(property.price) ? (
-                <p className="mt-1 font-serif text-2xl font-medium text-charcoal">
-                  {property.price}
-                </p>
-              ) : (
-                <p className="mt-1 font-serif text-xl font-medium text-gold">
-                  On Request
-                </p>
-              )
-            ) : (
-              <p className="mt-1 flex items-center justify-end gap-2 font-serif text-xl font-medium text-charcoal/50">
-                <Lock className="h-4 w-4 text-gold" /> Agents only
-              </p>
-            )}
-          </div>
-        </header>
-
-        {/* Gallery — guests see only the first photo */}
-        <div className="relative mt-6">
-          <PropertyGallery
-            images={full ? property.gallery : property.gallery.slice(0, 1)}
-            title={property.title}
-          />
-          {/* Mobile: wishlist as a heart icon on the photo */}
-          <button
-            onClick={() => toggleSaved(property.id)}
-            aria-label={saved ? "Remove from wishlist" : "Add to wishlist"}
-            className="absolute left-4 top-4 z-10 flex h-10 w-10 items-center justify-center rounded-full bg-white/95 text-charcoal shadow-soft transition active:scale-95 sm:hidden"
-          >
-            <Heart className={`h-5 w-5 ${saved ? "fill-red-500 text-red-500" : ""}`} />
-          </button>
-          {!full && property.gallery.length > 1 && (
-            <div className="pointer-events-none absolute bottom-4 right-4 flex items-center gap-2 rounded-xl bg-charcoal/85 px-4 py-2 text-sm font-semibold text-white backdrop-blur">
-              <Lock className="h-4 w-4 text-gold" />
-              +{property.gallery.length - 1} photos — register as agent to view
-            </div>
-          )}
-        </div>
-
-        {/* Action buttons — right after the photos: Delegation · Download · Wishlist */}
-        <div className="mt-5 flex gap-2 sm:flex-wrap sm:gap-3">
-          <AddToDelegationButton
-            property={property}
-            variant="button"
-            className="flex-1 justify-center whitespace-nowrap px-2 py-3 text-xs sm:flex-none sm:px-6 sm:py-3.5 sm:text-sm"
-          />
-          {full && (
-            <button
-              onClick={handleDownloadBrochure}
-              className="btn flex-1 justify-center whitespace-nowrap bg-red-500 px-2 py-3 text-xs text-white shadow-soft transition hover:bg-red-600 sm:flex-none sm:px-8 sm:py-3.5 sm:text-base"
-            >
-              <Download className="h-4 w-4 shrink-0 sm:h-5 sm:w-5" />
-              <span className="sm:hidden">PDF</span>
-              <span className="hidden sm:inline">Download PDF</span>
+    <div className="-mt-[66px] pb-[150px] md:-mt-[92px] lg:pb-0">
+      {/* ================= COVER ================= */}
+      <section className="relative h-[56svh] min-h-[320px] overflow-hidden bg-charcoal text-white md:h-[min(78vh,740px)] md:min-h-[480px]">
+        {/* desktop: one big photo · phone: swipeable photos */}
+        {cover && (
+          <img src={imgUrl(cover, 2000)} alt={property.title} className="absolute inset-0 hidden h-full w-full cursor-zoom-in object-cover md:block" onClick={() => setLightbox(0)} />
+        )}
+        <div
+          ref={trackRef}
+          onScroll={(e) => setShot(Math.round(e.currentTarget.scrollLeft / e.currentTarget.clientWidth))}
+          className="absolute inset-0 flex snap-x snap-mandatory overflow-x-auto [scrollbar-width:none] md:hidden [&::-webkit-scrollbar]:hidden"
+        >
+          {photos.map((g, i) => (
+            <button key={i} type="button" onClick={() => setLightbox(i)} className="h-full w-full flex-none snap-start">
+              <img src={imgUrl(g, 1000)} alt={`${property.title}, photo ${i + 1}`} loading={i ? "lazy" : "eager"} className="h-full w-full object-cover" />
             </button>
-          )}
-          <button onClick={() => toggleSaved(property.id)}
-            className="btn-outline hidden flex-1 justify-center whitespace-nowrap px-2 py-3 text-xs sm:flex sm:flex-none sm:px-6 sm:py-3.5 sm:text-sm">
-            <Heart className={`h-4 w-4 sm:h-5 sm:w-5 ${isSaved(property.id) ? "fill-red-500 text-red-500" : ""}`} />
-            {isSaved(property.id) ? "Saved" : "Wishlist"}
-          </button>
-          <AddToDelegationButton
-            property={property}
-            variant="button"
-            requestBook
-            className={`flex-1 justify-center whitespace-nowrap px-2 py-3 text-xs sm:flex-none sm:px-6 sm:py-3.5 sm:text-sm`}
-          />
-          <button onClick={handleShare} className="btn-outline hidden px-6 py-3.5 sm:flex">
-            <Share2 className="h-5 w-5" />
-            Share
-          </button>
+          ))}
+        </div>
+        <div className="pointer-events-none absolute inset-0 bg-[linear-gradient(#0003,#0000_30%)] md:bg-[linear-gradient(rgba(20,19,17,.15)_30%,rgba(20,19,17,.88))]" />
+        {photos.length > 1 && (
+          <span className="absolute bottom-11 right-[18px] rounded-md bg-[#141311cc] px-2.5 py-1 text-[13px] font-semibold md:hidden">
+            {shot + 1} / {photos.length}
+          </span>
+        )}
+
+        {/* floating tools */}
+        <div className="absolute inset-x-0 top-[76px] z-10 flex items-center gap-3 px-[18px] md:top-[108px] md:px-[max(24px,calc((100vw-1240px)/2))]">
+          <Link to="/listings" aria-label="Back to all stays" className="grid h-[46px] w-[46px] place-items-center rounded-full bg-[#fcfbf7] text-charcoal shadow-[0_2px_10px_#0003] transition hover:scale-105">
+            <ArrowLeft className="h-5 w-5" />
+          </Link>
+          <span className="flex-1" />
+          <Tool onClick={handleShare} aria-label="Share"><Share2 className="h-5 w-5" /></Tool>
+          <Tool onClick={() => toggleSaved(property.id)} aria-pressed={saved} aria-label={saved ? "Remove from wishlist" : "Save to wishlist"}>
+            <Heart className={`h-5 w-5 ${saved ? "fill-gold text-gold" : ""}`} />
+          </Tool>
         </div>
 
-        {/* Feature cards */}
-        <div className="mt-6">
-          <PropertyFeatureCards property={property} />
-        </div>
-
-        {property.shortDescription && (
-          <p className="mt-3 max-w-3xl text-sm leading-relaxed text-charcoal/60 sm:text-base">
-            {property.shortDescription}
+        {/* title on the photo (desktop) */}
+        <div className="absolute inset-x-0 bottom-0 z-[2] hidden px-[max(24px,calc((100vw-1240px)/2))] pb-[52px] md:block">
+          <p className="mb-3 flex flex-wrap items-center gap-2 text-[15px] font-bold">
+            <StageBadge stage={stage} />
+            WEF rental{property.propertyType ? ` · ${property.propertyType}` : ""}
+            {property.vendorCode ? ` · ${property.vendorCode}` : ""}
           </p>
-        )}
-
-        {/* Locked content for guests */}
-        {!full && (
-          <div className="mt-10">
-            <AgentLock />
+          <h1 className="max-w-[18ch] text-[clamp(44px,8vw,112px)] font-extrabold leading-[0.98] tracking-[-0.042em]">
+            {property.title}
+          </h1>
+          <p className="mt-3.5 text-[clamp(16px,1.5vw,20px)] font-medium">{subAddr}</p>
+          <div className="mt-6 inline-block">
+            <AddToDelegationButton property={property} variant="button" requestBook className="px-11 py-4 text-base" />
           </div>
-        )}
+        </div>
+      </section>
 
-        {/* Two-column content — agents/admin only */}
-        {full && (
-        <div className="mt-10 grid grid-cols-1 gap-8">
-          <div className="space-y-8">
+      {/* ================= PHONE TITLE SHEET ================= */}
+      <section className="relative z-[3] -mt-7 rounded-t-[28px] border-b border-[#e0dbd0] bg-cloud px-5 pb-6 pt-[26px] text-center md:hidden">
+        <StageBadge stage={stage} className="mb-3.5" />
+        <h1 className="mb-3 text-[32px] font-extrabold leading-tight tracking-[-0.03em]">{property.title}</h1>
+        <p className="font-medium text-charcoal/60">
+          {property.propertyType ? `Entire ${property.propertyType.toLowerCase()} · ` : ""}{subAddr}
+        </p>
+        {spec && <p className="font-medium text-charcoal/60">{spec}</p>}
+      </section>
 
-            {/* Exact-address location map */}
-            <div className="card-luxe overflow-hidden">
-              <div className="flex flex-wrap items-center justify-between gap-2 border-b border-charcoal/[0.06] px-6 py-4">
-                <h2 className="font-serif text-lg font-semibold text-charcoal">
-                  Location
-                </h2>
-                <span className="flex items-center gap-1.5 text-sm text-charcoal/55">
-                  <MapPin className="h-4 w-4 text-gold" />
-                  {displayAddress(property.address, role === "admin")}
-                </span>
-              </div>
-              <iframe
-                title={`Map of ${displayAddress(property.address, role === "admin")}`}
-                className="h-[420px] w-full"
-                loading="lazy"
-                src={`https://maps.google.com/maps?q=${encodeURIComponent(
-                  displayAddress(property.address, role === "admin") || `${property.location}, Switzerland`
-                )}&z=16&output=embed`}
-              />
+      {/* ================= FACTS BAND ================= */}
+      <section className="hidden bg-charcoal text-white md:block">
+        <div className="mx-auto grid max-w-[1288px] grid-cols-4 gap-6 px-6 py-[34px]">
+          {[
+            [property.bedrooms ?? "–", "Bedrooms"],
+            [property.bathrooms ?? "–", "Bathrooms"],
+            [property.maxGuests ?? "–", "Guests"],
+            [NIGHTS, `Nights, ${CHECK_IN.replace(" 2027", "")} – ${CHECK_OUT}`],
+          ].map(([v, t]) => (
+            <div key={t}>
+              <b className="block text-[clamp(26px,3.2vw,42px)] font-extrabold leading-[1.1] tracking-[-0.04em]">{v}</b>
+              <span className="text-[15px] text-[#d8d2c5]">{t}</span>
+            </div>
+          ))}
+        </div>
+      </section>
+
+      {/* ================= PHOTO GRID (desktop) ================= */}
+      {photos.length > 1 && (
+        <div className="mx-auto hidden max-w-[1288px] px-6 md:block">
+          <div className={`relative grid grid-rows-[250px_250px] gap-2.5 pt-14 ${photos.length < 5 ? "grid-cols-[2fr_1fr]" : "grid-cols-[2fr_1fr_1fr]"}`}>
+            {photos.slice(0, photos.length < 5 ? 3 : 5).map((g, i) => (
+              <button
+                key={i}
+                type="button"
+                onClick={() => setLightbox(i)}
+                aria-label={`Open photo ${i + 1}`}
+                className={`min-w-0 cursor-zoom-in overflow-hidden rounded-[20px] bg-mist ${i === 0 ? "row-span-2" : ""}`}
+              >
+                <img src={imgUrl(g, i === 0 ? 1400 : 700)} alt="" loading="lazy" className="h-full w-full object-cover transition duration-500 hover:scale-[1.03]" />
+              </button>
+            ))}
+            <button
+              type="button"
+              onClick={() => setLightbox(0)}
+              className="absolute bottom-4 right-4 inline-flex min-h-[42px] items-center gap-2 rounded-full border border-[#b5ad9d] bg-[#fcfbf7] px-[17px] text-sm font-semibold hover:border-charcoal"
+            >
+              <LayoutGrid className="h-[18px] w-[18px]" /> Show all {photos.length} photos
+            </button>
+          </div>
+        </div>
+      )}
+
+      {/* ================= STATUS STEPS ================= */}
+      <section className="mx-auto max-w-[1288px] px-5 pt-[26px] md:px-6 md:pt-12">
+        <p className="mb-3.5 font-medium md:mb-[18px]">{STEP_TEXT[stage]}</p>
+        <ol className="grid grid-cols-4 overflow-hidden rounded-[20px] border border-[#e0dbd0]" aria-label="Status sequence">
+          {STEPS.map((k, i) => (
+            <li
+              key={k}
+              aria-current={k === stage ? "step" : undefined}
+              className={`px-1 py-2.5 text-center text-[12.5px] font-semibold leading-tight md:px-2 md:py-[13px] md:text-[13.5px] ${
+                i ? "border-l border-[#e0dbd0]" : ""
+              } ${k === stage ? "bg-charcoal text-white" : "bg-mist text-charcoal/60"}`}
+            >
+              <b className="block text-[17px]">{i + 1}</b>
+              {STAGE[k].label}
+            </li>
+          ))}
+        </ol>
+      </section>
+
+      {/* ================= CONTENT + BOOKING CARD ================= */}
+      <section className="mx-auto grid max-w-[1288px] grid-cols-1 items-start gap-9 px-5 py-8 md:px-6 lg:grid-cols-[minmax(0,1fr)_380px] lg:gap-[88px] lg:py-[72px]">
+        <div className="min-w-0 space-y-12">
+          {!full ? (
+            <AgentLock />
+          ) : (
+            <>
+              <Block title={`About this ${(property.propertyType || "property").toLowerCase()}`}>
+                {property.shortDescription && (
+                  <p className="max-w-[62ch] text-[clamp(18px,1.7vw,21px)]">{property.shortDescription}</p>
+                )}
+                {property.fullDescription && property.fullDescription !== property.shortDescription && (
+                  <p className="mt-4 max-w-[62ch] whitespace-pre-line leading-relaxed text-charcoal/70">{property.fullDescription}</p>
+                )}
+                {property.highlights?.length > 0 && (
+                  <ul className="mt-[26px] grid grid-cols-1 gap-x-6 gap-y-3.5 font-semibold sm:grid-cols-2">
+                    {property.highlights.map((h) => (
+                      <li key={h}><span className="mr-3 font-extrabold text-[#765920]">✓</span>{h}</li>
+                    ))}
+                  </ul>
+                )}
+              </Block>
+
+              {property.amenities?.length > 0 && (
+                <Block title="What this place offers">
+                  <ul className="grid grid-cols-1 gap-x-6 gap-y-5 font-medium sm:grid-cols-2">
+                    {property.amenities.map((a) => (
+                      <li key={a} className="flex items-center gap-3.5">
+                        <Check className="h-6 w-6 shrink-0 text-[#765920]" strokeWidth={1.7} />
+                        {a}
+                      </li>
+                    ))}
+                  </ul>
+                </Block>
+              )}
+
+              <Block>
+                <div className="grid grid-cols-1 gap-11 sm:grid-cols-2 sm:gap-14">
+                  <div>
+                    <h2 className="mb-[22px] text-[clamp(24px,2.6vw,34px)] font-bold tracking-[-0.025em]">Location</h2>
+                    <Rows rows={[
+                      ["Congress Center", congress],
+                      ["Drive to Congress", travel?.drive],
+                      ["Walk to Congress", travel?.walk],
+                      ["Promenade", promenade],
+                      ["Area", property.location],
+                    ]} />
+                  </div>
+                  <div>
+                    <h2 className="mb-[22px] text-[clamp(24px,2.6vw,34px)] font-bold tracking-[-0.025em]">Features</h2>
+                    <Rows rows={[
+                      ["Type", property.propertyType],
+                      ["Size", property.size],
+                      ["Furnishing", property.furnished],
+                      ["Parking", property.parking],
+                      ["Floor", property.floor],
+                      ["Heating", property.heating],
+                      ["Year built", property.yearBuilt],
+                    ]} />
+                  </div>
+                </div>
+              </Block>
+            </>
+          )}
+        </div>
+
+        {/* Booking card */}
+        <aside className="lg:sticky lg:top-[112px] lg:rounded-[18px] lg:border lg:border-[#e0dbd0] lg:bg-[#fcfbf7] lg:p-[26px] lg:shadow-[0_10px_34px_#1a1a1a1c] row-start-1 lg:row-start-auto">
+          <small className="hidden text-sm text-charcoal/60 lg:block">WEF rental price</small>
+          <p className="hidden text-[29px] font-extrabold leading-tight tracking-[-0.03em] lg:block">
+            {full ? priceText : <span className="flex items-center gap-2"><Lock className="h-5 w-5 text-gold" /> Agents only</span>}
+          </p>
+          <small className="mb-1 hidden text-sm text-charcoal/60 lg:block">
+            {full ? "WEF week, per stay" : "Register to see prices, photos and full details."}
+          </small>
+
+          <div className="my-[18px] grid grid-cols-2 overflow-hidden rounded-[14px] border border-[#b5ad9d] bg-[#fcfbf7] lg:mb-3.5">
+            <div className="border-r border-[#b5ad9d] px-3.5 py-[11px]">
+              <b className="block text-xs">Check-in</b><span className="text-[15px]">{CHECK_IN}</span>
+            </div>
+            <div className="px-3.5 py-[11px]">
+              <b className="block text-xs">Check-out</b><span className="text-[15px]">{CHECK_OUT}</span>
+            </div>
+            <div className="col-span-2 border-t border-[#b5ad9d] px-3.5 py-[11px]">
+              <b className="block text-xs">Guests</b><span className="text-[15px]">{property.maxGuests ? `Up to ${property.maxGuests}` : "—"}</span>
             </div>
           </div>
-        </div>
-        )}
 
-        {/* Related */}
-        <div className="mt-16">
-          <h2 className="mb-7 font-serif text-2xl font-semibold text-charcoal">
-            Similar Properties
-          </h2>
-          <div className="grid grid-cols-1 gap-7 sm:grid-cols-2 lg:grid-cols-3">
-            {related.map((p) => (
-              <PropertyCard key={p.id} property={p} />
+          <div className="hidden lg:block">
+            <AddToDelegationButton property={property} variant="button" requestBook className="w-full justify-center py-[15px] text-[15px]" />
+          </div>
+          <p className="mt-2 hidden text-center text-sm text-charcoal/60 lg:block">You won’t be charged yet</p>
+
+          <div className="mt-3.5 grid grid-cols-2 gap-2">
+            <AddToDelegationButton property={property} variant="button" className="w-full justify-center whitespace-nowrap px-3 py-3 text-sm" />
+            {full && (
+              <button type="button" onClick={downloadPdf} className="btn w-full justify-center whitespace-nowrap bg-red-500 px-3 py-3 text-sm text-white hover:bg-red-600">
+                <Download className="h-4 w-4" /> PDF
+              </button>
+            )}
+            <button type="button" onClick={() => toggleSaved(property.id)} aria-pressed={saved} className="btn-outline w-full justify-center px-3 py-3 text-sm">
+              <Heart className={`h-4 w-4 ${saved ? "fill-gold text-gold" : ""}`} /> {saved ? "Saved" : "Save"}
+            </button>
+            <button type="button" onClick={handleShare} className="btn-outline w-full justify-center px-3 py-3 text-sm">
+              <Share2 className="h-4 w-4" /> Share
+            </button>
+          </div>
+
+          {property.agent?.name && (
+            <div className="mt-3 flex justify-between gap-3 border-t border-[#e0dbd0] pt-4 text-sm">
+              <span className="text-charcoal/60">Assigned agent</span>
+              <span className="font-semibold">{property.agent.name}</span>
+            </div>
+          )}
+        </aside>
+      </section>
+
+      {/* ================= ROOM BY ROOM ================= */}
+      {full && rooms.length >= 2 && (
+        <section className="bg-mist py-14 md:py-[88px]">
+          <div className="mx-auto max-w-[1288px] px-5 md:px-6">
+            <h2 className="mb-[52px] text-[clamp(28px,4vw,52px)] font-extrabold tracking-[-0.025em]">Room by room</h2>
+            {rooms.slice(0, 6).map((r, i) => (
+              <div key={r.label} className={`grid grid-cols-1 items-center gap-5 md:gap-16 ${i % 2 ? "md:grid-cols-[1fr_1.5fr]" : "md:grid-cols-[1.5fr_1fr]"} ${i ? "mt-14" : ""}`}>
+                <button
+                  type="button"
+                  onClick={() => setLightbox(photos.indexOf(r.photo))}
+                  className={`h-[260px] overflow-hidden rounded-[20px] bg-[#e0dbd0] md:h-[400px] ${i % 2 ? "md:order-2" : ""}`}
+                >
+                  <img src={imgUrl(r.photo, 1200)} alt={r.label} loading="lazy" className="h-full w-full object-cover" />
+                </button>
+                <div>
+                  <h3 className="mb-2 text-[clamp(24px,2.8vw,38px)] font-bold tracking-[-0.025em]">{r.label}</h3>
+                  <p className="text-lg text-charcoal/60">{property.title}</p>
+                </div>
+              </div>
             ))}
           </div>
+        </section>
+      )}
+
+      {/* ================= WHERE YOU'LL BE ================= */}
+      {full && (
+        <section className="mx-auto max-w-[1288px] px-5 py-10 md:px-6 md:py-[52px]">
+          <h2 className="mb-3.5 text-[clamp(24px,2.6vw,34px)] font-bold tracking-[-0.025em]">Where you’ll be</h2>
+          <p className="font-medium text-charcoal/60">{mapQuery}</p>
+          <div className="mt-[18px] h-[300px] overflow-hidden rounded-[20px] bg-mist md:h-[420px]">
+            {mapOn ? (
+              <iframe
+                title={`Map of ${mapQuery}`}
+                className="h-full w-full border-0"
+                loading="lazy"
+                referrerPolicy="no-referrer"
+                src={`https://maps.google.com/maps?q=${encodeURIComponent(mapQuery)}&z=16&output=embed`}
+              />
+            ) : (
+              <div
+                className="grid h-full place-content-center justify-items-center gap-3 p-5 text-center"
+                style={{
+                  background:
+                    "repeating-linear-gradient(28deg,transparent 0 58px,#e0dbd0 58px 61px),repeating-linear-gradient(118deg,transparent 0 86px,#e0dbd0 86px 88px),#e7e2d7",
+                }}
+              >
+                <MapPin className="h-11 w-11 fill-charcoal text-white" />
+                <b className="bg-mist px-2.5">{property.title}</b>
+                <button type="button" onClick={() => setMapOn(true)} className="rounded-full bg-charcoal px-[30px] py-[15px] text-[15px] font-bold text-white hover:bg-gold">
+                  Show map
+                </button>
+                <small className="bg-mist px-2 text-charcoal/60">Loads Google Maps</small>
+              </div>
+            )}
+          </div>
+          <a
+            href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(mapQuery)}`}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="mt-3 inline-flex items-center gap-2 py-3 text-[15px] font-semibold text-[#765920] hover:underline"
+          >
+            <Navigation className="h-[18px] w-[18px]" /> Open in Google Maps
+          </a>
+          <div className="mt-2 flex flex-wrap gap-x-6 gap-y-1 text-sm text-charcoal/70">
+            <span className="flex items-center gap-1.5"><MapPin className="h-4 w-4 text-gold" /> Congress {congress || "—"}</span>
+            <span className="flex items-center gap-1.5"><Car className="h-4 w-4 text-gold" /> {travel?.drive || "—"}</span>
+            <span className="flex items-center gap-1.5"><Footprints className="h-4 w-4 text-gold" /> {travel?.walk || "—"}</span>
+          </div>
+        </section>
+      )}
+
+      {/* ================= MEET YOUR AGENT ================= */}
+      {full && property.agent?.name && (
+        <section className="relative mx-auto max-w-[1288px] px-5 py-10 before:absolute before:inset-x-5 before:top-0 before:border-t before:border-[#e0dbd0] md:px-6 md:py-[52px] md:before:inset-x-6">
+          <h2 className="mb-3.5 text-[clamp(24px,2.6vw,34px)] font-bold tracking-[-0.025em]">Meet your agent</h2>
+          <div className="mt-[22px] grid grid-cols-1 items-start gap-7 lg:grid-cols-[400px_minmax(0,1fr)] lg:gap-16">
+            <div className="flex items-center gap-4 rounded-[24px] border border-[#e0dbd0] bg-[#fcfbf7] p-[22px]">
+              {property.agent.avatar ? (
+                <img src={property.agent.avatar} alt="" className="h-[60px] w-[60px] rounded-full object-cover" />
+              ) : (
+                <i className="grid h-[60px] w-[60px] place-items-center rounded-full bg-charcoal text-white"><UserRound className="h-7 w-7" /></i>
+              )}
+              <div className="min-w-0">
+                <b className="block text-lg leading-tight">{property.agent.name}</b>
+                <span className="text-sm text-charcoal/60">Assigned agent</span>
+              </div>
+            </div>
+            <div>
+              <h3 className="mb-3 text-[17px] font-bold">Your contact for this stay</h3>
+              <p className="text-charcoal/60">Your agent answers questions, confirms the dates and arranges the stay.</p>
+              <div className="mt-[18px] flex flex-wrap gap-2">
+                {property.agent.phone && (
+                  <a href={`tel:${property.agent.phone}`} className="btn-outline px-5 py-3 text-sm"><Phone className="h-4 w-4" /> Call</a>
+                )}
+                {property.agent.email && (
+                  <a href={`mailto:${property.agent.email}`} className="btn-outline px-5 py-3 text-sm"><Mail className="h-4 w-4" /> Email</a>
+                )}
+              </div>
+              <p className="mt-[22px] flex items-center gap-3 border-t border-[#e0dbd0] pt-[18px] text-sm text-charcoal/60">
+                <ShieldCheck className="h-6 w-6 text-[#765920]" /> Keep your messages and bookings on Rebook.
+              </p>
+            </div>
+          </div>
+        </section>
+      )}
+
+      {/* ================= MORE IN DAVOS ================= */}
+      {related.length > 0 && (
+        <section className="mx-auto max-w-[1288px] px-5 pb-16 pt-10 md:px-6 md:pb-24">
+          <h2 className="mb-7 text-[clamp(26px,3vw,38px)] font-bold tracking-[-0.025em]">More in Davos</h2>
+          <div className="grid grid-cols-1 gap-x-6 gap-y-9 sm:grid-cols-2 lg:grid-cols-3">
+            {related.map((p) => <PropertyCard key={p.id} property={p} />)}
+          </div>
+        </section>
+      )}
+
+      {/* ================= PHONE BOTTOM BAR ================= */}
+      <div
+        className="fixed inset-x-0 z-[55] flex items-center justify-between gap-3.5 border-t border-[#e0dbd0] bg-[#fcfbf7] px-5 py-2.5 shadow-[0_-6px_22px_#1a1a1a12] lg:hidden"
+        style={{ bottom: "calc(56px + env(safe-area-inset-bottom))" }}
+      >
+        <div className="grid min-w-0 justify-items-start gap-0.5">
+          <span className="truncate text-lg font-extrabold leading-tight tracking-[-0.02em] underline underline-offset-[3px]">
+            {full ? (isPOR(property.price) ? "On request" : property.price) : "Agents only"}
+          </span>
+          <span className="text-[13px] text-charcoal/60">{CHECK_IN.replace(" 2027", "")} – {CHECK_OUT}</span>
+        </div>
+        <div className="flex-[0_1_190px]">
+          <AddToDelegationButton property={property} variant="button" requestBook className="w-full justify-center py-3.5 text-[15px]" />
         </div>
       </div>
 
-      <RequestModal
-        property={property}
-        open={requestOpen}
-        onClose={() => setRequestOpen(false)}
-        defaultType={requestType}
-      />
-    </>
+      {lightbox !== null && photos.length > 0 && (
+        <Lightbox photos={photos} start={lightbox} title={property.title} onClose={() => setLightbox(null)} />
+      )}
+    </div>
   );
 }
