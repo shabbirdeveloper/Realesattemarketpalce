@@ -139,9 +139,9 @@ export async function setAgentApproval(id, approved) {
 // ---------- Restricted agents (admin-created logins) ----------
 
 /** Admin: create an agent login via the admin-create-agent edge function. */
-export async function adminCreateAgent({ name, email, password, restricted, propertyIds }) {
+export async function adminCreateAgent({ name, email, password, restricted, propertyIds, kind = "agent", vendorPrefix = "" }) {
   const { data, error } = await supabase.functions.invoke("admin-create-agent", {
-    body: { name, email, password, restricted, propertyIds },
+    body: { name, email, password, restricted, propertyIds, kind, vendorPrefix },
   });
   if (error) {
     // Show the real reason from the function instead of "non-2xx status code"

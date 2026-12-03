@@ -81,7 +81,10 @@ export default function Navbar() {
   // One identity: public visitors see the SAME navbar as agents.
   // Protected links (Delegations/Bookings/Quotations) simply lead to the
   // agent login for visitors who aren't signed in yet.
-  const links = role === "admin" ? adminNavLinks : agentNavLinks;
+  const links =
+    role === "admin" ? adminNavLinks
+    : role === "vendor" ? [{ to: "/vendor", label: "My Properties", icon: Building2 }]
+    : agentNavLinks;
   const location = useLocation();
   const navigate = useNavigate();
 
@@ -192,6 +195,9 @@ export default function Navbar() {
                       {role === "admin" && (
                         <MenuLink to="/admin" icon={LayoutDashboard}>Admin Dashboard</MenuLink>
                       )}
+                      {role === "vendor" && (
+                        <MenuLink to="/vendor" icon={LayoutDashboard}>Vendor Portal</MenuLink>
+                      )}
                       <button
                         onClick={handleSignOut}
                         className="flex w-full items-center gap-3 px-4 py-2.5 text-sm text-charcoal/80 transition hover:bg-cloud hover:text-red-600"
@@ -206,6 +212,7 @@ export default function Navbar() {
                       <MenuLink to="/customer/signup" icon={UserPlus}>Create Account</MenuLink>
                       <div className="my-1 border-t border-charcoal/[0.06]" />
                       <MenuLink to="/agent/login" icon={User}>Agent Portal</MenuLink>
+                      <MenuLink to="/vendor/login" icon={Building2}>Vendor Portal</MenuLink>
                       <MenuLink to="/admin/login" icon={ShieldCheck}>Admin</MenuLink>
                     </>
                   )}
@@ -278,6 +285,13 @@ export default function Navbar() {
                       <button onClick={handleSignOut} className={`${cls} w-full text-left hover:text-red-600`}>Sign Out</button>
                     </>
                   );
+                if (user && role === "vendor")
+                  return (
+                    <>
+                      <Link to="/vendor" className={cls}>Vendor Portal</Link>
+                      <button onClick={handleSignOut} className={`${cls} w-full text-left hover:text-red-600`}>Sign Out</button>
+                    </>
+                  );
                 if (user && role === "admin")
                   return (
                     <>
@@ -290,6 +304,7 @@ export default function Navbar() {
                     <Link to="/customer/login" className={cls}>Sign In</Link>
                     <Link to="/customer/signup" className={cls}>Create Account</Link>
                     <Link to="/agent/login" className={cls}>Agent Portal</Link>
+                    <Link to="/vendor/login" className={cls}>Vendor Portal</Link>
                     <Link to="/admin/login" className={cls}>Admin</Link>
                   </>
                 );

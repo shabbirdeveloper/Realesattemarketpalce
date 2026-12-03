@@ -34,6 +34,9 @@ export default function AddToDelegationButton({ property, variant = "icon", clas
     setOpen(true);
   };
 
+  // Vendors only view their own properties — no delegations / booking
+  if (role === "vendor") return null;
+
   return (
     <>
       {variant === "icon" ? (

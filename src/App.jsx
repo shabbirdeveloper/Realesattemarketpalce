@@ -64,6 +64,8 @@ import CustomerWishlist from "./pages/customer/CustomerWishlist.jsx";
 import CustomerMessages from "./pages/customer/CustomerMessages.jsx";
 
 import AdminInbox from "./pages/admin/AdminInbox.jsx";
+import VendorLogin from "./pages/vendor/VendorLogin.jsx";
+import VendorDashboard from "./pages/vendor/VendorDashboard.jsx";
 
 import ForgotPassword from "./pages/auth/ForgotPassword.jsx";
 import ResetPassword from "./pages/auth/ResetPassword.jsx";
@@ -183,6 +185,10 @@ export default function App() {
                 <Route path="report" element={<AdminReport />} />
                 <Route path="proposals" element={<AdminProposals />} />
               </Route>
+
+              {/* Vendor portal — each vendor sees only its own properties */}
+              <Route path="/vendor/login" element={<VendorLogin />} />
+              <Route path="/vendor" element={<VendorDashboard />} />
 
               {/* Agent portal */}
               <Route path="/agent/login" element={<AgentLogin />} />

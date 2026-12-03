@@ -7,6 +7,7 @@ export function useFullAccess() {
   const { role, agent, loading } = useAuth();
   const full =
     role === "admin" ||
+    role === "vendor" || // vendors only ever receive their OWN properties (database rule)
     (role === "agent" && agent?.approved && !agent?.suspended_at);
   return { full, loading, role };
 }

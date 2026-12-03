@@ -48,10 +48,31 @@ Deno.serve(async (req) => {
     if (prof?.role !== "admin") throw new Error("Admins only.");
 
     // 2) payload
-    const { email, password, name, restricted = false, propertyIds = [] } =
+    const { email, password, name, restricted = false, propertyIds = [], kind = "agent", vendorPrefix = "" } =
       await req.json();
     if (!email || !password || !name) throw new Error("name, email and password are required.");
     if (String(password).length < 6) throw new Error("Password must be at least 6 characters.");
+
+    // ---- Vendor login: sees only its own properties (vendor code prefix) ----
+    if (kind === "vendor") {
+      const prefix = String(vendorPrefix || "").trim().toUpperCase();
+      if (!/^[A-Z0-9]{1,12}$/.test(prefix)) throw new Error("Choose a vendor (e.g. EW).");
+      const { data: vc, error: vErr } = await admin.auth.admin.createUser({
+        email, password, email_confirm: true,
+        user_metadata: { role: "vendor", name },
+      });
+      if (vErr) throw vErr;
+      const vid = vc.user.id;
+      // the sign-up trigger may have made a pending agent row — vendors are not agents
+      await admin.from("agents").delete().eq("user_id", vid);
+      await admin.from("profiles").upsert({ id: vid, role: "vendor", full_name: name });
+      const { error: vrErr } = await admin.from("vendors")
+        .upsert({ user_id: vid, vendor_prefix: prefix, name });
+      if (vrErr) throw vrErr;
+      return new Response(JSON.stringify({ ok: true, vendorUserId: vid }), {
+        headers: { ...cors, "Content-Type": "application/json" },
+      });
+    }
 
     // 3) create the auth user (confirmed — no email round-trip)
     const { data: created, error: cErr } = await admin.auth.admin.createUser({

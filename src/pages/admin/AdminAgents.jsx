@@ -8,7 +8,7 @@ import {
   adminCreateAgent,
 } from "../../services/agents.js";
 import { useProperties } from "../../hooks/useProperties.js";
-import { isSupabaseConfigured } from "../../lib/supabase.js";
+import { isSupabaseConfigured, supabase } from "../../lib/supabase.js";
 import { loginEmail, isUsername } from "../../utils/username.js";
 
 
@@ -130,6 +130,102 @@ function CreateAgentCard({ onCreated, open, setOpen }) {
   );
 }
 
+/** Admin: one login per vendor (EW, B, STP …) — they see only their own properties. */
+function VendorLoginCard() {
+  const { properties } = useProperties();
+  const [open, setOpen] = useState(false);
+  const [prefix, setPrefix] = useState("");
+  const [name, setName] = useState("");
+  const [login, setLogin] = useState("");
+  const [password, setPassword] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [msg, setMsg] = useState("");
+  const [existing, setExisting] = useState([]);
+
+  const loadExisting = () =>
+    supabase.from("vendors").select("vendor_prefix,name,created_at").order("vendor_prefix")
+      .then(({ data }) => setExisting(data || []));
+  useEffect(() => { if (open) loadExisting(); }, [open]);
+
+  // every vendor found in the vendor codes, with how many properties it has
+  const vendors = Object.entries(
+    properties.reduce((m, p) => {
+      const pre = String(p.vendorCode || "").split("-")[0].trim().toUpperCase();
+      if (pre) m[pre] = (m[pre] || 0) + 1;
+      return m;
+    }, {})
+  ).sort((a, b) => a[0].localeCompare(b[0]));
+
+  const submit = async (e) => {
+    e.preventDefault();
+    setMsg("");
+    const l = login.trim();
+    if (!prefix) { setMsg("Choose the vendor first."); return; }
+    if (!l.includes("@") && !isUsername(l)) {
+      setMsg("Username: 3–30 letters/numbers (dot, dash, underscore allowed), no spaces.");
+      return;
+    }
+    setBusy(true);
+    try {
+      await adminCreateAgent({
+        kind: "vendor", vendorPrefix: prefix,
+        name: name || prefix, email: loginEmail(l), password,
+      });
+      setMsg(`✓ Vendor login for ${prefix} created — sign in at /vendor/login with "${l}".`);
+      setLogin(""); setPassword(""); setName("");
+      loadExisting();
+    } catch (err) {
+      setMsg(err.message || "Could not create vendor login.");
+    }
+    setBusy(false);
+  };
+
+  return (
+    <div id="create-vendor" className={`card-luxe mb-6 scroll-mt-28 p-5 ${open ? "ring-2 ring-gold" : ""}`}>
+      <button type="button" onClick={() => setOpen((v) => !v)} className="flex w-full items-center justify-between text-left">
+        <span>
+          <span className="block font-serif text-lg font-bold text-charcoal">Create Vendor Login</span>
+          <span className="block text-xs text-charcoal/55">
+            A separate login per vendor (EW, B, STP …). The vendor sees only its own properties, their status and bookings.
+          </span>
+        </span>
+        <Plus className={`h-5 w-5 text-gold transition ${open ? "rotate-45" : ""}`} />
+      </button>
+      {open && (
+        <form onSubmit={submit} className="mt-4 space-y-3">
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
+            <select required value={prefix} onChange={(e) => { setPrefix(e.target.value); if (!name) setName(e.target.value); }} className="field-luxe">
+              <option value="">Vendor…</option>
+              {vendors.map(([v, n]) => <option key={v} value={v}>{v} — {n} properties</option>)}
+            </select>
+            <input value={name} onChange={(e) => setName(e.target.value)} placeholder="Display name (e.g. EW Rentals)" className="field-luxe" />
+            <input required value={login} onChange={(e) => setLogin(e.target.value.replace(/\s/g, ""))}
+              autoCapitalize="none" placeholder="Username (e.g. vendor-ew)" className="field-luxe" />
+            <input required value={password} onChange={(e) => setPassword(e.target.value)}
+              placeholder="Password (min 6)" className="field-luxe" />
+          </div>
+          {msg && <p className="text-sm font-semibold text-charcoal/70">{msg}</p>}
+          <button disabled={busy} className="btn-gold px-6 py-2.5 text-sm disabled:opacity-50">
+            {busy ? "Creating…" : "Create Vendor Login"}
+          </button>
+          {existing.length > 0 && (
+            <div className="border-t border-charcoal/[0.06] pt-3">
+              <p className="mb-2 text-xs font-semibold uppercase tracking-wide text-charcoal/50">Existing vendor logins</p>
+              <div className="flex flex-wrap gap-2">
+                {existing.map((v, i) => (
+                  <span key={i} className="rounded-full bg-cloud px-3 py-1 text-xs font-semibold">
+                    <b className="mr-1 rounded bg-charcoal px-1.5 text-white">{v.vendor_prefix}</b>{v.name}
+                  </span>
+                ))}
+              </div>
+            </div>
+          )}
+        </form>
+      )}
+    </div>
+  );
+}
+
 export default function AdminAgents() {
   const [agents, setAgents] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -181,6 +277,7 @@ export default function AdminAgents() {
   return (
     <div>
       <CreateAgentCard onCreated={load} open={createOpen} setOpen={setCreateOpen} />
+      <VendorLoginCard />
       <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
         <div>
           <h1 className="text-2xl font-semibold text-charcoal">Agents</h1>

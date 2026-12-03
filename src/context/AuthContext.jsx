@@ -13,6 +13,7 @@ export function AuthProvider({ children }) {
   const [user, setUser] = useState(null);
   const [role, setRole] = useState(null);
   const [agent, setAgent] = useState(null);
+  const [vendor, setVendor] = useState(null);
   const [profile, setProfile] = useState(null);
   const [loading, setLoading] = useState(true);
 
@@ -20,6 +21,7 @@ export function AuthProvider({ children }) {
     if (!sessionUser) {
       setRole(null);
       setAgent(null);
+      setVendor(null);
       setProfile(null);
       return;
     }
@@ -53,8 +55,19 @@ export function AuthProvider({ children }) {
         row = { ...row, allowedPropertyIds: (allowed || []).map((x) => x.property_id) };
       }
       setAgent(row);
+      setVendor(null);
+    } else if (r === "vendor") {
+      // Vendor login: which vendor prefix (EW, STP …) this account belongs to
+      const { data: v } = await supabase
+        .from("vendors")
+        .select("vendor_prefix, name")
+        .eq("user_id", sessionUser.id)
+        .maybeSingle();
+      setVendor(v ? { prefix: v.vendor_prefix, name: v.name || v.vendor_prefix } : null);
+      setAgent(null);
     } else {
       setAgent(null);
+      setVendor(null);
     }
   }, []);
 
@@ -201,6 +214,7 @@ export function AuthProvider({ children }) {
     setUser(null);
     setRole(null);
     setAgent(null);
+    setVendor(null);
   };
 
   return (
@@ -209,6 +223,7 @@ export function AuthProvider({ children }) {
         user,
         role,
         agent,
+        vendor,
         profile,
         loading,
         signIn,

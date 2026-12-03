@@ -25,6 +25,11 @@ export default function MobileTabBar() {
       { to: "/admin/proposals", label: "Proposals", icon: Inbox },
       { to: "/admin", label: "My Account", icon: UserRound, end: true },
     ];
+  } else if (user && role === "vendor") {
+    tabs = [
+      { to: "/vendor", label: "My Properties", icon: Building2, end: true },
+      { to: "/wishlist", label: "Saved", icon: Heart },
+    ];
   } else if (user && role === "agent") {
     tabs = [
       { to: "/", label: "Home", icon: Home, end: true },
