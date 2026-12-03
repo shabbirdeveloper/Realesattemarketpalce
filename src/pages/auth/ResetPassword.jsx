@@ -1,6 +1,7 @@
 import { useState, useEffect } from "react";
 import { useNavigate, Link } from "react-router-dom";
 import { Lock, AlertCircle, CheckCircle2 } from "lucide-react";
+import PasswordInput from "../../components/PasswordInput.jsx";
 import Logo from "../../components/Logo.jsx";
 import { useAuth } from "../../context/AuthContext.jsx";
 import { supabase, isSupabaseConfigured } from "../../lib/supabase.js";
@@ -94,8 +95,7 @@ export default function ResetPassword() {
               <form onSubmit={submit} className="mt-6 space-y-4">
                 <div className="relative flex items-center">
                   <Lock className="pointer-events-none absolute left-3 h-4 w-4 text-gold" />
-                  <input
-                    type="password"
+                  <PasswordInput
                     required
                     value={password}
                     onChange={(e) => setPassword(e.target.value)}
@@ -105,8 +105,7 @@ export default function ResetPassword() {
                 </div>
                 <div className="relative flex items-center">
                   <Lock className="pointer-events-none absolute left-3 h-4 w-4 text-gold" />
-                  <input
-                    type="password"
+                  <PasswordInput
                     required
                     value={confirm}
                     onChange={(e) => setConfirm(e.target.value)}

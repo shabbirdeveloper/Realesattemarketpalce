@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { useNavigate, Link } from "react-router-dom";
 import { Lock, Mail, AlertCircle } from "lucide-react";
+import PasswordInput from "../../components/PasswordInput.jsx";
 import Logo from "../../components/Logo.jsx";
 import { useAuth } from "../../context/AuthContext.jsx";
 
@@ -57,8 +58,7 @@ export default function CustomerLogin() {
             </div>
             <div className="relative flex items-center">
               <Lock className="pointer-events-none absolute left-3 h-4 w-4 text-gold" />
-              <input
-                type="password"
+              <PasswordInput
                 required
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}

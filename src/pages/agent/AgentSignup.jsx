@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
 import { AlertCircle, CheckCircle2 } from "lucide-react";
+import PasswordInput from "../../components/PasswordInput.jsx";
 import Logo from "../../components/Logo.jsx";
 import { useAuth } from "../../context/AuthContext.jsx";
 
@@ -120,8 +121,7 @@ export default function AgentSignup() {
                 className="field-luxe"
               />
             </div>
-            <input
-              type="password"
+            <PasswordInput
               required
               minLength={6}
               value={form.password}

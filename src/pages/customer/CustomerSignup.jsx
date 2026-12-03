@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { useNavigate, Link } from "react-router-dom";
 import { AlertCircle } from "lucide-react";
+import PasswordInput from "../../components/PasswordInput.jsx";
 import Logo from "../../components/Logo.jsx";
 import { useAuth } from "../../context/AuthContext.jsx";
 
@@ -71,8 +72,7 @@ export default function CustomerSignup() {
               placeholder="Email"
               className="field-luxe"
             />
-            <input
-              type="password"
+            <PasswordInput
               required
               minLength={6}
               value={form.password}
