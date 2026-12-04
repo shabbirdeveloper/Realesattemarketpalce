@@ -365,18 +365,35 @@ export default function PropertyBrowser({ withHero = true, syncUrl = false, titl
             />
           </div>
 
-          <div className="relative grid grid-cols-1 items-end gap-6 px-5 pb-16 pt-8 md:grid-cols-[minmax(0,1fr)_auto] md:gap-12 md:px-[clamp(22px,4.6vw,76px)] md:pb-32 md:pt-14">
-            <div className="animate-fadeUp">
+          <div className="relative grid grid-cols-1 items-end justify-items-center gap-6 px-5 pb-16 pt-8 text-center md:gap-8 md:px-[clamp(22px,4.6vw,76px)] md:pb-32 md:pt-14">
+            <div className="flex animate-fadeUp flex-col items-center">
               <h1 className="text-[clamp(40px,12.4vw,56px)] font-extrabold leading-[0.98] tracking-[-0.04em] md:text-[clamp(44px,7.2vw,108px)]">
                 Find your stay.
               </h1>
-              <p className="mt-2.5 max-w-[34ch] text-base font-medium md:mt-[18px] md:text-[clamp(16px,1.4vw,20px)]">
+              <p className="mx-auto mt-2.5 max-w-[34ch] text-base font-medium md:mt-[18px] md:text-[clamp(16px,1.4vw,20px)]">
                 Homes, apartments, chalets and stays across Switzerland.
               </p>
+              {/* Visitors: register (admin approves) or sign in */}
+              {!user && (
+                <div className="mt-6 flex flex-wrap justify-center gap-3">
+                  <Link
+                    to="/agent/signup"
+                    className="inline-flex min-h-[50px] items-center rounded-full bg-gold px-8 text-[15px] font-bold text-charcoal transition hover:bg-[#c7a25c]"
+                  >
+                    Register
+                  </Link>
+                  <Link
+                    to="/agent/login"
+                    className="inline-flex min-h-[50px] items-center rounded-full border border-white/60 px-8 text-[15px] font-bold text-white transition hover:bg-white hover:text-charcoal"
+                  >
+                    Sign In
+                  </Link>
+                </div>
+              )}
             </div>
 
             {featured.length > 0 && (
-              <div className="grid min-w-0 justify-items-start gap-3.5 md:justify-items-end">
+              <div className="grid min-w-0 justify-items-center gap-3.5">
                 <div className="flex min-h-[44px] items-center gap-2.5">
                   {current && (
                     <Link

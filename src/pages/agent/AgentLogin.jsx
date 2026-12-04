@@ -115,7 +115,11 @@ export default function AgentLogin() {
                 Forgot password?
               </Link>
             </p>
-            <p className="text-charcoal/50">Private access — accounts are created by the admin.</p>
+            <p>
+              New agent?{" "}
+              <Link to="/agent/signup" className="font-semibold text-gold hover:underline">Register</Link>
+              <span className="text-charcoal/50"> — access opens after admin approval.</span>
+            </p>
           </div>
         </div>
         <p className="mt-6 text-center text-sm text-charcoal/50">

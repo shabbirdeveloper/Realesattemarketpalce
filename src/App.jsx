@@ -193,7 +193,8 @@ export default function App() {
 
               {/* Agent portal */}
               <Route path="/agent/login" element={<AgentLogin />} />
-              <Route path="/agent/signup" element={<Navigate to="/agent/login" replace />} />
+              {/* Register: new agents wait for admin approval — they see nothing until approved */}
+              <Route path="/agent/signup" element={<AgentSignup />} />
               <Route
                 path="/agent"
                 element={
