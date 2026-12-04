@@ -435,8 +435,9 @@ export default function PropertyBrowser({ withHero = true, syncUrl = false, titl
         </div>
         )}
 
-        {/* ================= FIND YOUR STAY (floating card) — signed-in only ================= */}
-        {user && (
+        {/* ================= FIND YOUR STAY (floating card) =================
+            Visitors see it, but it does not search for them: no live results,
+            and Search / More filters just open the sign-in page. */}
         <form
           onSubmit={(e) => {
             e.preventDefault();
@@ -561,7 +562,6 @@ export default function PropertyBrowser({ withHero = true, syncUrl = false, titl
             </button>
           </div>
         </form>
-        )}
       </section>
 
       {/* Properties page opened without login: just a private notice */}
