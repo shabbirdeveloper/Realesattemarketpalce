@@ -322,7 +322,7 @@ export default function PropertyBrowser({ withHero = true, syncUrl = false, titl
       return specs.words.every((w) => hay.includes(w));
     });
   }, [filters.keyword, visible]);
-  const showDrop = focused && filters.keyword.trim().length > 0;
+  const showDrop = !!user && focused && filters.keyword.trim().length > 0;
 
   /* ---------- hero slideshow (featured properties, signed-in only) ---------- */
   const featured = useMemo(
@@ -420,7 +420,12 @@ export default function PropertyBrowser({ withHero = true, syncUrl = false, titl
 
         {/* ================= FIND YOUR STAY (floating card) ================= */}
         <form
-          onSubmit={(e) => { e.preventDefault(); setFocused(false); toStays(); }}
+          onSubmit={(e) => {
+            e.preventDefault();
+            setFocused(false);
+            if (!user) { navigate("/agent/login"); return; } // private site: sign in first
+            toStays();
+          }}
           aria-label="Find your stay"
           className={`relative z-10 mx-auto ${withHero ? "-mt-[42px] md:-mt-[86px]" : ""} w-[calc(100%-40px)] max-w-[1180px] animate-fadeUp rounded-[24px] border border-[#e0dbd0] bg-[#fcfbf7] px-2.5 pb-1.5 pt-2.5 shadow-[0_18px_50px_#1a1a1a26] md:w-[min(1180px,calc(100%-64px))] md:rounded-[26px] md:px-3 md:pt-3`}
         >
@@ -527,7 +532,7 @@ export default function PropertyBrowser({ withHero = true, syncUrl = false, titl
             </div>
             <button
               type="button"
-              onClick={() => setDrawer(true)}
+              onClick={() => (user ? setDrawer(true) : navigate("/agent/login"))}
               className="flex min-h-[44px] items-center gap-2 px-4 text-sm font-semibold hover:underline hover:underline-offset-4 md:ml-auto md:px-0"
             >
               <SlidersHorizontal className="h-[18px] w-[18px]" />
@@ -540,7 +545,8 @@ export default function PropertyBrowser({ withHero = true, syncUrl = false, titl
         </form>
       </section>
 
-      {/* ================= STAYS ================= */}
+      {/* ================= STAYS (signed-in only — the site is private) ================= */}
+      {user && (
       <section ref={staysRef} id="stays" className={`mx-auto w-full max-w-[1288px] scroll-mt-[78px] px-5 pb-11 pt-10 md:px-6 md:pb-24 ${withHero ? "md:pt-16" : "md:pt-12"}`}>
         <div className="mb-[18px] md:mb-7">
           <h2 className="text-[clamp(26px,3vw,38px)] font-bold tracking-[-0.025em]">{savedOnly ? "Saved Properties" : title}</h2>
@@ -639,9 +645,10 @@ export default function PropertyBrowser({ withHero = true, syncUrl = false, titl
           </div>
         </div>
       </section>
+      )}
 
       {/* ================= FILTER DRAWER (phones / tablets / More filters) ================= */}
-      {drawer && (
+      {drawer && user && (
         <div className="fixed inset-0 z-[80] flex items-end justify-center bg-[#0b171c99] md:items-center" onClick={() => setDrawer(false)}>
           <div
             role="dialog"

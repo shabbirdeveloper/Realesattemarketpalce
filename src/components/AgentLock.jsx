@@ -13,7 +13,7 @@ export function useFullAccess() {
 }
 
 /** Premium locked-content panel shown to guests / pending agents. */
-export default function AgentLock({ title = "Full details are for registered agents" }) {
+export default function AgentLock({ title = "Private — sign in to continue" }) {
   const { role } = useAuth();
   const pending = role === "agent";
   return (
@@ -30,12 +30,11 @@ export default function AgentLock({ title = "Full details are for registered age
       ) : (
         <>
           <p className="mt-3 max-w-md text-sm leading-relaxed text-charcoal/60">
-            Register as an Agent to access complete property details, full photo
-            galleries, pricing, availability and delegation bookings.
+            Rebook is private. Properties, photos and prices are only for
+            invited agents and the admin team.
           </p>
           <div className="mt-6 flex flex-col gap-2 sm:flex-row">
-            <Link to="/agent/signup" className="btn-gold px-8 py-3">Register as Agent</Link>
-            <Link to="/agent/login" className="btn-outline px-8 py-3">Already Registered? Login</Link>
+            <Link to="/agent/login" className="btn-gold px-8 py-3">Sign In</Link>
           </div>
         </>
       )}

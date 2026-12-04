@@ -82,7 +82,8 @@ export default function Navbar() {
   // Protected links (Delegations/Bookings/Quotations) simply lead to the
   // agent login for visitors who aren't signed in yet.
   const links =
-    role === "admin" ? adminNavLinks
+    !user ? [] // private site: visitors see no menu, only Sign In
+    : role === "admin" ? adminNavLinks
     : role === "vendor" ? [{ to: "/vendor", label: "My Properties", icon: Building2 }]
     : agentNavLinks;
   const location = useLocation();
@@ -146,7 +147,7 @@ export default function Navbar() {
           <span className="hidden lg:block"><NavbarBasket /></span>
           <Link
             to="/wishlist"
-            className="relative hidden h-11 w-11 items-center justify-center rounded-full border border-charcoal/10 text-charcoal transition hover:border-gold hover:text-gold lg:flex"
+            className={`relative hidden h-11 w-11 items-center justify-center rounded-full border border-charcoal/10 text-charcoal transition hover:border-gold hover:text-gold ${user ? "lg:flex" : ""}`}
             aria-label="Wishlist"
           >
             <Heart className="h-5 w-5" />
@@ -208,10 +209,7 @@ export default function Navbar() {
                     </>
                   ) : (
                     <>
-                      <MenuLink to="/customer/login" icon={LogIn}>Sign In</MenuLink>
-                      <MenuLink to="/customer/signup" icon={UserPlus}>Create Account</MenuLink>
-                      <div className="my-1 border-t border-charcoal/[0.06]" />
-                      <MenuLink to="/agent/login" icon={User}>Agent Portal</MenuLink>
+                      <MenuLink to="/agent/login" icon={LogIn}>Agent Sign In</MenuLink>
                       <MenuLink to="/vendor/login" icon={Building2}>Vendor Portal</MenuLink>
                       <MenuLink to="/admin/login" icon={ShieldCheck}>Admin</MenuLink>
                     </>
@@ -235,8 +233,8 @@ export default function Navbar() {
       {open && (
         <div className="absolute inset-x-0 top-full mt-2 max-h-[70vh] overflow-y-auto rounded-3xl border border-gold/20 bg-white shadow-[0_14px_40px_rgba(0,0,0,0.16)] lg:hidden">
           <ul className="flex flex-col px-4 py-4">
-            {/* Wishlist + Notifications live in this menu on mobile */}
-            <li className="mb-1 flex items-center justify-between border-b border-charcoal/[0.06] pb-3">
+            {/* Wishlist + Notifications live in this menu on mobile (signed-in only) */}
+            <li className={`mb-1 flex items-center justify-between border-b border-charcoal/[0.06] pb-3 ${user ? "" : "hidden"}`}>
               <Link
                 to="/wishlist"
                 className="flex items-center gap-2.5 rounded-lg px-2 py-2 text-sm font-semibold uppercase tracking-wider text-charcoal/80 transition hover:bg-cloud hover:text-gold"
@@ -301,9 +299,7 @@ export default function Navbar() {
                   );
                 return (
                   <>
-                    <Link to="/customer/login" className={cls}>Sign In</Link>
-                    <Link to="/customer/signup" className={cls}>Create Account</Link>
-                    <Link to="/agent/login" className={cls}>Agent Portal</Link>
+                    <Link to="/agent/login" className={cls}>Agent Sign In</Link>
                     <Link to="/vendor/login" className={cls}>Vendor Portal</Link>
                     <Link to="/admin/login" className={cls}>Admin</Link>
                   </>

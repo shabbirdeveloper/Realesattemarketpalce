@@ -1,4 +1,4 @@
-import { Routes, Route, useLocation, useNavigate } from "react-router-dom";
+import { Routes, Route, useLocation, useNavigate, Navigate } from "react-router-dom";
 import { useEffect } from "react";
 import Navbar from "./components/Navbar.jsx";
 import MobileTabBar from "./components/MobileTabBar.jsx";
@@ -141,8 +141,9 @@ export default function App() {
               <Route path="/reset-password" element={<ResetPassword />} />
 
               {/* Customer portal */}
-              <Route path="/customer/login" element={<CustomerLogin />} />
-              <Route path="/customer/signup" element={<CustomerSignup />} />
+              {/* Private site: no public sign-up — accounts are created by the admin */}
+              <Route path="/customer/login" element={<Navigate to="/agent/login" replace />} />
+              <Route path="/customer/signup" element={<Navigate to="/agent/login" replace />} />
               <Route
                 path="/account"
                 element={
@@ -192,7 +193,7 @@ export default function App() {
 
               {/* Agent portal */}
               <Route path="/agent/login" element={<AgentLogin />} />
-              <Route path="/agent/signup" element={<AgentSignup />} />
+              <Route path="/agent/signup" element={<Navigate to="/agent/login" replace />} />
               <Route
                 path="/agent"
                 element={

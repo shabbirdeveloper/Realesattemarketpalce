@@ -47,6 +47,9 @@ export default function MobileTabBar() {
     ];
   }
 
+  // Private site: visitors get no bottom tabs (only the Sign In in the header menu)
+  if (!user) return null;
+
   // Rendered into <body> so no parent transform/overflow can ever
   // detach it from the viewport — it stays pinned while scrolling.
   const bar = (

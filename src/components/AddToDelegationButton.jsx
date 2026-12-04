@@ -71,12 +71,10 @@ export default function AddToDelegationButton({ property, variant = "icon", clas
               <div className="p-6 text-center">
                 <img loading="lazy" src="/delegation-icon2.png" alt="" className="mx-auto h-12 w-12 object-contain" />
                 <p className="mt-4 text-sm leading-relaxed text-charcoal/65">
-                  Register as an Agent to access complete property details and
-                  manage delegation bookings.
+                  Sign in with your agent account to manage delegation bookings.
                 </p>
                 <div className="mt-6 space-y-2">
-                  <Link to="/agent/signup" className="btn-gold w-full py-3">Register as Agent</Link>
-                  <Link to="/agent/login" className="btn-outline w-full py-3">Already Registered? Login</Link>
+                  <Link to="/agent/login" className="btn-gold w-full py-3">Sign In</Link>
                 </div>
               </div>
             )}
