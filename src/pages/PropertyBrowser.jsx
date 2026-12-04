@@ -435,7 +435,8 @@ export default function PropertyBrowser({ withHero = true, syncUrl = false, titl
         </div>
         )}
 
-        {/* ================= FIND YOUR STAY (floating card) ================= */}
+        {/* ================= FIND YOUR STAY (floating card) — signed-in only ================= */}
+        {user && (
         <form
           onSubmit={(e) => {
             e.preventDefault();
@@ -560,7 +561,20 @@ export default function PropertyBrowser({ withHero = true, syncUrl = false, titl
             </button>
           </div>
         </form>
+        )}
       </section>
+
+      {/* Properties page opened without login: just a private notice */}
+      {!withHero && !user && (
+        <section className="mx-auto max-w-md px-5 py-16 text-center">
+          <h1 className="text-3xl font-extrabold tracking-[-0.03em]">Private</h1>
+          <p className="mt-3 text-charcoal/60">Properties are only for invited agents and the admin team.</p>
+          <div className="mt-6 flex justify-center gap-3">
+            <Link to="/agent/signup" className="inline-flex min-h-[48px] items-center rounded-full bg-gold px-7 font-bold text-charcoal hover:bg-[#c7a25c]">Register</Link>
+            <Link to="/agent/login" className="inline-flex min-h-[48px] items-center rounded-full bg-charcoal px-7 font-bold text-white hover:bg-gold">Sign In</Link>
+          </div>
+        </section>
+      )}
 
       {/* ================= STAYS (signed-in only — the site is private) ================= */}
       {user && (
