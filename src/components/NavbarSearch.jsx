@@ -108,6 +108,31 @@ export default function NavbarSearch() {
   const results = useMemo(() => findProperties(properties, q), [properties, q]);
   const active = results.find((p) => p.id === activeId) || results[0] || null;
 
+  // One catalogue PDF of everything in the results (e.g. search "EW" → all EW properties)
+  const { role } = useAuth();
+  const [pdfBusy, setPdfBusy] = useState("");
+  const downloadAll = async () => {
+    if (pdfBusy || results.length < 2) return;
+    const term = q.trim();
+    const isVendor = /^[a-z]{1,6}$/i.test(term);
+    const label = isVendor ? `${term.toUpperCase()} properties` : `Search: ${term}`;
+    setPdfBusy(`0/${results.length}`);
+    try {
+      const { downloadCatalogue } = await import("../utils/catalogPdf.js");
+      await downloadCatalogue(results, {
+        title: label,
+        filename: `rebook-${term.toLowerCase().replace(/[^a-z0-9]+/g, "-") || "catalogue"}.pdf`,
+        showPrice: true,
+        isAdmin: role === "admin",
+        onProgress: (d, n) => setPdfBusy(`${d}/${n}`),
+      });
+    } catch (e) {
+      alert("Could not create the PDF. Please try again.");
+    } finally {
+      setPdfBusy("");
+    }
+  };
+
   const close = () => { setOpen(false); setMobilePreview(false); };
   useEffect(() => { close(); }, [location.pathname]);
   useEffect(() => {
@@ -162,7 +187,20 @@ export default function NavbarSearch() {
           <div className="grid min-h-0 flex-1 grid-cols-1 md:grid-cols-[minmax(0,1fr)_340px]">
             {/* results list */}
             <div className={`min-h-0 overflow-y-auto ${mobilePreview ? "hidden md:block" : ""}`}>
-              <p className="px-4 pt-3 text-xs font-semibold text-charcoal/45">{results.length} result{results.length === 1 ? "" : "s"}</p>
+              <div className="flex items-center justify-between gap-2 px-4 pt-3">
+                <p className="text-xs font-semibold text-charcoal/45">{results.length} result{results.length === 1 ? "" : "s"}</p>
+                {results.length > 1 && (
+                  <button
+                    type="button"
+                    disabled={!!pdfBusy}
+                    onClick={downloadAll}
+                    className="flex items-center gap-1.5 rounded-full bg-red-500 px-3 py-1.5 text-xs font-bold text-white transition hover:bg-red-600 disabled:opacity-70"
+                  >
+                    <Download className="h-3.5 w-3.5" />
+                    {pdfBusy ? `Creating PDF… ${pdfBusy}` : `Download all ${results.length} as PDF`}
+                  </button>
+                )}
+              </div>
               {results.slice(0, 40).map((p) => (
                 <button
                   key={p.id}
