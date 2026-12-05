@@ -1,0 +1,225 @@
+import { useEffect, useMemo, useRef, useState } from "react";
+import { createPortal } from "react-dom";
+import { useLocation, useNavigate } from "react-router-dom";
+import { Search, X, Download, ArrowRight, ChevronLeft, BedDouble, Bath, Users, MapPin } from "lucide-react";
+import { useProperties } from "../hooks/useProperties.js";
+import { useAuth } from "../context/AuthContext.jsx";
+import { parseSmartQuery, matchesSmartSpecs, codeSearch } from "../utils/filterProperties.js";
+import { imgUrl } from "../utils/media.js";
+import AddToDelegationButton from "./AddToDelegationButton.jsx";
+import StageBadge from "./StageBadge.jsx";
+import { nearbyDistance } from "./SpecGrid.jsx";
+
+const isHidden = (p) => (p.visiblePublic === false && !p._forceVisible) || p.archivedAt;
+
+/** Same matching as the main search: vendor/code, "3bed 2bath", name, street, area, type. */
+function findProperties(list, raw) {
+  const q = String(raw || "").trim().toLowerCase();
+  if (!q) return [];
+  const visible = list.filter((p) => !isHidden(p));
+  const byCode = codeSearch(visible, q);
+  if (byCode) return byCode;
+  const specs = parseSmartQuery(q);
+  const scored = [];
+  for (const p of visible) {
+    if (!matchesSmartSpecs(p, specs)) continue;
+    const hay = `${p.title} ${p.address || ""} ${p.location || ""} ${p.propertyType || ""} ${p.propertyCode || ""} ${p.vendorCode || ""} ${p.slug || ""}`.toLowerCase();
+    if (!specs.words.every((w) => hay.includes(w))) continue;
+    const t = String(p.title).toLowerCase();
+    scored.push({ p, s: t.startsWith(q) ? 0 : t.includes(q) ? 1 : 2 });
+  }
+  return scored.sort((a, b) => a.s - b.s).map((x) => x.p);
+}
+
+/* ---------- preview of the hovered / tapped property ---------- */
+function Preview({ p, onOpen }) {
+  const navigate = useNavigate();
+  const { role } = useAuth();
+  const [i, setI] = useState(0);
+  const photos = p.gallery || [];
+  useEffect(() => { setI(0); }, [p.id]);
+  useEffect(() => {
+    if (photos.length < 2) return;
+    const t = setInterval(() => setI((x) => (x + 1) % photos.length), 1200);
+    return () => clearInterval(t);
+  }, [p.id, photos.length]);
+  const congress = nearbyDistance(p.nearbyPlaces, "congress") || p.distanceFromCityCenter;
+
+  return (
+    <div className="flex h-full flex-col">
+      <div className="relative aspect-[4/3] overflow-hidden rounded-2xl bg-mist">
+        {photos[i] && <img src={imgUrl(photos[i], 700)} alt="" className="h-full w-full object-cover" />}
+        <StageBadge stage={p.stage || "available"} className="absolute left-2.5 top-2.5" />
+        {photos.length > 1 && (
+          <span className="absolute bottom-2 right-2 rounded bg-charcoal/70 px-1.5 py-0.5 text-[10px] font-bold text-white">
+            {i + 1}/{photos.length}
+          </span>
+        )}
+      </div>
+      <div className="mt-3 flex items-start justify-between gap-2">
+        <p className="text-lg font-bold leading-snug text-charcoal">{p.title}</p>
+        {p.vendorCode && <span className="mt-1 shrink-0 rounded-md bg-charcoal px-2 py-0.5 text-[10px] font-bold text-white">{p.vendorCode}</span>}
+      </div>
+      <p className="mt-0.5 flex items-center gap-1 text-xs text-charcoal/55">
+        <MapPin className="h-3.5 w-3.5 text-gold" />
+        {p.location}{p.propertyType ? ` · ${p.propertyType}` : ""}{congress ? ` · Congress ${congress}` : ""}
+      </p>
+      <div className="mt-2 flex flex-wrap gap-1.5 text-[11px] font-bold text-charcoal/70">
+        <span className="flex items-center gap-1 rounded-full bg-cloud px-2.5 py-1"><BedDouble className="h-3.5 w-3.5 text-gold" />{p.bedrooms ?? "–"} Beds</span>
+        <span className="flex items-center gap-1 rounded-full bg-cloud px-2.5 py-1"><Bath className="h-3.5 w-3.5 text-gold" />{p.bathrooms ?? "–"} Baths</span>
+        <span className="flex items-center gap-1 rounded-full bg-cloud px-2.5 py-1"><Users className="h-3.5 w-3.5 text-gold" />{p.maxGuests ?? "–"} Guests</span>
+      </div>
+
+      <div className="mt-auto grid grid-cols-2 gap-2 pt-4">
+        <AddToDelegationButton property={p} variant="button" className="col-span-2 w-full justify-center py-2.5 text-sm" />
+        <button
+          type="button"
+          onClick={() => { onOpen?.(); navigate(`/brochure/${p.slug}?download=1`); }}
+          className="btn w-full justify-center bg-red-500 py-2.5 text-sm text-white hover:bg-red-600"
+        >
+          <Download className="h-4 w-4" /> PDF
+        </button>
+        <button
+          type="button"
+          onClick={() => { onOpen?.(); navigate(`/property/${p.slug}`); }}
+          className={`btn-gold w-full justify-center py-2.5 text-sm ${role === "vendor" ? "col-span-2" : ""}`}
+        >
+          View <ArrowRight className="h-4 w-4" />
+        </button>
+      </div>
+    </div>
+  );
+}
+
+/**
+ * Navbar search (desktop + mobile).
+ * Type → result list. Hover a result (or tap on a phone) → its preview opens
+ * on the right with Add to Delegation, Download PDF and View.
+ */
+export default function NavbarSearch() {
+  const { properties } = useProperties();
+  const location = useLocation();
+  const [open, setOpen] = useState(false);
+  const [q, setQ] = useState("");
+  const [activeId, setActiveId] = useState(null);
+  const [mobilePreview, setMobilePreview] = useState(false);
+  const inputRef = useRef(null);
+
+  const results = useMemo(() => findProperties(properties, q), [properties, q]);
+  const active = results.find((p) => p.id === activeId) || results[0] || null;
+
+  const close = () => { setOpen(false); setMobilePreview(false); };
+  useEffect(() => { close(); }, [location.pathname]);
+  useEffect(() => {
+    if (!open) return;
+    setTimeout(() => inputRef.current?.focus(), 30);
+    const key = (e) => {
+      if (e.key === "Escape") close();
+      // ⌘K / Ctrl+K also opens it (handled below when closed)
+    };
+    document.addEventListener("keydown", key);
+    return () => document.removeEventListener("keydown", key);
+  }, [open]);
+  useEffect(() => {
+    const k = (e) => {
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") { e.preventDefault(); setOpen(true); }
+    };
+    document.addEventListener("keydown", k);
+    return () => document.removeEventListener("keydown", k);
+  }, []);
+
+  const panel = open && (
+    <div className="fixed inset-0 z-[70] bg-[#0b171c66]" onMouseDown={close}>
+      <div
+        role="dialog"
+        aria-label="Search properties"
+        onMouseDown={(e) => e.stopPropagation()}
+        className="mx-auto mt-[70px] flex max-h-[calc(100dvh-90px)] w-[calc(100vw-16px)] max-w-[920px] flex-col overflow-hidden rounded-[24px] border border-[#e0dbd0] bg-[#fcfbf7] shadow-[0_18px_50px_#1a1a1a40] md:mt-[96px]"
+      >
+        {/* input */}
+        <div className="flex items-center gap-3 border-b border-[#e0dbd0] px-4 py-3">
+          <Search className="h-5 w-5 shrink-0 text-gold" />
+          <input
+            ref={inputRef}
+            value={q}
+            onChange={(e) => { setQ(e.target.value); setActiveId(null); setMobilePreview(false); }}
+            placeholder="Search name, street, type, vendor (EW) or code (EW-22)…"
+            className="min-w-0 flex-1 border-0 bg-transparent text-base font-medium text-charcoal outline-none placeholder:text-charcoal/45 focus:ring-0 focus-visible:!ring-0 focus-visible:!ring-offset-0"
+            autoComplete="off"
+          />
+          <button type="button" onClick={close} aria-label="Close search" className="grid h-9 w-9 place-items-center rounded-full bg-mist">
+            <X className="h-4 w-4" />
+          </button>
+        </div>
+
+        {!q.trim() ? (
+          <p className="px-5 py-6 text-sm text-charcoal/55">
+            Type to search. Try <b>EW</b>, <b>EW-22</b>, <b>3bed</b>, <b>Davos Platz</b> or a street name.
+          </p>
+        ) : results.length === 0 ? (
+          <p className="px-5 py-6 text-sm text-charcoal/55">No properties match “{q.trim()}”.</p>
+        ) : (
+          <div className="grid min-h-0 flex-1 grid-cols-1 md:grid-cols-[minmax(0,1fr)_340px]">
+            {/* results list */}
+            <div className={`min-h-0 overflow-y-auto ${mobilePreview ? "hidden md:block" : ""}`}>
+              <p className="px-4 pt-3 text-xs font-semibold text-charcoal/45">{results.length} result{results.length === 1 ? "" : "s"}</p>
+              {results.slice(0, 40).map((p) => (
+                <button
+                  key={p.id}
+                  type="button"
+                  onMouseEnter={() => setActiveId(p.id)}
+                  onFocus={() => setActiveId(p.id)}
+                  onClick={() => {
+                    setActiveId(p.id);
+                    // phones: tap shows the preview; desktop: preview is already open on the right
+                    if (window.matchMedia("(max-width: 767px)").matches) setMobilePreview(true);
+                  }}
+                  className={`flex w-full items-center gap-3 px-4 py-2.5 text-left transition ${
+                    active?.id === p.id ? "bg-gold/10" : "hover:bg-cloud"}`}
+                >
+                  {p.gallery?.[0] ? (
+                    <img loading="lazy" src={imgUrl(p.gallery[0], 200)} alt="" className="h-12 w-16 shrink-0 rounded-lg object-cover" />
+                  ) : <span className="h-12 w-16 shrink-0 rounded-lg bg-mist" />}
+                  <span className="min-w-0 flex-1">
+                    <span className="block truncate text-sm font-bold text-charcoal">{p.title}</span>
+                    <span className="block truncate text-xs text-charcoal/50">
+                      {p.location}{p.propertyType ? ` · ${p.propertyType}` : ""}{p.bedrooms ? ` · ${p.bedrooms} bed` : ""}
+                    </span>
+                  </span>
+                  {p.vendorCode && <span className="shrink-0 rounded bg-charcoal px-1.5 text-[10px] font-bold text-white">{p.vendorCode}</span>}
+                </button>
+              ))}
+            </div>
+
+            {/* preview (right on desktop, full panel on phones after a tap) */}
+            {active && (
+              <div className={`min-h-0 overflow-y-auto border-l border-[#e0dbd0] bg-cloud/60 p-4 ${mobilePreview ? "block" : "hidden md:block"}`}>
+                <button type="button" onClick={() => setMobilePreview(false)} className="mb-3 flex items-center gap-1 text-sm font-semibold text-charcoal/70 md:hidden">
+                  <ChevronLeft className="h-4 w-4" /> Back to results
+                </button>
+                <Preview p={active} onOpen={close} />
+              </div>
+            )}
+          </div>
+        )}
+      </div>
+    </div>
+  );
+
+  return (
+    <>
+      {/* desktop: pill · phones: icon */}
+      <button
+        type="button"
+        onClick={() => setOpen(true)}
+        aria-label="Search properties"
+        className="flex h-11 w-11 shrink-0 items-center justify-center gap-2 rounded-full border border-[#e0dbd0] text-charcoal transition hover:bg-mist 2xl:w-56 2xl:justify-start 2xl:px-4"
+      >
+        <Search className="h-[18px] w-[18px] shrink-0 text-gold" />
+        <span className="hidden truncate text-sm text-charcoal/50 2xl:inline">Search properties…</span>
+        <kbd className="ml-auto hidden rounded border border-charcoal/15 px-1.5 text-[10px] font-semibold text-charcoal/40 2xl:inline">Ctrl K</kbd>
+      </button>
+      {typeof document !== "undefined" && panel && createPortal(panel, document.body)}
+    </>
+  );
+}

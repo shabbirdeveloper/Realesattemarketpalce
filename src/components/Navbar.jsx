@@ -24,6 +24,7 @@ import { useSaved } from "../context/SavedContext.jsx";
 import { useAuth } from "../context/AuthContext.jsx";
 import NavbarBasket from "./NavbarBasket.jsx";
 import NotificationsBell from "./NotificationsBell.jsx";
+import NavbarSearch from "./NavbarSearch.jsx";
 import { useFullAccess } from "./AgentLock.jsx";
 
 function MenuLink({ to, icon: Icon, children }) {
@@ -144,6 +145,8 @@ export default function Navbar() {
         </ul>
 
         <div className="flex items-center gap-2 sm:gap-3">
+          {/* Quick property search — signed-in users, desktop + mobile */}
+          {user && <NavbarSearch />}
           <span className="hidden lg:block"><NavbarBasket /></span>
           <Link
             to="/wishlist"
