@@ -104,6 +104,16 @@ export default function NavbarSearch() {
   const [activeId, setActiveId] = useState(null);
   const [mobilePreview, setMobilePreview] = useState(false);
   const inputRef = useRef(null);
+  const barRef = useRef(null);
+
+  // While empty there is no panel below — a click anywhere outside the bar closes it
+  useEffect(() => {
+    if (!open || q.trim()) return;
+    const off = (e) => { if (barRef.current && !barRef.current.contains(e.target)) { setOpen(false); } };
+    document.addEventListener("mousedown", off);
+    document.addEventListener("touchstart", off);
+    return () => { document.removeEventListener("mousedown", off); document.removeEventListener("touchstart", off); };
+  }, [open, q]);
 
   const results = useMemo(() => findProperties(properties, q), [properties, q]);
   const active = results.find((p) => p.id === activeId) || results[0] || null;
@@ -153,8 +163,9 @@ export default function NavbarSearch() {
     return () => document.removeEventListener("keydown", k);
   }, []);
 
-  // Results drop down UNDER the navbar (the input itself lives inside the navbar)
-  const panel = open && (
+  // Results drop down UNDER the navbar (the input itself lives inside the navbar).
+  // Nothing opens below until the user actually types something.
+  const panel = open && q.trim() && (
     <div className="fixed inset-x-0 bottom-0 top-[58px] z-[45] bg-[#0b171c4d] md:top-[84px]" onMouseDown={close}>
       <div
         role="dialog"
@@ -162,11 +173,7 @@ export default function NavbarSearch() {
         onMouseDown={(e) => e.stopPropagation()}
         className="mx-auto mt-2 flex max-h-[calc(100dvh-80px)] w-[calc(100vw-16px)] max-w-[920px] flex-col overflow-hidden rounded-[24px] border border-[#e0dbd0] bg-[#fcfbf7] shadow-[0_18px_50px_#1a1a1a40] md:mt-3 md:max-h-[calc(100dvh-110px)]"
       >
-        {!q.trim() ? (
-          <p className="px-5 py-6 text-sm text-charcoal/55">
-            Type to search. Try <b>EW</b>, <b>EW-22</b>, <b>3bed</b>, <b>Davos Platz</b> or a street name.
-          </p>
-        ) : results.length === 0 ? (
+        {results.length === 0 ? (
           <p className="px-5 py-6 text-sm text-charcoal/55">No properties match “{q.trim()}”.</p>
         ) : (
           <div className="grid min-h-0 flex-1 grid-cols-1 md:grid-cols-[minmax(0,1fr)_340px]">
@@ -245,7 +252,7 @@ export default function NavbarSearch() {
 
       {/* Open: the navbar itself turns into the search box (covers logo + menu) */}
       {open && (
-        <div className="absolute inset-0 z-20 flex items-center gap-3 bg-cloud md:rounded-full px-4 md:bg-white md:px-6">
+        <div ref={barRef} className="absolute inset-0 z-20 flex items-center gap-3 bg-cloud md:rounded-full px-4 md:bg-white md:px-6">
           <Search className="h-5 w-5 shrink-0 text-gold" />
           <input
             ref={inputRef}
