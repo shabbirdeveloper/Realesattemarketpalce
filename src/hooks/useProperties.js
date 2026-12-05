@@ -107,6 +107,7 @@ export function useProperty(slug) {
   const fromList = () => (_cache || []).find((p) => p.slug === slug) || null;
   const [property, setProperty] = useState(fromList);
   const [loading, setLoading] = useState(() => !fromList());
+  const [complete, setComplete] = useState(false); // true once the FULL record (all photos) is in
   const [error, setError] = useState(null);
 
   useEffect(() => {
@@ -114,14 +115,15 @@ export function useProperty(slug) {
     const quick = fromList();
     setProperty(quick);
     setLoading(!quick);
+    setComplete(false);
     getPropertyBySlug(slug)
-      .then((data) => active && setProperty(data))
-      .catch((e) => active && setError(e))
+      .then((data) => { if (active) { setProperty(data); setComplete(true); } })
+      .catch((e) => { if (active) { setError(e); setComplete(true); } })
       .finally(() => active && setLoading(false));
     return () => {
       active = false;
     };
   }, [slug]);
 
-  return { property, loading, error };
+  return { property, loading, error, complete };
 }

@@ -6,6 +6,39 @@
 import { imgUrl } from "./media.js";
 import { nearbyDistance, congressTravel } from "../components/SpecGrid.jsx";
 import { displayAddress, addressExtra } from "./address.js";
+import { supabase, isSupabaseConfigured } from "../lib/supabase.js";
+
+/** The list only carries 1 photo per property — fetch ALL photos for these ids. */
+async function fetchAllPhotos(ids) {
+  const map = {};
+  if (!isSupabaseConfigured || !ids.length) return map;
+  for (let i = 0; i < ids.length; i += 25) {
+    const chunk = ids.slice(i, i + 25);
+    const { data } = await supabase
+      .from("property_images")
+      .select("property_id,url,label,sort_order")
+      .in("property_id", chunk)
+      .order("sort_order", { ascending: true })
+      .limit(1000);
+    (data || []).forEach((r) => {
+      (map[r.property_id] = map[r.property_id] || []).push({ url: r.url, label: r.label || "" });
+    });
+  }
+  return map;
+}
+
+/** Run async jobs with a small concurrency limit. */
+async function pool(jobs, limit, onDone) {
+  let next = 0;
+  const run = async () => {
+    while (next < jobs.length) {
+      const i = next++;
+      await jobs[i]();
+      onDone();
+    }
+  };
+  await Promise.all(Array.from({ length: Math.min(limit, jobs.length) }, run));
+}
 
 const GOLD = [184, 146, 74];
 const INK = [26, 26, 26];
@@ -73,20 +106,23 @@ export async function downloadCatalogue(properties, {
   pdf.setTextColor(150, 150, 150);
   pdf.text(`Generated ${new Date().toLocaleDateString("en-GB")}  ·  Confidential — not to be shared without consent.`, 24, H - 14);
 
-  // ---------- one page per property (photos load 4 at a time) ----------
-  const photos = new Array(n);
-  let next = 0;
+  // ---------- ALL photos of every property ----------
+  const all = await fetchAllPhotos(properties.map((p) => p.id));
+  const galleries = properties.map((p) => (all[p.id]?.length ? all[p.id] : p.gallery || []));
+  const total = galleries.reduce((s, g) => s + g.length, 0) || 1;
+  const covers = new Array(n);
+  const tiles = galleries.map((g) => new Array(Math.max(0, g.length - 1)));
+  const jobs = [];
+  galleries.forEach((g, i) => {
+    jobs.push(async () => { covers[i] = await loadCover(g[0] ? imgUrl(g[0], 1400) : "", 1376, 1680); });
+    g.slice(1).forEach((ph, k) => {
+      jobs.push(async () => { tiles[i][k] = await loadCover(imgUrl(ph, 900), 890, 600); // same shape as the 2×2 tiles });
+    });
+  });
   let done = 0;
-  const worker = async () => {
-    while (next < n) {
-      const i = next++;
-      const g = properties[i].gallery?.[0];
-      photos[i] = await loadCover(g ? imgUrl(g, 1400) : "", 1376, 1680);
-      done++;
-      onProgress(done, n);
-    }
-  };
-  await Promise.all([worker(), worker(), worker(), worker()]);
+  onProgress(0, total);
+  await pool(jobs, 5, () => onProgress(++done, total));
+  const photos = covers;
 
   properties.forEach((p, i) => {
     pdf.addPage("a4", "landscape");
@@ -185,6 +221,40 @@ export async function downloadCatalogue(properties, {
     pdf.setTextColor(140, 140, 140);
     pdf.text("Rebook  ·  Confidential", x, H - 10);
     pdf.text(`${i + 1} / ${n}`, W - 12, H - 10, { align: "right" });
+
+    // ---- photo pages: every other photo, 4 per page (2 × 2) ----
+    const rest = galleries[i].slice(1);
+    for (let s = 0; s < rest.length; s += 4) {
+      pdf.addPage("a4", "landscape");
+      pdf.setFillColor(...INK);
+      pdf.rect(0, 0, W, H, "F");
+      pdf.setFillColor(...GOLD);
+      pdf.rect(0, 0, W, 1.2, "F");
+      pdf.setFont("helvetica", "bold");
+      pdf.setFontSize(9);
+      pdf.setTextColor(255, 255, 255);
+      pdf.text(`${p.title}${p.vendorCode ? "  ·  " + p.vendorCode : ""}`, 10, 9);
+      pdf.setFont("helvetica", "normal");
+      pdf.setTextColor(150, 150, 150);
+      pdf.text(`Photos ${s + 2}–${Math.min(s + 5, rest.length + 1)} of ${rest.length + 1}`, W - 10, 9, { align: "right" });
+      const gw = (W - 30) / 2; // 2 columns, 10mm margins + 10mm gap
+      const gh = (H - 30) / 2; // 2 rows under the 14mm header
+      rest.slice(s, s + 4).forEach((ph, k) => {
+        const tx = 10 + (k % 2) * (gw + 10);
+        const ty = 14 + Math.floor(k / 2) * (gh + 4);
+        const data = tiles[i][s + k];
+        if (data) pdf.addImage(data, "JPEG", tx, ty, gw, gh);
+        else { pdf.setFillColor(60, 60, 60); pdf.rect(tx, ty, gw, gh, "F"); }
+        if (ph.label) {
+          pdf.setFontSize(7.5);
+          const lw = pdf.getTextWidth(ph.label) + 4;
+          pdf.setFillColor(255, 255, 255);
+          pdf.roundedRect(tx + 3, ty + gh - 8, lw, 5.5, 1, 1, "F");
+          pdf.setTextColor(...INK);
+          pdf.text(ph.label, tx + 5, ty + gh - 4.2);
+        }
+      });
+    }
   });
 
   pdf.save(filename);

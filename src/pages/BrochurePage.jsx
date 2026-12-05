@@ -43,7 +43,7 @@ function Bg({ src, className = "" }) {
 export default function BrochurePage() {
   const { role, loading: authLoading } = useAuth();
   const { slug } = useParams();
-  const { property, loading } = useProperty(slug);
+  const { property, loading, complete } = useProperty(slug);
   const { full } = useFullAccess(); // admin or approved agent
   const [params] = useSearchParams();
   const navigate = useNavigate();
@@ -91,17 +91,18 @@ export default function BrochurePage() {
 
   // Opened from the "Download PDF" button → download straight away, then go back
   useEffect(() => {
-    if (!property || !full || started.current || params.get("download") !== "1") return;
-    started.current = true;
+    // wait for the FULL record (all photos), not the quick list copy
+    if (!property || !complete || !full || started.current || params.get("download") !== "1") return;
     const t = setTimeout(async () => {
+      started.current = true;
       const ok = await downloadPdf();
       if (ok) navigate(`/property/${property.slug}`, { replace: true });
     }, 600);
     return () => clearTimeout(t);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [property, full]);
+  }, [property, full, complete]);
 
-  if (loading || authLoading)
+  if (loading || authLoading || !complete)
     return <div className="p-10 text-center text-charcoal/50">Preparing brochure…</div>;
 
   if (!property)
@@ -122,7 +123,7 @@ export default function BrochurePage() {
   const imgs = property.gallery || [];
   const cover = imgs[0];
   const glanceImg = imgs[1] || cover;
-  const rest = imgs.slice(2, 12); // up to 10 photo-page images
+  const rest = imgs.slice(2); // EVERY remaining photo (two per page)
   const pairs = [];
   for (let i = 0; i < rest.length; i += 2) pairs.push(rest.slice(i, i + 2));
 
