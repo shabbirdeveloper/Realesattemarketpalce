@@ -1,17 +1,42 @@
-import { Heart, Search } from "lucide-react";
-import { Link } from "react-router-dom";
+import { useState } from "react";
+import { Heart, Search, Download } from "lucide-react";
+import { Link, useNavigate } from "react-router-dom";
 import PropertyCard from "../components/PropertyCard.jsx";
 import AddToDelegationButton from "../components/AddToDelegationButton.jsx";
 import PropertyCardSkeleton from "../components/PropertyCardSkeleton.jsx";
 import Reveal from "../components/Reveal.jsx";
 import { useProperties } from "../hooks/useProperties.js";
 import { useSaved } from "../context/SavedContext.jsx";
+import { useAuth } from "../context/AuthContext.jsx";
 
 export default function WishlistPage() {
   const { properties, loading } = useProperties();
   const { saved } = useSaved();
+  const { role } = useAuth();
+  const navigate = useNavigate();
+  const [pdfBusy, setPdfBusy] = useState("");
 
   const wishlisted = properties.filter((p) => saved.includes(p.id));
+
+  // All saved properties → one catalogue PDF (cover + one page each)
+  const downloadAll = async () => {
+    if (pdfBusy || wishlisted.length === 0) return;
+    setPdfBusy(`0/${wishlisted.length}`);
+    try {
+      const { downloadCatalogue } = await import("../utils/catalogPdf.js");
+      await downloadCatalogue(wishlisted, {
+        title: "My Wishlist",
+        filename: "rebook-wishlist.pdf",
+        showPrice: true,
+        isAdmin: role === "admin",
+        onProgress: (d, n) => setPdfBusy(`${d}/${n}`),
+      });
+    } catch {
+      alert("Could not create the PDF. Please try again.");
+    } finally {
+      setPdfBusy("");
+    }
+  };
 
   return (
     <>
@@ -28,6 +53,21 @@ export default function WishlistPage() {
                 }.`
               : "Properties you save will appear here."}
           </p>
+          {wishlisted.length > 0 && (
+            <button
+              type="button"
+              onClick={downloadAll}
+              disabled={!!pdfBusy}
+              className="btn mt-6 bg-red-500 px-7 py-3 text-white shadow-soft hover:bg-red-600 disabled:opacity-70"
+            >
+              <Download className="h-4 w-4" />
+              {pdfBusy
+                ? `Creating PDF… ${pdfBusy}`
+                : wishlisted.length === 1
+                ? "Download as PDF"
+                : `Download all ${wishlisted.length} as one PDF`}
+            </button>
+          )}
         </div>
       </section>
 
@@ -59,8 +99,18 @@ export default function WishlistPage() {
             {wishlisted.map((p, i) => (
               <Reveal key={p.id} delay={(i % 3) * 80}>
                 <PropertyCard property={p} />
-                <AddToDelegationButton property={p} variant="button"
-                  className="mt-3 w-full justify-center" />
+                <div className="mt-3 grid grid-cols-2 gap-2">
+                  <AddToDelegationButton property={p} variant="button"
+                    className="w-full justify-center whitespace-nowrap px-3 text-sm" />
+                  {/* full magazine brochure of this one property */}
+                  <button
+                    type="button"
+                    onClick={() => navigate(`/brochure/${p.slug}?download=1`)}
+                    className={`btn w-full justify-center bg-red-500 px-3 text-sm text-white hover:bg-red-600 ${role === "vendor" ? "col-span-2" : ""}`}
+                  >
+                    <Download className="h-4 w-4" /> PDF
+                  </button>
+                </div>
               </Reveal>
             ))}
           </div>
