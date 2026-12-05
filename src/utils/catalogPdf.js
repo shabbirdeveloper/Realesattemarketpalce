@@ -116,7 +116,7 @@ export async function downloadCatalogue(properties, {
   galleries.forEach((g, i) => {
     jobs.push(async () => { covers[i] = await loadCover(g[0] ? imgUrl(g[0], 1400) : "", 1376, 1680); });
     g.slice(1).forEach((ph, k) => {
-      jobs.push(async () => { tiles[i][k] = await loadCover(imgUrl(ph, 900), 890, 600); // same shape as the 2×2 tiles });
+      jobs.push(async () => { tiles[i][k] = await loadCover(imgUrl(ph, 900), 890, 600); }); // same shape as the 2×2 tiles
     });
   });
   let done = 0;
