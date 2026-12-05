@@ -153,30 +153,15 @@ export default function NavbarSearch() {
     return () => document.removeEventListener("keydown", k);
   }, []);
 
+  // Results drop down UNDER the navbar (the input itself lives inside the navbar)
   const panel = open && (
-    <div className="fixed inset-0 z-[70] bg-[#0b171c66]" onMouseDown={close}>
+    <div className="fixed inset-x-0 bottom-0 top-[58px] z-[45] bg-[#0b171c4d] md:top-[84px]" onMouseDown={close}>
       <div
         role="dialog"
-        aria-label="Search properties"
+        aria-label="Search results"
         onMouseDown={(e) => e.stopPropagation()}
-        className="mx-auto mt-[70px] flex max-h-[calc(100dvh-90px)] w-[calc(100vw-16px)] max-w-[920px] flex-col overflow-hidden rounded-[24px] border border-[#e0dbd0] bg-[#fcfbf7] shadow-[0_18px_50px_#1a1a1a40] md:mt-[96px]"
+        className="mx-auto mt-2 flex max-h-[calc(100dvh-80px)] w-[calc(100vw-16px)] max-w-[920px] flex-col overflow-hidden rounded-[24px] border border-[#e0dbd0] bg-[#fcfbf7] shadow-[0_18px_50px_#1a1a1a40] md:mt-3 md:max-h-[calc(100dvh-110px)]"
       >
-        {/* input */}
-        <div className="flex items-center gap-3 border-b border-[#e0dbd0] px-4 py-3">
-          <Search className="h-5 w-5 shrink-0 text-gold" />
-          <input
-            ref={inputRef}
-            value={q}
-            onChange={(e) => { setQ(e.target.value); setActiveId(null); setMobilePreview(false); }}
-            placeholder="Search name, street, type, vendor (EW) or code (EW-22)…"
-            className="min-w-0 flex-1 border-0 bg-transparent text-base font-medium text-charcoal outline-none placeholder:text-charcoal/45 focus:ring-0 focus-visible:!ring-0 focus-visible:!ring-offset-0"
-            autoComplete="off"
-          />
-          <button type="button" onClick={close} aria-label="Close search" className="grid h-9 w-9 place-items-center rounded-full bg-mist">
-            <X className="h-4 w-4" />
-          </button>
-        </div>
-
         {!q.trim() ? (
           <p className="px-5 py-6 text-sm text-charcoal/55">
             Type to search. Try <b>EW</b>, <b>EW-22</b>, <b>3bed</b>, <b>Davos Platz</b> or a street name.
@@ -257,6 +242,25 @@ export default function NavbarSearch() {
         <span className="hidden truncate text-sm text-charcoal/50 2xl:inline">Search properties…</span>
         <kbd className="ml-auto hidden rounded border border-charcoal/15 px-1.5 text-[10px] font-semibold text-charcoal/40 2xl:inline">Ctrl K</kbd>
       </button>
+
+      {/* Open: the navbar itself turns into the search box (covers logo + menu) */}
+      {open && (
+        <div className="absolute inset-0 z-20 flex items-center gap-3 bg-cloud md:rounded-full px-4 md:bg-white md:px-6">
+          <Search className="h-5 w-5 shrink-0 text-gold" />
+          <input
+            ref={inputRef}
+            value={q}
+            onChange={(e) => { setQ(e.target.value); setActiveId(null); setMobilePreview(false); }}
+            placeholder="Search name, street, type, vendor (EW) or code (EW-22)…"
+            className="h-full min-w-0 flex-1 border-0 bg-transparent text-base font-medium text-charcoal outline-none placeholder:text-charcoal/45 focus:ring-0 focus-visible:!ring-0 focus-visible:!ring-offset-0"
+            autoComplete="off"
+            enterKeyHint="search"
+          />
+          <button type="button" onClick={close} aria-label="Close search" className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-mist">
+            <X className="h-4 w-4" />
+          </button>
+        </div>
+      )}
       {typeof document !== "undefined" && panel && createPortal(panel, document.body)}
     </>
   );
