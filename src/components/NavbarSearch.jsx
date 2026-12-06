@@ -266,7 +266,6 @@ export default function NavbarSearch() {
       >
         <Search className="h-[18px] w-[18px] shrink-0 text-gold" />
         <span className="hidden truncate text-sm text-charcoal/50 2xl:inline">Search properties…</span>
-        <kbd className="ml-auto hidden rounded border border-charcoal/15 px-1.5 text-[10px] font-semibold text-charcoal/40 2xl:inline">Ctrl K</kbd>
       </button>
 
       {/* Open: the navbar itself turns into the search box (covers logo + menu) */}

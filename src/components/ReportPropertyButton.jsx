@@ -5,9 +5,19 @@ import { useAuth } from "../context/AuthContext.jsx";
 import { displayLogin } from "../utils/username.js";
 import { sendPropertyReport } from "../services/propertyReports.js";
 
+/** Quick reasons in the report dropdown. */
+const REASONS = [
+  "Room mismatch",
+  "Wrong photos",
+  "Wrong price",
+  "Wrong distance / location",
+  "Beds / baths / guests incorrect",
+  "Property not available",
+];
+
 /**
  * "Report" — on every property (cards, detail page, search preview).
- * Opens an empty text box; the message goes to Admin → Property Reports.
+ * Opens a reason dropdown; the chosen reason goes to Admin → Property Reports.
  *  variant="icon"   → round icon (card photo corner)
  *  variant="button" → outline button with text
  *  variant="link"   → small text link
@@ -101,16 +111,16 @@ export default function ReportPropertyButton({ property, variant = "button", cla
               </div>
             ) : (
               <div className="p-5">
-                <textarea
+                {/* pick one reason — that is the report */}
+                <select
                   autoFocus
                   value={text}
                   onChange={(e) => setText(e.target.value)}
-                  maxLength={2000}
-                  rows={5}
-                  placeholder="Write your report…"
-                  className="w-full resize-y rounded-xl border border-charcoal/15 bg-white px-3.5 py-3 text-sm text-charcoal outline-none focus:border-gold"
-                />
-                <div className="mt-1 text-right text-[11px] text-charcoal/40">{text.length}/2000</div>
+                  className="h-12 w-full cursor-pointer rounded-xl border border-charcoal/15 bg-white px-3 text-sm font-medium text-charcoal outline-none focus:border-gold"
+                >
+                  <option value="">Choose a reason…</option>
+                  {REASONS.map((r) => <option key={r} value={r}>{r}</option>)}
+                </select>
                 {err && <p className="mt-2 rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700">{err}</p>}
                 <div className="mt-4 flex gap-2">
                   <button type="button" onClick={() => setOpen(false)} className="btn-outline flex-1 justify-center py-2.5 text-sm">Cancel</button>

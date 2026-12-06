@@ -552,12 +552,14 @@ export default function PropertyBrowser({ withHero = true, syncUrl = false, titl
       {/* ================= STAYS (signed-in only — the site is private) ================= */}
       {user && (
       <section ref={staysRef} id="stays" className={`mx-auto w-full max-w-[1288px] scroll-mt-[78px] px-5 pb-11 pt-10 md:px-6 md:pb-24 ${withHero ? "md:pt-16" : "md:pt-12"}`}>
-        <div className="mb-[18px] md:mb-7">
-          <h2 className="text-[clamp(26px,3vw,38px)] font-bold tracking-[-0.025em]">{savedOnly ? "Saved Properties" : title}</h2>
-          <span className="mt-3 block h-[2px] w-16 bg-gold" />
+        <div className="mb-[18px] flex items-end justify-between gap-4 md:mb-7">
+          <div className="min-w-0">
+            <h2 className="text-[clamp(26px,3vw,38px)] font-bold tracking-[-0.025em]">{savedOnly ? "Saved Properties" : title}</h2>
+            <span className="mt-3 block h-[2px] w-16 bg-gold" />
+          </div>
           {user && (
-            <span className="mt-3 block font-medium text-charcoal/60">
-              {loading ? "Loading…" : `${results.length} ${results.length === 1 ? "stay" : "stays"}`}
+            <span className="shrink-0 whitespace-nowrap pb-1 font-semibold text-charcoal/60">
+              {loading ? "Loading…" : `${results.length} ${results.length === 1 ? "property" : "properties"}`}
             </span>
           )}
         </div>
@@ -624,7 +626,7 @@ export default function PropertyBrowser({ withHero = true, syncUrl = false, titl
               </div>
             ) : results.length === 0 ? (
               <div className="grid justify-items-center gap-[18px] rounded-[20px] bg-mist px-6 py-14 text-center font-medium">
-                <p>No stays match these choices.</p>
+                <p>No properties match these choices.</p>
                 <button type="button" onClick={clear} className="rounded-full bg-charcoal px-[30px] py-[15px] text-[15px] font-bold text-white hover:bg-gold">
                   Clear everything
                 </button>
@@ -680,7 +682,7 @@ export default function PropertyBrowser({ withHero = true, syncUrl = false, titl
                 onClick={() => { setDrawer(false); toStays(); }}
                 className="rounded-full bg-charcoal px-[30px] py-[15px] text-[15px] font-bold text-white hover:bg-gold"
               >
-                Show {results.length} {results.length === 1 ? "stay" : "stays"}
+                Show {results.length} {results.length === 1 ? "property" : "properties"}
               </button>
             </div>
           </div>
