@@ -26,6 +26,7 @@ import { useProperty, useProperties } from "../hooks/useProperties.js";
 import { useSaved } from "../context/SavedContext.jsx";
 import AddToDelegationButton from "../components/AddToDelegationButton.jsx";
 import ReportPropertyButton from "../components/ReportPropertyButton.jsx";
+import { usePdfFormat } from "../components/PdfFormatPicker.jsx";
 import AgentLock, { useFullAccess } from "../components/AgentLock.jsx";
 import StageBadge, { STAGE } from "../components/StageBadge.jsx";
 import { nearbyDistance, congressTravel } from "../components/SpecGrid.jsx";
@@ -144,6 +145,7 @@ const Block = ({ title, children, id }) => (
 export default function PropertyDetailPage() {
   const { slug } = useParams();
   const navigate = useNavigate();
+  const [pickFormat, pdfPicker] = usePdfFormat(); // Landscape / Portrait (mobile) choice
   const { property, loading } = useProperty(slug);
   const { properties: allProperties } = useProperties();
   const { isSaved, toggleSaved } = useSaved();
@@ -207,7 +209,10 @@ export default function PropertyDetailPage() {
       alert("Link copied to clipboard");
     }
   };
-  const downloadPdf = () => navigate(`/brochure/${property.slug}?download=1`);
+  const downloadPdf = async () => {
+    const fmt = await pickFormat(property.title);
+    if (fmt) navigate(`/brochure/${property.slug}?download=1&format=${fmt}`);
+  };
 
   const spec = [
     property.maxGuests ? `${property.maxGuests} guests` : null,
@@ -219,6 +224,7 @@ export default function PropertyDetailPage() {
 
   return (
     <div className="-mt-[66px] pb-[150px] md:-mt-[92px] lg:pb-0">
+      {pdfPicker}
       {/* ================= COVER ================= */}
       <section className="relative h-[56svh] min-h-[320px] overflow-hidden bg-charcoal text-white md:h-[min(78vh,740px)] md:min-h-[480px]">
         {/* desktop: one big photo · phone: swipeable photos */}

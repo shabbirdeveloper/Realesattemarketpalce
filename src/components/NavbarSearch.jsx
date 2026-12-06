@@ -9,6 +9,7 @@ import { imgUrl } from "../utils/media.js";
 import AddToDelegationButton from "./AddToDelegationButton.jsx";
 import StageBadge from "./StageBadge.jsx";
 import ReportPropertyButton from "./ReportPropertyButton.jsx";
+import { usePdfFormat } from "./PdfFormatPicker.jsx";
 import { nearbyDistance } from "./SpecGrid.jsx";
 
 const isHidden = (p) => (p.visiblePublic === false && !p._forceVisible) || p.archivedAt;
@@ -36,6 +37,7 @@ export function findProperties(list, raw) {
 function Preview({ p, onOpen }) {
   const navigate = useNavigate();
   const { role } = useAuth();
+  const [pickFormat, pdfPicker] = usePdfFormat();
   const [i, setI] = useState(0);
   const photos = p.gallery || [];
   useEffect(() => { setI(0); }, [p.id]);
@@ -48,6 +50,7 @@ function Preview({ p, onOpen }) {
 
   return (
     <div className="flex h-full flex-col">
+      {pdfPicker}
       <div className="relative aspect-[4/3] overflow-hidden rounded-2xl bg-mist">
         {photos[i] && <img src={imgUrl(photos[i], 700)} alt="" className="h-full w-full object-cover" />}
         <StageBadge stage={p.stage || "available"} className="absolute left-2.5 top-2.5" />
@@ -75,7 +78,12 @@ function Preview({ p, onOpen }) {
         <AddToDelegationButton property={p} variant="button" className="col-span-2 w-full justify-center py-2.5 text-sm" />
         <button
           type="button"
-          onClick={() => { onOpen?.(); navigate(`/brochure/${p.slug}?download=1`); }}
+          onClick={async () => {
+            const fmt = await pickFormat(p.title);
+            if (!fmt) return;
+            onOpen?.();
+            navigate(`/brochure/${p.slug}?download=1&format=${fmt}`);
+          }}
           className="btn w-full justify-center bg-red-500 py-2.5 text-sm text-white hover:bg-red-600"
         >
           <Download className="h-4 w-4" /> PDF
@@ -109,18 +117,21 @@ export function SearchResults({ results, q, onClose, footer = null, emptyText })
   // One catalogue PDF of everything in the results (e.g. search "EW" → all EW properties)
   const { role } = useAuth();
   const [pdfBusy, setPdfBusy] = useState("");
+  const [pickFormat, pdfPicker] = usePdfFormat();
   const downloadAll = async () => {
     if (pdfBusy || results.length < 2) return;
     const term = q.trim();
     const isVendor = /^[a-z]{1,6}$/i.test(term);
     const label = isVendor ? `${term.toUpperCase()} properties` : `Search: ${term}`;
+    const format = await pickFormat(`${results.length} properties · ${label}`);
+    if (!format) return;
     setPdfBusy(`0/${results.length}`);
     try {
       const { downloadCatalogue } = await import("../utils/catalogPdf.js");
       await downloadCatalogue(results, {
         title: label,
         filename: `rebook-${term.toLowerCase().replace(/[^a-z0-9]+/g, "-") || "catalogue"}.pdf`,
-        showPrice: true,
+        format,
         isAdmin: role === "admin",
         onProgress: (d, n) => setPdfBusy(`${d}/${n}`),
       });
@@ -136,6 +147,7 @@ export function SearchResults({ results, q, onClose, footer = null, emptyText })
   }
   return (
     <>
+      {pdfPicker}
       <div className="grid min-h-0 flex-1 grid-cols-1 md:grid-cols-[minmax(0,1fr)_340px]">
         {/* results list */}
         <div className={`min-h-0 overflow-y-auto ${mobilePreview ? "hidden md:block" : ""}`}>

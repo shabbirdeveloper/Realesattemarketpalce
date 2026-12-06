@@ -195,7 +195,7 @@ function shadowed(pdf, text, x, y, opts = {}) {
   const color = opts.color || C.white;
   pdf.setGState(new pdf.GState({ opacity: 0.55 }));
   pdf.setTextColor(0, 0, 0);
-  pdf.text(text, x, y + 0.8, opts.cs ? { charSpace: opts.cs } : undefined);
+  pdf.text(text, x, y + (opts.off ?? 0.8), opts.cs ? { charSpace: opts.cs } : undefined);
   pdf.setGState(new pdf.GState({ opacity: 1 }));
   pdf.setTextColor(...color);
   pdf.text(text, x, y, opts.cs ? { charSpace: opts.cs } : undefined);
@@ -254,7 +254,7 @@ function img(pdf, data, x, y, w, h, alias) {
 function coverPage(pdf, p, ph, ctx) {
   pageBg(pdf);
   img(pdf, ph?.cover, 0, 0, W, PH, ph?.coverAlias);
-  spaced(pdf, EVENT, 796.7, 47.2, { size: 11, cs: 3.45, align: "right" });
+  spaced(pdf, EVENT, 796.7, 47.2, { size: 11, cs: 2.53, align: "right" });
 
   // title — up to 2 lines, grows upward from the reference baseline
   let size = 46;
@@ -292,7 +292,7 @@ function coverPage(pdf, p, ph, ctx) {
 function glancePage(pdf, p, ph, ctx) {
   pageBg(pdf);
   img(pdf, ph?.glance, 0, 0, 312, PH, ph?.glanceAlias);
-  spaced(pdf, `${streetOf(p, ctx.isAdmin)} · ${up(p.location)}`, 354.3, 55.5, { size: 11, cs: 3.45, maxW: 445 });
+  spaced(pdf, `${streetOf(p, ctx.isAdmin)} · ${up(p.location)}`, 354.3, 55.5, { size: 11, cs: 2.57, maxW: 445 });
   font(pdf, "Cormorant", "bold", 42, C.white);
   pdf.text("At a glance", 354.3, 99);
 
@@ -327,8 +327,8 @@ function roomFullPage(pdf, p, photo, label, ctx) {
   const sub = label ? roomLine(label) : "";
   const dy = sub ? 0 : 24.7; // no italic line → text block sits lower
   font(pdf, "Rubik", "bold", 10, C.beige);
-  const eb = fit(pdf, `${streetOf(p, ctx.isAdmin)} · ${up(label || p.location)}`, 560, 2.5);
-  shadowed(pdf, eb, 36.8, 471 + dy, { color: C.beige, cs: 2.5 });
+  const eb = fit(pdf, `${streetOf(p, ctx.isAdmin)} · ${up(label || p.location)}`, 560, 2.61);
+  shadowed(pdf, eb, 36.8, 471 + dy, { color: C.beige, cs: 2.61 });
   font(pdf, "Cormorant", "bold", 38, C.white);
   shadowed(pdf, fit(pdf, title, 600), 36.8, 508.5 + dy, { color: C.white });
   if (sub) {
@@ -360,7 +360,7 @@ function roomSplitPage(pdf, p, photo, label, ctx) {
   const sub = label ? roomLine(label) : "";
   const X = 463.5;
   const maxW = W - X - 34;
-  spaced(pdf, `${streetOf(p, ctx.isAdmin)} · ${up(label || p.location)}`, X, 184.5, { size: 11, cs: 3.0, maxW });
+  spaced(pdf, `${streetOf(p, ctx.isAdmin)} · ${up(label || p.location)}`, X, 184.5, { size: 11, cs: 2.6, maxW });
   font(pdf, "Cormorant", "bold", 52, C.white);
   const tl = pdf.splitTextToSize(title, maxW).slice(0, 2);
   tl.forEach((ln, i) => pdf.text(ln, X, 243.8 + i * 52));
@@ -420,7 +420,7 @@ function locationPage(pdf, p, ph, ctx) {
 function collectionCover(pdf, title, count, ph) {
   pageBg(pdf);
   img(pdf, ph?.cover, 0, 0, W, PH, ph?.coverAlias);
-  spaced(pdf, EVENT, 796.7, 47.2, { size: 11, cs: 3.45, align: "right" });
+  spaced(pdf, EVENT, 796.7, 47.2, { size: 11, cs: 2.53, align: "right" });
   font(pdf, "Cormorant", "bold", 46, C.white);
   const lines = pdf.splitTextToSize(title, 720).slice(0, 2);
   lines.forEach((ln, i) => shadowed(pdf, ln, 42.5, 368.2 - (lines.length - 1 - i) * 47, { color: C.white }));
@@ -473,6 +473,177 @@ function makeCtx({ isAdmin, showPrice }) {
   };
 }
 
+/* =====================================================================
+   PORTRAIT / MOBILE layout — "Master Template Davos Properties Mobile"
+   Phone-shaped page 108 × 192 mm (306.96 × 545.04 pt).
+   Every photo full width and full page; map/location at the end.
+   ===================================================================== */
+const MW = 306.96;
+const MH = 545.04;
+const MPH = 505.5; // photo area (footer bar below)
+const FOOT_TEXT_M =
+  "Confidential · Subject to NDA and NCA. Receipt of this document implies acceptance; no signature required. Not to be shared without the author's consent. If received in error, please do not forward it, and delete it.";
+
+function mPageBg(pdf) {
+  pdf.setFillColor(...C.page);
+  pdf.rect(0, 0, MW, MH, "F");
+}
+function mFooter(pdf, n, total, qr) {
+  pdf.setFillColor(...C.foot);
+  pdf.rect(0, MPH, MW, MH - MPH, "F");
+  if (qr) pdf.addImage(qr, "PNG", 23.2, 513.8, 22.6, 22.6, "qr-" + qr.length, "FAST");
+  font(pdf, "Rubik", "normal", 4, C.footText);
+  pdf.splitTextToSize(FOOT_TEXT_M, 192).slice(0, 3).forEach((ln, i) => pdf.text(ln, 53.2, 521.2 + i * 5.3));
+  font(pdf, "Rubik", "bold", 9, C.white);
+  pdf.text(`${n} / ${total}`, 272, 527.2, { align: "right" });
+}
+
+function mStats(p) {
+  const n = (v) => (Number(v) > 0 ? Number(v) : null);
+  if (COMMERCIAL.includes(p.propertyType)) {
+    return [
+      [n(p.maxGuests) ? `Max. ${p.maxGuests}` : "—", "Capacity"],
+      [p.size || "—", "Surface"],
+    ];
+  }
+  return [
+    [n(p.bedrooms) ?? "—", n(p.bedrooms) === 1 ? "Bedroom" : "Bedrooms"],
+    [n(p.bathrooms) ?? "—", n(p.bathrooms) === 1 ? "Bathroom" : "Bathrooms"],
+    p.size ? [p.size, "Surface"] : [n(p.maxGuests) ? `Max. ${p.maxGuests}` : "—", "Persons"],
+  ];
+}
+
+function mCoverPage(pdf, p, ph, opts = {}) {
+  mPageBg(pdf);
+  img(pdf, ph?.cover, 0, 0, MW, MPH, ph?.coverAlias);
+  spaced(pdf, EVENT, 290.1, 43.5, { size: 6.49, cs: 2.57, align: "right" });
+
+  // title — up to 3 lines, last line on the reference baseline
+  font(pdf, "Cormorant", "bold", 29, C.white);
+  const lines = pdf.splitTextToSize(opts.title || p.title || "", 272).slice(0, 3);
+  lines.forEach((ln, i) => shadowed(pdf, ln, 17.8, 405.8 - (lines.length - 1 - i) * 29.3, { color: C.white, off: 0.5 }));
+
+  pdf.setFillColor(...C.white);
+  pdf.rect(18, 420, 56.2, 2.2, "F");
+
+  font(pdf, "Cormorant", "bold", 17, C.white);
+  shadowed(pdf, fit(pdf, opts.line1 ?? p.location ?? "", 272), 17.8, 444, { color: C.white, off: 0.5 });
+  font(pdf, "Cormorant", "italic", 11, C.cream);
+  const beds = Number(p.bedrooms) > 0 ? `${p.bedrooms} bedroom${Number(p.bedrooms) === 1 ? "" : "s"}` : p.propertyType || "";
+  const sub = opts.line2 ?? [beds, p.propertyType && beds !== p.propertyType ? p.propertyType : "", EVENT_LINE].filter(Boolean).join(" · ");
+  shadowed(pdf, fit(pdf, sub, 272), 17.8, 459.8, { color: C.cream, off: 0.5 });
+
+  if (opts.noStats) return;
+  mStats(p).forEach(([value, label], k) => {
+    const x = 18 + k * 92.6;
+    pdf.setGState(new pdf.GState({ opacity: 0.3 }));
+    pdf.setFillColor(...C.black);
+    pdf.rect(x, 474, 87, 36.8, "F");
+    pdf.setGState(new pdf.GState({ opacity: 1 }));
+    pdf.setDrawColor(...C.white);
+    pdf.setLineWidth(0.75);
+    pdf.rect(x + 0.4, 474.4, 86.2, 36, "S");
+    font(pdf, "Cormorant", "bold", 15, C.white);
+    shadowed(pdf, fit(pdf, String(value), 74), x + 7.3, 493.5, { color: C.white, off: 0.5 });
+    spaced(pdf, up(label), x + 7.3, 503.2, { size: 4.99, cs: 1.1, maxW: 76 });
+  });
+}
+
+function mGlancePage(pdf, p, ph, ctx) {
+  mPageBg(pdf);
+  img(pdf, ph?.glance, 0, 0, MW, 199.5, ph?.glanceAlias);
+  spaced(pdf, `${streetOf(p, ctx.isAdmin)} · ${up(p.location)}`, 17.8, 221.2, { size: 6, cs: 1.48, maxW: 272 });
+  font(pdf, "Cormorant", "bold", 23, C.white);
+  pdf.text("At a glance", 17.8, 243.8);
+
+  let x = 17.8;
+  ctx.stats(p).slice(0, 2).forEach(([value, label], k) => {
+    font(pdf, "Cormorant", "bold", 30, C.white);
+    const v = String(value);
+    pdf.text(v, x, 282);
+    const nw = pdf.getTextWidth(v);
+    const lw = spaced(pdf, up(label), x, 292.5, { size: 5.5, cs: 1.34 });
+    if (k === 0) x = Math.max(81.6, x + Math.max(nw, lw) + 20);
+  });
+
+  let y = 302.2;
+  for (const [label, value] of ctx.rows(p)) {
+    if (y > 470) break;
+    pdf.setFillColor(...C.line);
+    pdf.rect(18, y, 272.2, 0.75, "F");
+    spaced(pdf, up(label), 17.8, y + 10.6, { size: 5.2, cs: 1.18, maxW: 272 });
+    font(pdf, "Rubik", "normal", 8, C.white);
+    pdf.text(fit(pdf, clean(value), 272), 17.8, y + 20.3);
+    y += 27.3;
+  }
+}
+
+function mPhotoPage(pdf, p, photo, ctx) {
+  mPageBg(pdf);
+  img(pdf, photo.main, 0, 0, MW, MPH, photo.alias);
+  const label = photo.label;
+  const title = label ? titleCase(label) : "Impressions";
+  const sub = label ? roomLine(label) : "";
+  const dy = sub ? 0 : 17.3;
+  font(pdf, "Rubik", "bold", 6.2, C.beige);
+  shadowed(pdf, fit(pdf, `${streetOf(p, ctx.isAdmin)} · ${up(label || p.location)}`, 272, 1.45), 17.8, 438.8 + dy, { color: C.beige, cs: 1.45, off: 0.5 });
+  font(pdf, "Cormorant", "bold", 25, C.white);
+  shadowed(pdf, fit(pdf, title, 272), 17.8, 463.5 + dy, { color: C.white, off: 0.5 });
+  if (sub) {
+    font(pdf, "Cormorant", "italic", 10.5, C.cream);
+    shadowed(pdf, fit(pdf, sub, 272), 17.8, 480.8, { color: C.cream, off: 0.5 });
+  }
+  if (label && sub) {
+    font(pdf, "Rubik", "bold", 6, C.white);
+    const t = fit(pdf, roomTag(p, label), 200, 1.18);
+    const tw = pdf.getTextWidth(t) + 1.18 * (t.length - 1);
+    const bw = tw + 9 + 10.5;
+    pdf.setGState(new pdf.GState({ opacity: 0.451 }));
+    pdf.setFillColor(...C.black);
+    pdf.rect(18, 493.5, bw, 17.3, "F");
+    pdf.setGState(new pdf.GState({ opacity: 1 }));
+    pdf.setDrawColor(...C.white);
+    pdf.setLineWidth(0.75);
+    pdf.rect(18.4, 493.9, bw - 0.8, 16.5, "S");
+    spaced(pdf, t, 27, 504, { size: 6, cs: 1.18, color: C.white });
+  }
+}
+
+function mLocationPage(pdf, p, ph, ctx) {
+  mPageBg(pdf);
+  img(pdf, ph?.loc, 0, 0, MW, 270, ph?.locAlias);
+  spaced(pdf, "LOCATION", 17.8, 292.5, { size: 6, cs: 1.42 });
+  font(pdf, "Cormorant", "bold", 23, C.white);
+  pdf.text(fit(pdf, p.location || "", 272), 17.8, 326.2);
+
+  const addr = displayAddress(p.address || "", ctx.isAdmin) || "";
+  const parts = addr.split(",").map((s) => s.trim()).filter(Boolean);
+  const l1 = parts.length > 1 ? parts.slice(0, -1).join(", ") : parts[0] || p.title || "";
+  const l2 = parts.length > 1 ? parts[parts.length - 1] : "";
+  font(pdf, "Rubik", "normal", 8.5, C.cream);
+  pdf.text(fit(pdf, l1, 272), 17.8, 360);
+  if (l2) pdf.text(fit(pdf, l2, 272), 17.8, 372.8);
+
+  const km = nearbyDistance(p.nearbyPlaces, "congress") || p.distanceFromCityCenter;
+  const tr = congressTravel(km);
+  const mins = (s) => String(s || "").replace(/[^\d]/g, "");
+  const items = [
+    ["BY CAR · CONGRESS CENTRE", tr ? `Approx. ${mins(tr.drive)} minutes` : "—"],
+    ["ON FOOT · CONGRESS CENTRE", tr ? `${mins(tr.walk)} min · ${clean(km)}` : km ? clean(km) : "—"],
+  ];
+  const prom = nearbyDistance(p.nearbyPlaces, "promenade");
+  if (prom) items.push(["PROMENADE", clean(prom)]);
+  let y = 384.8;
+  items.forEach(([label, value]) => {
+    pdf.setFillColor(...C.line);
+    pdf.rect(18, y, 272.2, 0.75, "F");
+    spaced(pdf, label, 17.8, y + 12, { size: 5.5, cs: 1.3, maxW: 272 });
+    font(pdf, "Cormorant", "bold", 13, C.white);
+    pdf.text(fit(pdf, value, 272), 17.8, y + 27.7);
+    y += 38.2;
+  });
+}
+
 /* ---------------- preparing photos (canvas) ---------------- */
 async function qrFor(p, isAdmin) {
   try {
@@ -487,13 +658,14 @@ async function qrFor(p, isAdmin) {
   }
 }
 
-/** Load + prepare every image a property needs. */
-async function preparePhotos(p, gallery, scale, tick) {
-  const id = String(p.id || p.slug || Math.random()).slice(0, 12);
+const LOC_RE = /exterior|outside|building|view|house|chalet|facade|aussen/i;
+
+/** Load + prepare every image a property needs (format: "landscape" | "portrait"). */
+async function preparePhotos(p, gallery, scale, tick, format = "landscape") {
+  const id = String(p.id || p.slug || Math.random()).slice(0, 12) + format[0];
   const out = { rooms: [] };
   const list = gallery.length ? gallery : [];
   const loaded = [];
-  // load with small concurrency
   let next = 0;
   await Promise.all(
     Array.from({ length: Math.min(4, list.length) }, async () => {
@@ -506,14 +678,28 @@ async function preparePhotos(p, gallery, scale, tick) {
   );
   const S = scale;
   const first = loaded[0];
-  out.cover = jpg(coverCanvas(first, W * S, PH * S, shadeCover));
+  const labelOf = (i) => (typeof list[i] === "object" && list[i]?.label) || "";
   out.coverAlias = `c-${id}`;
-  const g = loaded[1] || first;
-  out.glance = jpg(coverCanvas(g, 312 * S, PH * S));
   out.glanceAlias = `g-${id}`;
+  out.locAlias = `l-${id}`;
+
+  if (format === "portrait") {
+    out.cover = jpg(coverCanvas(first, MW * S, MPH * S, shadeCover));
+    out.glance = jpg(coverCanvas(loaded[1] || first, MW * S, 199.5 * S));
+    for (let i = 2; i < list.length; i++) {
+      // every photo full width & full page (never half)
+      out.rooms.push({ label: labelOf(i), alias: `r-${id}-${i}`, main: jpg(coverCanvas(loaded[i], MW * S, MPH * S, shadeBottom)) });
+    }
+    // no image used twice → the location header is a soft, blurred version of the cover
+    out.loc = jpg(blurredCanvas(first, MW * 1.2, 270 * 1.2), 0.8);
+    return out;
+  }
+
+  out.cover = jpg(coverCanvas(first, W * S, PH * S, shadeCover));
+  out.glance = jpg(coverCanvas(loaded[1] || first, 312 * S, PH * S));
   for (let i = 2; i < list.length; i++) {
     const im = loaded[i]; // null if it failed to load → page still kept (dark), so numbering stays right
-    const label = (typeof list[i] === "object" && list[i]?.label) || "";
+    const label = labelOf(i);
     const portrait = im ? im.naturalWidth / im.naturalHeight < 1.2 : false;
     out.rooms.push(
       portrait
@@ -522,49 +708,62 @@ async function preparePhotos(p, gallery, scale, tick) {
     );
   }
   // location page photo: an outside / view shot if labelled, else the cover photo
-  const li = list.findIndex((x) => /exterior|outside|building|view|house|chalet|facade|aussen/i.test(x?.label || ""));
-  const locImg = loaded[li >= 0 ? li : 0] || first;
-  out.loc = jpg(coverCanvas(locImg, (W - 297.8) * S, PH * S));
-  out.locAlias = `l-${id}`;
+  const li = list.findIndex((x) => LOC_RE.test(x?.label || ""));
+  out.loc = jpg(coverCanvas(loaded[li >= 0 ? li : 0] || first, (W - 297.8) * S, PH * S));
   return out;
 }
 
 const pagesFor = (gallery) => 2 + Math.max(0, gallery.length - 2) + 1;
 
-function drawProperty(pdf, p, ph, ctx, state) {
-  const add = () => { if (state.n > 0) pdf.addPage([W, H], "landscape"); state.n++; };
-  add(); coverPage(pdf, p, ph, ctx); footer(pdf, state.n, state.total, ph.qr);
-  add(); glancePage(pdf, p, ph, ctx); footer(pdf, state.n, state.total, ph.qr);
+function drawProperty(pdf, p, ph, ctx, state, format) {
+  const mobile = format === "portrait";
+  const add = () => {
+    if (state.n > 0) pdf.addPage(mobile ? [MW, MH] : [W, H], mobile ? "portrait" : "landscape");
+    state.n++;
+  };
+  const foot = () => (mobile ? mFooter : footer)(pdf, state.n, state.total, ph.qr);
+  add(); (mobile ? mCoverPage : coverPage)(pdf, p, ph, ctx); foot();
+  add(); (mobile ? mGlancePage : glancePage)(pdf, p, ph, ctx); foot();
   for (const r of ph.rooms) {
     add();
-    if (r.kind === "split") roomSplitPage(pdf, p, r, r.label, ctx);
+    if (mobile) mPhotoPage(pdf, p, r, ctx);
+    else if (r.kind === "split") roomSplitPage(pdf, p, r, r.label, ctx);
     else roomFullPage(pdf, p, r, r.label, ctx);
-    footer(pdf, state.n, state.total, ph.qr);
+    foot();
   }
-  add(); locationPage(pdf, p, ph, ctx); footer(pdf, state.n, state.total, ph.qr);
+  add(); (mobile ? mLocationPage : locationPage)(pdf, p, ph, ctx); foot();
 }
 
-async function newPdf() {
+async function newPdf(format) {
   const [{ jsPDF }, fonts] = await Promise.all([import("jspdf"), loadFonts()]);
-  const pdf = new jsPDF({ orientation: "landscape", unit: "pt", format: [W, H], compress: true });
+  const mobile = format === "portrait";
+  const pdf = new jsPDF({
+    orientation: mobile ? "portrait" : "landscape",
+    unit: "pt",
+    format: mobile ? [MW, MH] : [W, H],
+    compress: true,
+  });
   registerFonts(pdf, fonts);
   return pdf;
 }
 
 /* ================= public API ================= */
+// format: "landscape" (A4) | "portrait" (mobile, 108 × 192 mm)
 
 /** One property → its brochure. */
-export async function downloadBrochure(property, { isAdmin = false, showPrice = false, onProgress = () => {} } = {}) {
-  const pdf = await newPdf();
+export async function downloadBrochure(property, { isAdmin = false, showPrice = false, format = "landscape", onProgress = () => {} } = {}) {
+  const pdf = await newPdf(format);
   const all = await fetchAllPhotos([property.id]);
   const gallery = all[property.id]?.length ? all[property.id] : property.gallery || [];
   let done = 0;
   onProgress(0, gallery.length || 1);
-  const ph = await preparePhotos(property, gallery, 2, () => onProgress(++done, gallery.length || 1));
+  const scale = format === "portrait" ? 3 : 2;
+  const ph = await preparePhotos(property, gallery, scale, () => onProgress(++done, gallery.length || 1), format);
   ph.qr = await qrFor(property, isAdmin);
   const state = { n: 0, total: pagesFor(gallery) };
-  drawProperty(pdf, property, ph, makeCtx({ isAdmin, showPrice }), state);
-  const name = `${property.title || "property"} ${property.location || ""} WEF 2027`.replace(/[\\/:*?"<>|]+/g, "").replace(/\s+/g, " ").trim();
+  drawProperty(pdf, property, ph, makeCtx({ isAdmin, showPrice }), state, format);
+  const name = `${property.title || "property"} ${property.location || ""} WEF 2027${format === "portrait" ? " Mobile" : ""}`
+    .replace(/[\\/:*?"<>|]+/g, "").replace(/\s+/g, " ").trim();
   pdf.save(`${name}.pdf`);
 }
 
@@ -572,31 +771,44 @@ export async function downloadBrochure(property, { isAdmin = false, showPrice = 
 export async function downloadCatalogue(properties, {
   title = "Property catalogue",
   filename = "rebook-catalogue.pdf",
-  showPrice = true,
+  showPrice = false, // master template: no prices in property presentations
   isAdmin = false,
+  format = "landscape",
   onProgress = () => {},
 } = {}) {
-  const pdf = await newPdf();
+  const mobile = format === "portrait";
+  const pdf = await newPdf(format);
   const all = await fetchAllPhotos(properties.map((p) => p.id));
   const galleries = properties.map((p) => (all[p.id]?.length ? all[p.id] : p.gallery || []));
   const totalImgs = galleries.reduce((s, g) => s + g.length, 0) || 1;
   let done = 0;
   onProgress(0, totalImgs);
   const ctx = makeCtx({ isAdmin, showPrice });
-  const scale = properties.length > 15 ? 1.3 : 1.6; // keep big catalogues light
+  const big = properties.length > 15; // keep big catalogues light
+  const scale = mobile ? (big ? 2 : 2.4) : big ? 1.3 : 1.6;
   const state = { n: 0, total: 1 + galleries.reduce((s, g) => s + pagesFor(g), 0) };
 
   // collection cover uses the first property's cover photo
-  const firstPh = await preparePhotos(properties[0], galleries[0].slice(0, 1), scale, () => {});
+  const firstPh = await preparePhotos(properties[0], galleries[0].slice(0, 1), scale, () => {}, format);
   state.n = 1;
-  collectionCover(pdf, title, properties.length, firstPh);
-  footer(pdf, 1, state.total, null);
+  if (mobile) {
+    mCoverPage(pdf, properties[0], firstPh, {
+      title,
+      line1: `${properties.length} ${properties.length === 1 ? "property" : "properties"}`,
+      line2: `Stay ${DATES}`,
+      noStats: true,
+    });
+    mFooter(pdf, 1, state.total, null);
+  } else {
+    collectionCover(pdf, title, properties.length, firstPh);
+    footer(pdf, 1, state.total, null);
+  }
 
   for (let i = 0; i < properties.length; i++) {
     const p = properties[i];
-    const ph = await preparePhotos(p, galleries[i], scale, () => onProgress(++done, totalImgs));
+    const ph = await preparePhotos(p, galleries[i], scale, () => onProgress(++done, totalImgs), format);
     ph.qr = await qrFor(p, isAdmin);
-    drawProperty(pdf, p, ph, ctx, state);
+    drawProperty(pdf, p, ph, ctx, state, format);
   }
-  pdf.save(filename);
+  pdf.save(mobile ? filename.replace(/\.pdf$/i, "-mobile.pdf") : filename);
 }

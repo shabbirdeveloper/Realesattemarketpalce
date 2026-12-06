@@ -8,6 +8,7 @@ import Reveal from "../components/Reveal.jsx";
 import { useProperties } from "../hooks/useProperties.js";
 import { useSaved } from "../context/SavedContext.jsx";
 import { useAuth } from "../context/AuthContext.jsx";
+import { usePdfFormat } from "../components/PdfFormatPicker.jsx";
 
 export default function WishlistPage() {
   const { properties, loading } = useProperties();
@@ -19,15 +20,22 @@ export default function WishlistPage() {
   const wishlisted = properties.filter((p) => saved.includes(p.id));
 
   // All saved properties → one catalogue PDF (cover + one page each)
+  const [pickFormat, pdfPicker] = usePdfFormat();
+  const downloadOne = async (p) => {
+    const fmt = await pickFormat(p.title);
+    if (fmt) navigate(`/brochure/${p.slug}?download=1&format=${fmt}`);
+  };
   const downloadAll = async () => {
     if (pdfBusy || wishlisted.length === 0) return;
+    const format = await pickFormat(`My Wishlist · ${wishlisted.length} properties`);
+    if (!format) return;
     setPdfBusy(`0/${wishlisted.length}`);
     try {
       const { downloadCatalogue } = await import("../utils/catalogPdf.js");
       await downloadCatalogue(wishlisted, {
         title: "My Wishlist",
         filename: "rebook-wishlist.pdf",
-        showPrice: true,
+        format,
         isAdmin: role === "admin",
         onProgress: (d, n) => setPdfBusy(`${d}/${n}`),
       });
@@ -40,6 +48,7 @@ export default function WishlistPage() {
 
   return (
     <>
+      {pdfPicker}
       <section className="border-b border-charcoal/[0.06] bg-cloud">
         <div className="container-luxe py-14 text-center">
           <span className="eyebrow">Your Collection</span>
@@ -105,7 +114,7 @@ export default function WishlistPage() {
                   {/* full magazine brochure of this one property */}
                   <button
                     type="button"
-                    onClick={() => navigate(`/brochure/${p.slug}?download=1`)}
+                    onClick={() => downloadOne(p)}
                     className={`btn w-full justify-center bg-red-500 px-3 text-sm text-white hover:bg-red-600 ${role === "vendor" ? "col-span-2" : ""}`}
                   >
                     <Download className="h-4 w-4" /> PDF

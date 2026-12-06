@@ -22,14 +22,17 @@ export default function BrochurePage() {
   const [progress, setProgress] = useState("");
   const started = useRef(false);
 
-  async function downloadPdf() {
+  const urlFormat = params.get("format") === "portrait" ? "portrait" : "landscape";
+
+  async function downloadPdf(format = urlFormat) {
     if (busy || !property) return false;
-    setBusy(true);
+    setBusy(format);
     try {
       const { downloadBrochure } = await import("../utils/brochurePdf.js");
       await downloadBrochure(property, {
         isAdmin: role === "admin",
         showPrice: false,
+        format,
         onProgress: (d, n) => setProgress(`${d} / ${n}`),
       });
       return true;
@@ -47,7 +50,7 @@ export default function BrochurePage() {
     if (!property || !complete || !full || started.current || params.get("download") !== "1") return;
     const t = setTimeout(async () => {
       started.current = true;
-      const ok = await downloadPdf();
+      const ok = await downloadPdf(urlFormat);
       if (ok) navigate(`/property/${property.slug}`, { replace: true });
     }, 300);
     return () => clearTimeout(t);
@@ -87,14 +90,19 @@ export default function BrochurePage() {
             </div>
           </div>
         )}
-        <div className="flex items-center justify-between gap-3 p-5">
+        <div className="flex flex-wrap items-center justify-between gap-3 p-5">
           <Link to={`/property/${property.slug}`} className="inline-flex items-center gap-1.5 text-sm font-semibold text-white/70 hover:text-gold">
             <ArrowLeft className="h-4 w-4" /> Back
           </Link>
-          <button onClick={downloadPdf} disabled={busy} className="btn-gold">
-            {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <Download className="h-4 w-4" />}
-            {busy ? `Creating PDF… ${progress}` : "Download PDF"}
-          </button>
+          <div className="flex gap-2">
+            {[["landscape", "Landscape"], ["portrait", "Portrait (mobile)"]].map(([f, label]) => (
+              <button key={f} onClick={() => downloadPdf(f)} disabled={!!busy}
+                className={f === "landscape" ? "btn-gold" : "btn border border-white/30 text-white hover:border-gold hover:text-gold"}>
+                {busy === f ? <Loader2 className="h-4 w-4 animate-spin" /> : <Download className="h-4 w-4" />}
+                {busy === f ? `Creating… ${progress}` : label}
+              </button>
+            ))}
+          </div>
         </div>
       </div>
     </div>
