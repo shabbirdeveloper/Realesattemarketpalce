@@ -25,6 +25,7 @@ import PropertyCard from "../components/PropertyCard.jsx";
 import { useProperty, useProperties } from "../hooks/useProperties.js";
 import { useSaved } from "../context/SavedContext.jsx";
 import AddToDelegationButton from "../components/AddToDelegationButton.jsx";
+import ReportPropertyButton from "../components/ReportPropertyButton.jsx";
 import AgentLock, { useFullAccess } from "../components/AgentLock.jsx";
 import StageBadge, { STAGE } from "../components/StageBadge.jsx";
 import { nearbyDistance, congressTravel } from "../components/SpecGrid.jsx";
@@ -248,6 +249,7 @@ export default function PropertyDetailPage() {
             <ArrowLeft className="h-5 w-5" />
           </Link>
           <span className="flex-1" />
+          <ReportPropertyButton property={property} variant="icon" className="!h-[46px] !w-[46px] !bg-[#fcfbf7] shadow-[0_2px_10px_#0003]" />
           <Tool onClick={handleShare} aria-label="Share"><Share2 className="h-5 w-5" /></Tool>
           <Tool onClick={() => toggleSaved(property.id)} aria-pressed={saved} aria-label={saved ? "Remove from wishlist" : "Save to wishlist"}>
             <Heart className={`h-5 w-5 ${saved ? "fill-gold text-gold" : ""}`} />
@@ -449,6 +451,7 @@ export default function PropertyDetailPage() {
             <button type="button" onClick={handleShare} className="btn-outline w-full justify-center px-3 py-3 text-sm">
               <Share2 className="h-4 w-4" /> Share
             </button>
+            <ReportPropertyButton property={property} className="col-span-2 w-full justify-center px-3 py-3 text-sm" />
           </div>
 
           {property.agent?.name && (

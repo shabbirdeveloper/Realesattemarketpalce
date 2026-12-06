@@ -6,6 +6,7 @@ import { isSupabaseConfigured } from "../../lib/supabase.js";
 import { imgUrl } from "../../utils/media.js";
 import { BedDouble, Bath, Users, MapPin, Car, Footprints } from "lucide-react";
 import { nearbyDistance, congressTravel } from "../../components/SpecGrid.jsx";
+import ReportPropertyButton from "../../components/ReportPropertyButton.jsx";
 
 /** Quick facts under the name: beds · baths · guests · Congress distance (drive / walk). */
 function Facts({ p }) {
@@ -131,6 +132,8 @@ export default function AdminDashboard() {
                   </td>
                   <td className="px-4 py-3">
                     <div className="flex justify-end gap-2">
+                      <ReportPropertyButton property={p} variant="icon"
+                        className="!h-9 !w-9 !rounded-lg border border-charcoal/10 !shadow-none hover:!scale-100" />
                       <Link
                         to={`/admin/edit/${p.slug}`}
                         className="flex h-9 w-9 items-center justify-center rounded-lg border border-charcoal/10 text-charcoal transition hover:border-gold hover:text-gold"

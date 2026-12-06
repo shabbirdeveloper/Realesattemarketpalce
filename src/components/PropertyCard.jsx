@@ -6,6 +6,7 @@ import { imgUrl } from "../utils/media.js";
 import { addressExtra } from "../utils/address.js";
 import AddToDelegationButton from "./AddToDelegationButton.jsx";
 import StageBadge from "./StageBadge.jsx";
+import ReportPropertyButton from "./ReportPropertyButton.jsx";
 import { useFullAccess } from "./AgentLock.jsx";
 
 /**
@@ -188,6 +189,7 @@ export default function PropertyCard({ property, variant = "grid", stage = null 
           <Heart className={`h-5 w-5 transition ${saved ? "fill-gold text-gold" : ""}`} />
         </button>
         <AddToDelegationButton property={property} />
+        <ReportPropertyButton property={property} variant="icon" />
       </div>
 
       {/* Price — authorised users only; no public price labels */}

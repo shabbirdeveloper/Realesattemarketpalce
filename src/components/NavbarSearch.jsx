@@ -8,6 +8,7 @@ import { parseSmartQuery, matchesSmartSpecs, codeSearch } from "../utils/filterP
 import { imgUrl } from "../utils/media.js";
 import AddToDelegationButton from "./AddToDelegationButton.jsx";
 import StageBadge from "./StageBadge.jsx";
+import ReportPropertyButton from "./ReportPropertyButton.jsx";
 import { nearbyDistance } from "./SpecGrid.jsx";
 
 const isHidden = (p) => (p.visiblePublic === false && !p._forceVisible) || p.archivedAt;
@@ -86,6 +87,9 @@ function Preview({ p, onOpen }) {
         >
           View <ArrowRight className="h-4 w-4" />
         </button>
+        <div className="col-span-2 pt-1 text-center">
+          <ReportPropertyButton property={p} variant="link" />
+        </div>
       </div>
     </div>
   );

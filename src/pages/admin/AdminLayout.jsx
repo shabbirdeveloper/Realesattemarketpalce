@@ -15,6 +15,7 @@ import {
   Table2,
   CalendarDays,
   BarChart3,
+  Flag,
 } from "lucide-react";
 import Logo from "../../components/Logo.jsx";
 import NotificationsBell from "../../components/NotificationsBell.jsx";
@@ -32,6 +33,7 @@ const links = [
   { to: "/admin/bookings", label: "Bookings", icon: CalendarCheck },
   { to: "/admin/calendar", label: "Calendar", icon: CalendarDays },
   { to: "/admin/report", label: "Report", icon: BarChart3 },
+  { to: "/admin/property-reports", label: "Property Reports", icon: Flag },
   { to: "/admin/booking-setup", label: "Booking Setup", icon: Hotel },
   { to: "/admin/inbox", label: "Messages", icon: MessageSquare },
   { to: "/admin/messages", label: "Enquiries", icon: Mail },
