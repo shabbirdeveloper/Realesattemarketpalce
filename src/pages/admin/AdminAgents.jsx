@@ -10,6 +10,7 @@ import {
 import { useProperties } from "../../hooks/useProperties.js";
 import { isSupabaseConfigured, supabase } from "../../lib/supabase.js";
 import { loginEmail, isUsername } from "../../utils/username.js";
+import LoginCountriesCard from "../../components/admin/LoginCountriesCard.jsx";
 
 
 /** Admin creates a login (email+password). Optionally restricted to a
@@ -278,6 +279,7 @@ export default function AdminAgents() {
     <div>
       <CreateAgentCard onCreated={load} open={createOpen} setOpen={setCreateOpen} />
       <VendorLoginCard />
+      <LoginCountriesCard />
       <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
         <div>
           <h1 className="text-2xl font-semibold text-charcoal">Agents</h1>

@@ -3,7 +3,7 @@ import { useNavigate, Link } from "react-router-dom";
 import { Lock, Mail, AlertCircle, Eye, EyeOff } from "lucide-react";
 import Logo from "../../components/Logo.jsx";
 import { useAuth } from "../../context/AuthContext.jsx";
-import { checkAgentCountry } from "../../utils/geoGate.js";
+import { checkAgentCountry, countryName } from "../../utils/geoGate.js";
 import { loginEmail } from "../../utils/username.js";
 
 export default function AgentLogin() {
@@ -20,10 +20,12 @@ export default function AgentLogin() {
     setError("");
     setBusy(true);
     try {
-      // Geo gate: agent portal is only available from Tanzania, Switzerland & Algeria
+      // Geo gate: only countries the admin has allowed (Admin → Agents → Login countries)
       const geo = await checkAgentCountry();
       if (!geo.allowed) {
-        setError("Access blocked: the agent portal can only be used from Tanzania, Switzerland or Algeria.");
+        setError(
+          `Access blocked: the agent portal is not open in your country${geo.country ? ` (${countryName(geo.country)})` : ""}. Please contact the admin to request access.`
+        );
         setBusy(false);
         return;
       }
