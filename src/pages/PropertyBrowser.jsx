@@ -28,7 +28,7 @@ import {
   codeSearch,
   priceOf,
 } from "../utils/filterProperties.js";
-import { ACTIVE_LOCATIONS } from "../config/locations.js";
+import { ACTIVE_LOCATIONS, matchesLocation } from "../config/locations.js";
 import { imgUrl } from "../utils/media.js";
 
 /* ============================================================
@@ -279,8 +279,7 @@ export default function PropertyBrowser({ withHero = true, syncUrl = false, titl
     const types = {};
     for (const p of visible) {
       for (const l of ACTIVE_LOCATIONS) {
-        const hit = l === "Davos Region" ? (p.location || "").toLowerCase().includes("davos") : p.location === l;
-        if (hit) loc[l] = (loc[l] || 0) + 1;
+        if (matchesLocation(p, l)) loc[l] = (loc[l] || 0) + 1;
       }
       if (p.propertyType) types[p.propertyType] = (types[p.propertyType] || 0) + 1;
     }

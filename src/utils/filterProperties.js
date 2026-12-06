@@ -2,6 +2,7 @@
  * Pure filtering + sorting logic for property listings.
  * Kept framework-agnostic so it can be reused once data comes from Supabase.
  */
+import { matchesLocation } from "../config/locations.js";
 
 export const defaultFilters = {
   keyword: "",
@@ -177,9 +178,7 @@ export function filterProperties(properties, filters) {
       if (!specs.words.every((w) => haystack.includes(w))) return false;
     }
     if (f.location) {
-      if (f.location === "Davos Region") {
-        if (!(p.location || "").toLowerCase().includes("davos")) return false;
-      } else if (p.location !== f.location) return false;
+      if (!matchesLocation(p, f.location)) return false;
     }
     if (f.propertyType) {
       // comma-separated list → any match (checkbox multi-select)
