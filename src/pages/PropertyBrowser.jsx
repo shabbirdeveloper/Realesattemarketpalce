@@ -30,6 +30,7 @@ import {
 } from "../utils/filterProperties.js";
 import { ACTIVE_LOCATIONS, matchesLocation } from "../config/locations.js";
 import { imgUrl } from "../utils/media.js";
+import { SearchResults, findProperties } from "../components/NavbarSearch.jsx";
 
 /* ============================================================
    Home — "Version C" layout:
@@ -304,23 +305,15 @@ export default function PropertyBrowser({ withHero = true, syncUrl = false, titl
   const [focused, setFocused] = useState(false);
   const searchRef = useRef(null);
   useEffect(() => {
-    const off = (e) => { if (searchRef.current && !searchRef.current.contains(e.target)) setFocused(false); };
+    const off = (e) => {
+      if (e.target.closest?.("[data-keep-search]")) return; // e.g. the Add-to-Delegation popup
+      if (searchRef.current && !searchRef.current.contains(e.target)) setFocused(false);
+    };
     document.addEventListener("mousedown", off);
     document.addEventListener("touchstart", off);
     return () => { document.removeEventListener("mousedown", off); document.removeEventListener("touchstart", off); };
   }, []);
-  const suggestions = useMemo(() => {
-    const q = filters.keyword.trim().toLowerCase();
-    if (!q) return [];
-    const byCode = codeSearch(visible, q);
-    if (byCode) return byCode;
-    const specs = parseSmartQuery(q);
-    return visible.filter((p) => {
-      if (!matchesSmartSpecs(p, specs)) return false;
-      const hay = `${p.title} ${p.address || ""} ${p.location || ""} ${p.propertyType || ""} ${p.propertyCode || ""} ${p.vendorCode || ""} ${p.slug || ""}`.toLowerCase();
-      return specs.words.every((w) => hay.includes(w));
-    });
-  }, [filters.keyword, visible]);
+  const suggestions = useMemo(() => findProperties(visible, filters.keyword), [filters.keyword, visible]);
   const showDrop = !!user && focused && filters.keyword.trim().length > 0;
 
   /* ---------- hero slideshow (featured properties, signed-in only) ---------- */
@@ -463,44 +456,25 @@ export default function PropertyBrowser({ withHero = true, syncUrl = false, titl
                   className={cellInput}
                 />
               </Cell>
+              {/* Same results box as the navbar search: list + hover preview
+                  (Add to Delegation / PDF / View) + Download all as PDF */}
               {showDrop && (
-                <div className="absolute left-0 right-0 top-full z-30 mt-2 overflow-hidden rounded-2xl border border-charcoal/10 bg-white text-left shadow-lift lg:right-[-60%]">
-                  {suggestions.length === 0 ? (
-                    <p className="px-5 py-4 text-sm text-charcoal/50">
-                      {loading ? "Loading properties…" : `No properties match “${filters.keyword.trim()}”.`}
-                    </p>
-                  ) : (
-                    <>
-                      <div className="max-h-80 overflow-y-auto">
-                        {suggestions.slice(0, 6).map((p) => (
-                          <button
-                            key={p.id}
-                            type="button"
-                            onMouseDown={(e) => { e.preventDefault(); navigate(`/property/${p.slug}`); }}
-                            className="flex w-full items-center gap-3 border-b border-charcoal/[0.06] px-4 py-3 text-left transition hover:bg-cloud"
-                          >
-                            {p.gallery?.[0] && (
-                              <img loading="lazy" src={imgUrl(p.gallery[0], 200)} alt="" className="h-12 w-16 shrink-0 rounded-lg object-cover" />
-                            )}
-                            <span className="min-w-0 flex-1">
-                              <span className="block truncate text-sm font-bold text-charcoal">{p.title}</span>
-                              <span className="block truncate text-xs text-charcoal/50">
-                                {p.location}{p.propertyType ? ` · ${p.propertyType}` : ""}{p.vendorCode ? ` · ${p.vendorCode}` : ""}
-                              </span>
-                            </span>
-                            <ChevronRight className="h-4 w-4 shrink-0 text-gold" />
-                          </button>
-                        ))}
-                      </div>
+                <div className="absolute left-0 right-0 top-full z-30 mt-2 flex max-h-[min(620px,70vh)] flex-col overflow-hidden rounded-[22px] border border-[#e0dbd0] bg-[#fcfbf7] text-left shadow-[0_18px_50px_#1a1a1a40] lg:right-auto lg:w-[min(920px,calc(100vw-64px))]">
+                  <SearchResults
+                    results={suggestions}
+                    q={filters.keyword}
+                    onClose={() => setFocused(false)}
+                    emptyText={loading ? "Loading properties…" : undefined}
+                    footer={suggestions.length > 0 && (
                       <button
                         type="button"
-                        onMouseDown={(e) => { e.preventDefault(); setFocused(false); toStays(); }}
-                        className="block w-full bg-charcoal px-4 py-3 text-center text-sm font-bold text-white transition hover:bg-gold"
+                        onClick={() => { setFocused(false); toStays(); }}
+                        className="block w-full shrink-0 bg-charcoal px-4 py-3 text-center text-sm font-bold text-white transition hover:bg-gold"
                       >
                         Show all {suggestions.length} results
                       </button>
-                    </>
-                  )}
+                    )}
+                  />
                 </div>
               )}
             </div>

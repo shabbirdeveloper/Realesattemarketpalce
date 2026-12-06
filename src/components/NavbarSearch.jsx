@@ -13,7 +13,7 @@ import { nearbyDistance } from "./SpecGrid.jsx";
 const isHidden = (p) => (p.visiblePublic === false && !p._forceVisible) || p.archivedAt;
 
 /** Same matching as the main search: vendor/code, "3bed 2bath", name, street, area, type. */
-function findProperties(list, raw) {
+export function findProperties(list, raw) {
   const q = String(raw || "").trim().toLowerCase();
   if (!q) return [];
   const visible = list.filter((p) => !isHidden(p));
@@ -92,30 +92,14 @@ function Preview({ p, onOpen }) {
 }
 
 /**
- * Navbar search (desktop + mobile).
- * Type → result list. Hover a result (or tap on a phone) → its preview opens
- * on the right with Add to Delegation, Download PDF and View.
+ * The shared results box: list on the left, hover (or tap on a phone) →
+ * preview on the right with Add to Delegation, PDF and View, plus
+ * "Download all as PDF". Used by the navbar search AND the hero search.
  */
-export default function NavbarSearch() {
-  const { properties } = useProperties();
-  const location = useLocation();
-  const [open, setOpen] = useState(false);
-  const [q, setQ] = useState("");
+export function SearchResults({ results, q, onClose, footer = null, emptyText }) {
   const [activeId, setActiveId] = useState(null);
   const [mobilePreview, setMobilePreview] = useState(false);
-  const inputRef = useRef(null);
-  const barRef = useRef(null);
-
-  // While empty there is no panel below — a click anywhere outside the bar closes it
-  useEffect(() => {
-    if (!open || q.trim()) return;
-    const off = (e) => { if (barRef.current && !barRef.current.contains(e.target)) { setOpen(false); } };
-    document.addEventListener("mousedown", off);
-    document.addEventListener("touchstart", off);
-    return () => { document.removeEventListener("mousedown", off); document.removeEventListener("touchstart", off); };
-  }, [open, q]);
-
-  const results = useMemo(() => findProperties(properties, q), [properties, q]);
+  useEffect(() => { setActiveId(null); setMobilePreview(false); }, [q]);
   const active = results.find((p) => p.id === activeId) || results[0] || null;
 
   // One catalogue PDF of everything in the results (e.g. search "EW" → all EW properties)
@@ -143,7 +127,96 @@ export default function NavbarSearch() {
     }
   };
 
-  const close = () => { setOpen(false); setMobilePreview(false); };
+  if (results.length === 0) {
+    return <p className="px-5 py-6 text-sm text-charcoal/55">{emptyText || `No properties match “${q.trim()}”.`}</p>;
+  }
+  return (
+    <>
+      <div className="grid min-h-0 flex-1 grid-cols-1 md:grid-cols-[minmax(0,1fr)_340px]">
+        {/* results list */}
+        <div className={`min-h-0 overflow-y-auto ${mobilePreview ? "hidden md:block" : ""}`}>
+          <div className="flex items-center justify-between gap-2 px-4 pt-3">
+            <p className="text-xs font-semibold text-charcoal/45">{results.length} result{results.length === 1 ? "" : "s"}</p>
+            {results.length > 1 && (
+              <button
+                type="button"
+                disabled={!!pdfBusy}
+                onClick={downloadAll}
+                className="flex items-center gap-1.5 rounded-full bg-red-500 px-3 py-1.5 text-xs font-bold text-white transition hover:bg-red-600 disabled:opacity-70"
+              >
+                <Download className="h-3.5 w-3.5" />
+                {pdfBusy ? `Creating PDF… ${pdfBusy}` : `Download all ${results.length} as PDF`}
+              </button>
+            )}
+          </div>
+          {results.slice(0, 40).map((p) => (
+            <button
+              key={p.id}
+              type="button"
+              onMouseEnter={() => setActiveId(p.id)}
+              onFocus={() => setActiveId(p.id)}
+              onClick={() => {
+                setActiveId(p.id);
+                // phones: tap shows the preview; desktop: preview is already open on the right
+                if (window.matchMedia("(max-width: 767px)").matches) setMobilePreview(true);
+              }}
+              className={`flex w-full items-center gap-3 px-4 py-2.5 text-left transition ${
+                active?.id === p.id ? "bg-gold/10" : "hover:bg-cloud"}`}
+            >
+              {p.gallery?.[0] ? (
+                <img loading="lazy" src={imgUrl(p.gallery[0], 200)} alt="" className="h-12 w-16 shrink-0 rounded-lg object-cover" />
+              ) : <span className="h-12 w-16 shrink-0 rounded-lg bg-mist" />}
+              <span className="min-w-0 flex-1">
+                <span className="block truncate text-sm font-bold text-charcoal">{p.title}</span>
+                <span className="block truncate text-xs text-charcoal/50">
+                  {p.location}{p.propertyType ? ` · ${p.propertyType}` : ""}{p.bedrooms ? ` · ${p.bedrooms} bed` : ""}
+                </span>
+              </span>
+              {p.vendorCode && <span className="shrink-0 rounded bg-charcoal px-1.5 text-[10px] font-bold text-white">{p.vendorCode}</span>}
+            </button>
+          ))}
+        </div>
+
+        {/* preview (right on desktop, full panel on phones after a tap) */}
+        {active && (
+          <div className={`min-h-0 overflow-y-auto border-l border-[#e0dbd0] bg-cloud/60 p-4 ${mobilePreview ? "block" : "hidden md:block"}`}>
+            <button type="button" onClick={() => setMobilePreview(false)} className="mb-3 flex items-center gap-1 text-sm font-semibold text-charcoal/70 md:hidden">
+              <ChevronLeft className="h-4 w-4" /> Back to results
+            </button>
+            <Preview p={active} onOpen={onClose} />
+          </div>
+        )}
+      </div>
+      {footer}
+    </>
+  );
+}
+
+/**
+ * Navbar search (desktop + mobile).
+ * Type → result list. Hover a result (or tap on a phone) → its preview opens
+ * on the right with Add to Delegation, Download PDF and View.
+ */
+export default function NavbarSearch() {
+  const { properties } = useProperties();
+  const location = useLocation();
+  const [open, setOpen] = useState(false);
+  const [q, setQ] = useState("");
+  const inputRef = useRef(null);
+  const barRef = useRef(null);
+
+  // While empty there is no panel below — a click anywhere outside the bar closes it
+  useEffect(() => {
+    if (!open || q.trim()) return;
+    const off = (e) => { if (barRef.current && !barRef.current.contains(e.target)) { setOpen(false); } };
+    document.addEventListener("mousedown", off);
+    document.addEventListener("touchstart", off);
+    return () => { document.removeEventListener("mousedown", off); document.removeEventListener("touchstart", off); };
+  }, [open, q]);
+
+  const results = useMemo(() => findProperties(properties, q), [properties, q]);
+
+  const close = () => { setOpen(false); };
   useEffect(() => { close(); }, [location.pathname]);
   useEffect(() => {
     if (!open) return;
@@ -173,65 +246,7 @@ export default function NavbarSearch() {
         onMouseDown={(e) => e.stopPropagation()}
         className="mx-auto mt-2 flex max-h-[calc(100dvh-80px)] w-[calc(100vw-16px)] max-w-[920px] flex-col overflow-hidden rounded-[24px] border border-[#e0dbd0] bg-[#fcfbf7] shadow-[0_18px_50px_#1a1a1a40] md:mt-3 md:max-h-[calc(100dvh-110px)]"
       >
-        {results.length === 0 ? (
-          <p className="px-5 py-6 text-sm text-charcoal/55">No properties match “{q.trim()}”.</p>
-        ) : (
-          <div className="grid min-h-0 flex-1 grid-cols-1 md:grid-cols-[minmax(0,1fr)_340px]">
-            {/* results list */}
-            <div className={`min-h-0 overflow-y-auto ${mobilePreview ? "hidden md:block" : ""}`}>
-              <div className="flex items-center justify-between gap-2 px-4 pt-3">
-                <p className="text-xs font-semibold text-charcoal/45">{results.length} result{results.length === 1 ? "" : "s"}</p>
-                {results.length > 1 && (
-                  <button
-                    type="button"
-                    disabled={!!pdfBusy}
-                    onClick={downloadAll}
-                    className="flex items-center gap-1.5 rounded-full bg-red-500 px-3 py-1.5 text-xs font-bold text-white transition hover:bg-red-600 disabled:opacity-70"
-                  >
-                    <Download className="h-3.5 w-3.5" />
-                    {pdfBusy ? `Creating PDF… ${pdfBusy}` : `Download all ${results.length} as PDF`}
-                  </button>
-                )}
-              </div>
-              {results.slice(0, 40).map((p) => (
-                <button
-                  key={p.id}
-                  type="button"
-                  onMouseEnter={() => setActiveId(p.id)}
-                  onFocus={() => setActiveId(p.id)}
-                  onClick={() => {
-                    setActiveId(p.id);
-                    // phones: tap shows the preview; desktop: preview is already open on the right
-                    if (window.matchMedia("(max-width: 767px)").matches) setMobilePreview(true);
-                  }}
-                  className={`flex w-full items-center gap-3 px-4 py-2.5 text-left transition ${
-                    active?.id === p.id ? "bg-gold/10" : "hover:bg-cloud"}`}
-                >
-                  {p.gallery?.[0] ? (
-                    <img loading="lazy" src={imgUrl(p.gallery[0], 200)} alt="" className="h-12 w-16 shrink-0 rounded-lg object-cover" />
-                  ) : <span className="h-12 w-16 shrink-0 rounded-lg bg-mist" />}
-                  <span className="min-w-0 flex-1">
-                    <span className="block truncate text-sm font-bold text-charcoal">{p.title}</span>
-                    <span className="block truncate text-xs text-charcoal/50">
-                      {p.location}{p.propertyType ? ` · ${p.propertyType}` : ""}{p.bedrooms ? ` · ${p.bedrooms} bed` : ""}
-                    </span>
-                  </span>
-                  {p.vendorCode && <span className="shrink-0 rounded bg-charcoal px-1.5 text-[10px] font-bold text-white">{p.vendorCode}</span>}
-                </button>
-              ))}
-            </div>
-
-            {/* preview (right on desktop, full panel on phones after a tap) */}
-            {active && (
-              <div className={`min-h-0 overflow-y-auto border-l border-[#e0dbd0] bg-cloud/60 p-4 ${mobilePreview ? "block" : "hidden md:block"}`}>
-                <button type="button" onClick={() => setMobilePreview(false)} className="mb-3 flex items-center gap-1 text-sm font-semibold text-charcoal/70 md:hidden">
-                  <ChevronLeft className="h-4 w-4" /> Back to results
-                </button>
-                <Preview p={active} onOpen={close} />
-              </div>
-            )}
-          </div>
-        )}
+        <SearchResults results={results} q={q} onClose={close} />
       </div>
     </div>
   );
@@ -257,7 +272,7 @@ export default function NavbarSearch() {
           <input
             ref={inputRef}
             value={q}
-            onChange={(e) => { setQ(e.target.value); setActiveId(null); setMobilePreview(false); }}
+            onChange={(e) => setQ(e.target.value)}
             placeholder="Search name, street, type, vendor (EW) or code (EW-22)…"
             className="h-full min-w-0 flex-1 border-0 bg-transparent text-base font-medium text-charcoal outline-none placeholder:text-charcoal/45 focus:ring-0 focus-visible:!ring-0 focus-visible:!ring-offset-0"
             autoComplete="off"

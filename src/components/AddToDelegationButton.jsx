@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { createPortal } from "react-dom";
 import { refreshPropertyStages } from "../hooks/useProperties.js";
 import { displayLogin } from "../utils/username.js";
 import { Link, useNavigate } from "react-router-dom";
@@ -53,8 +54,10 @@ export default function AddToDelegationButton({ property, variant = "icon", clas
         </button>
       )}
 
-      {open && (
-        <div className="fixed inset-0 z-[70] flex items-center justify-center bg-charcoal/50 p-4"
+      {/* Portal to <body>: a parent with a transform (e.g. the hero search card)
+          would otherwise trap this "fixed" popup inside itself. */}
+      {open && createPortal(
+        <div data-keep-search className="fixed inset-0 z-[70] flex items-center justify-center bg-charcoal/50 p-4"
           onClick={(e) => e.stopPropagation()}>
           <div className="w-full max-w-md overflow-hidden rounded-2xl bg-white shadow-lift">
             <div className="flex items-center justify-between border-b border-charcoal/[0.06] px-5 py-4">
@@ -116,7 +119,8 @@ export default function AddToDelegationButton({ property, variant = "icon", clas
               )
             )}
           </div>
-        </div>
+        </div>,
+        document.body
       )}
     </>
   );
