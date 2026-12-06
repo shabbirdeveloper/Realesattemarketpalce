@@ -4,6 +4,30 @@ import { Pencil, Trash2, Plus, Star, AlertCircle } from "lucide-react";
 import { getAllProperties, deleteProperty } from "../../services/properties.js";
 import { isSupabaseConfigured } from "../../lib/supabase.js";
 import { imgUrl } from "../../utils/media.js";
+import { BedDouble, Bath, Users, MapPin, Car, Footprints } from "lucide-react";
+import { nearbyDistance, congressTravel } from "../../components/SpecGrid.jsx";
+
+/** Quick facts under the name: beds · baths · guests · Congress distance (drive / walk). */
+function Facts({ p }) {
+  const n = (v) => (Number(v) > 0 ? v : "—");
+  const km = nearbyDistance(p.nearbyPlaces, "congress") || p.distanceFromCityCenter;
+  const t = congressTravel(km);
+  const F = ({ icon: I, children, title }) => (
+    <span title={title} className="inline-flex items-center gap-1 whitespace-nowrap">
+      <I className="h-3.5 w-3.5 text-gold" />{children}
+    </span>
+  );
+  return (
+    <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-0.5 text-xs text-charcoal/65">
+      <F icon={BedDouble} title="Bedrooms">{n(p.bedrooms)}</F>
+      <F icon={Bath} title="Bathrooms">{n(p.bathrooms)}</F>
+      <F icon={Users} title="Guests">{n(p.maxGuests)}</F>
+      <F icon={MapPin} title="Congress Center">{km || "—"}</F>
+      {t && <F icon={Car} title="Drive to Congress">{t.drive}</F>}
+      {t && <F icon={Footprints} title="Walk to Congress">{t.walk}</F>}
+    </div>
+  );
+}
 
 export default function AdminDashboard() {
   const [properties, setProperties] = useState([]);
@@ -88,7 +112,9 @@ export default function AdminDashboard() {
                         </div>
                         <div className="text-xs text-charcoal/45">
                           {p.propertyType}
+                          {p.vendorCode && <span className="ml-1.5 rounded bg-cloud px-1.5 py-0.5 font-medium text-charcoal/70">{p.vendorCode}</span>}
                         </div>
+                        <Facts p={p} />
                       </div>
                     </div>
                   </td>
