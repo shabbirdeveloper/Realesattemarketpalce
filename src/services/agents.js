@@ -160,6 +160,27 @@ export async function adminCreateAgent({ name, email, password, restricted, prop
   return data;
 }
 
+/** Admin: set a new password for an agent / vendor login (via the same edge function). */
+export async function adminSetPassword(userId, password) {
+  const { data, error } = await supabase.functions.invoke("admin-create-agent", {
+    body: { action: "set_password", userId, password },
+  });
+  if (error) {
+    let msg = error.message;
+    try {
+      const body = await error.context?.json?.();
+      if (body?.error) msg = body.error;
+    } catch { /* keep default */ }
+    if (/Failed to send|not found|404/i.test(msg))
+      msg = "The 'admin-create-agent' Edge Function is not deployed (or not reachable). Deploy it in Supabase → Edge Functions.";
+    if (/name, email and password are required/i.test(msg))
+      msg = "Please redeploy the 'admin-create-agent' Edge Function (new version with password change).";
+    throw new Error(msg);
+  }
+  if (data?.error) throw new Error(data.error);
+  return data;
+}
+
 /** Property ids a restricted agent is allowed to see. */
 export async function listAllowedPropertyIds(agentId) {
   const { data, error } = await supabase

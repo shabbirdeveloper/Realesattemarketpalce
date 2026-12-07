@@ -1,6 +1,8 @@
 import { useState, useEffect } from "react";
 import { Link } from "react-router-dom";
-import { Pencil, Trash2, Plus, Star, AlertCircle, Check, Clock } from "lucide-react";
+import { Pencil, Trash2, Plus, Star, AlertCircle, Check, Clock, KeyRound } from "lucide-react";
+import ChangePasswordDialog from "../../components/admin/ChangePasswordDialog.jsx";
+import { displayLogin } from "../../utils/username.js";
 import {
   getAgents,
   deleteAgent,
@@ -269,6 +271,7 @@ export default function AdminAgents() {
   };
 
   const pendingCount = agents.filter((a) => !a.approved).length;
+  const [pwFor, setPwFor] = useState(null); // agent whose password is being changed
   const [createOpen, setCreateOpen] = useState(false);
   const openCreate = () => {
     setCreateOpen(true);
@@ -277,6 +280,14 @@ export default function AdminAgents() {
 
   return (
     <div>
+      {pwFor && (
+        <ChangePasswordDialog
+          userId={pwFor.userId}
+          name={pwFor.name}
+          login={displayLogin(pwFor.email)}
+          onClose={() => setPwFor(null)}
+        />
+      )}
       <CreateAgentCard onCreated={load} open={createOpen} setOpen={setCreateOpen} />
       <VendorLoginCard />
       <LoginCountriesCard />
@@ -360,6 +371,17 @@ export default function AdminAgents() {
                     }`}
                   >
                     {a.approved ? "Revoke" : "Approve"}
+                  </button>
+                )}
+                {a.userId && isSupabaseConfigured && (
+                  <button
+                    type="button"
+                    onClick={() => setPwFor(a)}
+                    className="flex h-10 w-10 items-center justify-center rounded-full border border-charcoal/10 text-charcoal transition hover:border-gold hover:text-gold"
+                    aria-label="Change password"
+                    title="Change password"
+                  >
+                    <KeyRound className="h-4 w-4" />
                   </button>
                 )}
                 <Link

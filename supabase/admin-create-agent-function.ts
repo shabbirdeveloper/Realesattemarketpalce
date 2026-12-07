@@ -48,8 +48,23 @@ Deno.serve(async (req) => {
     if (prof?.role !== "admin") throw new Error("Admins only.");
 
     // 2) payload
-    const { email, password, name, restricted = false, propertyIds = [], kind = "agent", vendorPrefix = "" } =
-      await req.json();
+    const body = await req.json();
+    const { email, password, name, restricted = false, propertyIds = [], kind = "agent", vendorPrefix = "" } = body;
+
+    // ---- Change password of an existing agent / vendor login ----
+    if (body.action === "set_password") {
+      const userId = String(body.userId || "");
+      if (!userId) throw new Error("Missing user.");
+      if (String(password || "").length < 6) throw new Error("Password must be at least 6 characters.");
+      const { data: target } = await admin.from("profiles").select("role").eq("id", userId).maybeSingle();
+      if (target?.role === "admin") throw new Error("Admin passwords can't be changed here.");
+      const { error: pwErr } = await admin.auth.admin.updateUserById(userId, { password });
+      if (pwErr) throw pwErr;
+      return new Response(JSON.stringify({ ok: true }), {
+        headers: { ...cors, "Content-Type": "application/json" },
+      });
+    }
+
     if (!email || !password || !name) throw new Error("name, email and password are required.");
     if (String(password).length < 6) throw new Error("Password must be at least 6 characters.");
 
