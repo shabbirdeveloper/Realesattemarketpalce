@@ -30,7 +30,7 @@ import {
 } from "../utils/filterProperties.js";
 import { ACTIVE_LOCATIONS, matchesLocation } from "../config/locations.js";
 import { imgUrl } from "../utils/media.js";
-import { SearchResults, findProperties } from "../components/NavbarSearch.jsx";
+import { SearchResults, findProperties, openSiteSearch } from "../components/NavbarSearch.jsx";
 
 /* ============================================================
    Home — "Version C" layout:
@@ -448,7 +448,12 @@ export default function PropertyBrowser({ withHero = true, syncUrl = false, titl
                   type="search"
                   value={filters.keyword}
                   onChange={(e) => { set("keyword", e.target.value); setFocused(true); }}
-                  onFocus={() => setFocused(true)}
+                  onFocus={(e) => {
+                    // Home hero: open the full-screen site search (same as the navbar search)
+                    if (withHero && user) { e.target.blur(); openSiteSearch(filters.keyword); return; }
+                    setFocused(true);
+                  }}
+                  readOnly={withHero && !!user}
                   onKeyDown={(e) => { if (e.key === "Escape") setFocused(false); }}
                   autoComplete="off"
                   maxLength={80}

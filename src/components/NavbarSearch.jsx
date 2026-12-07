@@ -33,6 +33,11 @@ export function findProperties(list, raw) {
   return scored.sort((a, b) => a.s - b.s).map((x) => x.p);
 }
 
+/** Open the navbar search (full screen) from anywhere, e.g. the hero search box. */
+export function openSiteSearch(q = "") {
+  window.dispatchEvent(new CustomEvent("rb:open-search", { detail: { q } }));
+}
+
 /* ---------- preview of the hovered / tapped property ---------- */
 function Preview({ p, onOpen }) {
   const navigate = useNavigate();
@@ -109,6 +114,7 @@ function Preview({ p, onOpen }) {
  * "Download all as PDF". Used by the navbar search AND the hero search.
  */
 export function SearchResults({ results, q, onClose, footer = null, emptyText }) {
+  const navigate = useNavigate();
   const [activeId, setActiveId] = useState(null);
   const [mobilePreview, setMobilePreview] = useState(false);
   useEffect(() => { setActiveId(null); setMobilePreview(false); }, [q]);
@@ -172,9 +178,9 @@ export function SearchResults({ results, q, onClose, footer = null, emptyText })
               onMouseEnter={() => setActiveId(p.id)}
               onFocus={() => setActiveId(p.id)}
               onClick={() => {
-                setActiveId(p.id);
-                // phones: tap shows the preview; desktop: preview is already open on the right
-                if (window.matchMedia("(max-width: 767px)").matches) setMobilePreview(true);
+                // click / tap → open the property straight away
+                onClose?.();
+                navigate(`/property/${p.slug}`);
               }}
               className={`flex w-full items-center gap-3 px-4 py-2.5 text-left transition ${
                 active?.id === p.id ? "bg-gold/10" : "hover:bg-cloud"}`}
@@ -248,22 +254,27 @@ export default function NavbarSearch() {
     const k = (e) => {
       if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") { e.preventDefault(); setOpen(true); }
     };
+    // The hero search box opens THIS search (full screen) — see openSiteSearch()
+    const ext = (e) => { setQ(e.detail?.q || ""); setOpen(true); };
     document.addEventListener("keydown", k);
-    return () => document.removeEventListener("keydown", k);
+    window.addEventListener("rb:open-search", ext);
+    return () => { document.removeEventListener("keydown", k); window.removeEventListener("rb:open-search", ext); };
   }, []);
 
-  // Results drop down UNDER the navbar (the input itself lives inside the navbar).
-  // Nothing opens below until the user actually types something.
-  const panel = open && q.trim() && (
-    <div className="fixed inset-x-0 bottom-0 top-[58px] z-[45] bg-[#0b171c4d] md:top-[84px]" onMouseDown={close}>
-      <div
-        role="dialog"
-        aria-label="Search results"
-        onMouseDown={(e) => e.stopPropagation()}
-        className="mx-auto mt-2 flex max-h-[calc(100dvh-80px)] w-[calc(100vw-16px)] max-w-[920px] flex-col overflow-hidden rounded-[24px] border border-[#e0dbd0] bg-[#fcfbf7] shadow-[0_18px_50px_#1a1a1a40] md:mt-3 md:max-h-[calc(100dvh-110px)]"
-      >
-        <SearchResults results={results} q={q} onClose={close} />
-      </div>
+  // Full-screen search: the whole page is dimmed while open; the results
+  // box (under the navbar) appears as soon as something is typed.
+  const panel = open && (
+    <div className="fixed inset-x-0 bottom-0 top-[58px] z-[45] bg-[#0b171c80] backdrop-blur-[2px] md:top-[84px]" onMouseDown={close}>
+      {q.trim() && (
+        <div
+          role="dialog"
+          aria-label="Search results"
+          onMouseDown={(e) => e.stopPropagation()}
+          className="mx-auto mt-2 flex h-[calc(100dvh-74px)] w-[calc(100vw-16px)] max-w-[1080px] flex-col overflow-hidden rounded-[24px] border border-[#e0dbd0] bg-[#fcfbf7] shadow-[0_18px_50px_#1a1a1a40] md:mt-3 md:h-[calc(100dvh-108px)]"
+        >
+          <SearchResults results={results} q={q} onClose={close} />
+        </div>
+      )}
     </div>
   );
 
