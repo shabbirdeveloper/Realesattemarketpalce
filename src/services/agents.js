@@ -161,9 +161,9 @@ export async function adminCreateAgent({ name, email, password, restricted, prop
 }
 
 /** Admin: set a new password for an agent / vendor login (via the same edge function). */
-export async function adminSetPassword(userId, password, { agentId, email } = {}) {
+export async function adminSetPassword(userId, password, { agentId, email, name } = {}) {
   const { data, error } = await supabase.functions.invoke("admin-create-agent", {
-    body: { action: "set_password", userId, agentId, email, password },
+    body: { action: "set_password", userId, agentId, email, name, password },
   });
   if (error) {
     let msg = error.message;

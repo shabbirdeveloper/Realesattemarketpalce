@@ -27,7 +27,7 @@ export default function ChangePasswordDialog({ userId, agentId, email, name, log
     if (pw !== pw2) return setErr("The two passwords do not match.");
     setBusy(true);
     try {
-      const res = await adminSetPassword(userId, pw, { agentId, email });
+      const res = await adminSetPassword(userId, pw, { agentId, email, name });
       if (res?.verified === undefined) {
         // old function version answered → nothing was changed
         throw new Error("The 'admin-create-agent' Edge Function is an old version. Paste the new code from supabase/admin-create-agent-function.ts in Supabase → Edge Functions and Deploy, then try again.");

@@ -64,7 +64,22 @@ Deno.serve(async (req) => {
         const { data: list } = await admin.auth.admin.listUsers({ page: 1, perPage: 1000 });
         userId = list?.users?.find((u) => (u.email || "").toLowerCase() === String(body.email).toLowerCase())?.id || "";
       }
-      if (!userId) throw new Error("This agent has no login yet — create one with 'Create Agent Login'.");
+      // No login yet ("Agent Profile Only") → create it now with this email + password
+      if (!userId && body.email) {
+        const { data: nu, error: nErr } = await admin.auth.admin.createUser({
+          email: String(body.email).trim().toLowerCase(), password, email_confirm: true,
+          user_metadata: { role: "agent", name: body.name || "" },
+        });
+        if (nErr) throw nErr;
+        userId = nu.user.id;
+        await admin.from("profiles").upsert({ id: userId, role: "agent", full_name: body.name || null });
+        // the sign-up trigger may have made a second (pending) agent row — keep only the admin's one
+        if (body.agentId) {
+          await admin.from("agents").delete().eq("user_id", userId).neq("id", body.agentId);
+          await admin.from("agents").update({ user_id: userId }).eq("id", body.agentId);
+        }
+      }
+      if (!userId) throw new Error("This agent has no email — add one on the agent profile first.");
 
       const { data: target } = await admin.from("profiles").select("role").eq("id", userId).maybeSingle();
       if (target?.role === "admin") throw new Error("Admin passwords can't be changed here.");
