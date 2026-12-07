@@ -283,6 +283,8 @@ export default function AdminAgents() {
       {pwFor && (
         <ChangePasswordDialog
           userId={pwFor.userId}
+          agentId={pwFor.id}
+          email={pwFor.email}
           name={pwFor.name}
           login={displayLogin(pwFor.email)}
           onClose={() => setPwFor(null)}
@@ -373,7 +375,7 @@ export default function AdminAgents() {
                     {a.approved ? "Revoke" : "Approve"}
                   </button>
                 )}
-                {a.userId && isSupabaseConfigured && (
+                {(a.userId || a.email) && isSupabaseConfigured && (
                   <button
                     type="button"
                     onClick={() => setPwFor(a)}

@@ -53,16 +53,41 @@ Deno.serve(async (req) => {
 
     // ---- Change password of an existing agent / vendor login ----
     if (body.action === "set_password") {
-      const userId = String(body.userId || "");
-      if (!userId) throw new Error("Missing user.");
       if (String(password || "").length < 6) throw new Error("Password must be at least 6 characters.");
+      // find the login: by user id, else by the agent row, else by email
+      let userId = String(body.userId || "");
+      if (!userId && body.agentId) {
+        const { data: ag } = await admin.from("agents").select("user_id").eq("id", body.agentId).maybeSingle();
+        userId = ag?.user_id || "";
+      }
+      if (!userId && body.email) {
+        const { data: list } = await admin.auth.admin.listUsers({ page: 1, perPage: 1000 });
+        userId = list?.users?.find((u) => (u.email || "").toLowerCase() === String(body.email).toLowerCase())?.id || "";
+      }
+      if (!userId) throw new Error("This agent has no login yet — create one with 'Create Agent Login'.");
+
       const { data: target } = await admin.from("profiles").select("role").eq("id", userId).maybeSingle();
       if (target?.role === "admin") throw new Error("Admin passwords can't be changed here.");
-      const { error: pwErr } = await admin.auth.admin.updateUserById(userId, { password });
-      if (pwErr) throw pwErr;
-      return new Response(JSON.stringify({ ok: true }), {
-        headers: { ...cors, "Content-Type": "application/json" },
+
+      const { data: upd, error: pwErr } = await admin.auth.admin.updateUserById(userId, {
+        password,
+        email_confirm: true, // an unconfirmed email would block sign-in
       });
+      if (pwErr) throw pwErr;
+      const loginEmail = upd?.user?.email || "";
+
+      // prove it: sign in once with the new password (fresh client, nothing stored)
+      let verified = false;
+      if (loginEmail) {
+        const probe = createClient(url, anon, { auth: { persistSession: false, autoRefreshToken: false } });
+        const { error: sErr } = await probe.auth.signInWithPassword({ email: loginEmail, password });
+        verified = !sErr;
+        if (!sErr) await probe.auth.signOut().catch(() => {});
+      }
+      const { data: agRow } = await admin.from("agents").select("approved").eq("user_id", userId).maybeSingle();
+      return new Response(JSON.stringify({
+        ok: true, verified, loginEmail, approved: agRow ? !!agRow.approved : null,
+      }), { headers: { ...cors, "Content-Type": "application/json" } });
     }
 
     if (!email || !password || !name) throw new Error("name, email and password are required.");

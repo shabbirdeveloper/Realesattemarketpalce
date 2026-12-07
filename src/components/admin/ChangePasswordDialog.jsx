@@ -3,6 +3,7 @@ import { createPortal } from "react-dom";
 import { KeyRound, X, Check, Loader2, Wand2 } from "lucide-react";
 import PasswordInput from "../PasswordInput.jsx";
 import { adminSetPassword } from "../../services/agents.js";
+import { displayLogin } from "../../utils/username.js";
 
 /** Random easy-to-type password, e.g. "Davos-4821-Kpx" */
 function suggest() {
@@ -12,12 +13,12 @@ function suggest() {
 }
 
 /** Admin → Agents: set a new password for one agent (or vendor) login. */
-export default function ChangePasswordDialog({ userId, name, login, onClose }) {
+export default function ChangePasswordDialog({ userId, agentId, email, name, login, onClose }) {
   const [pw, setPw] = useState("");
   const [pw2, setPw2] = useState("");
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState("");
-  const [done, setDone] = useState(false);
+  const [done, setDone] = useState(null); // server reply
 
   const save = async (e) => {
     e.preventDefault();
@@ -26,8 +27,15 @@ export default function ChangePasswordDialog({ userId, name, login, onClose }) {
     if (pw !== pw2) return setErr("The two passwords do not match.");
     setBusy(true);
     try {
-      await adminSetPassword(userId, pw);
-      setDone(true);
+      const res = await adminSetPassword(userId, pw, { agentId, email });
+      if (res?.verified === undefined) {
+        // old function version answered → nothing was changed
+        throw new Error("The 'admin-create-agent' Edge Function is an old version. Paste the new code from supabase/admin-create-agent-function.ts in Supabase → Edge Functions and Deploy, then try again.");
+      }
+      if (!res.verified) {
+        throw new Error("Password was saved but a test sign-in with it failed. Please try again or contact support.");
+      }
+      setDone(res);
     } catch (e2) {
       setErr(e2.message || "Could not change the password.");
     } finally {
@@ -54,9 +62,17 @@ export default function ChangePasswordDialog({ userId, name, login, onClose }) {
         {done ? (
           <div className="px-6 py-8 text-center">
             <span className="mx-auto grid h-12 w-12 place-items-center rounded-full bg-emerald-50 text-emerald-600"><Check className="h-6 w-6" /></span>
-            <p className="mt-3 font-semibold text-charcoal">Password changed</p>
-            <p className="mt-1 text-sm text-charcoal/55">Share the new password with {name} securely.</p>
-            <p className="mt-3 select-all rounded-lg bg-cloud px-3 py-2 font-mono text-sm text-charcoal">{pw}</p>
+            <p className="mt-3 font-semibold text-charcoal">Password changed and tested ✓</p>
+            <p className="mt-1 text-sm text-charcoal/55">{name} signs in on the Agent login page with:</p>
+            <div className="mt-3 space-y-1.5 rounded-lg bg-cloud px-3 py-2.5 text-left text-sm">
+              <p><span className="text-charcoal/50">Email / username: </span><b className="select-all font-mono">{displayLogin(done.loginEmail)}</b></p>
+              <p><span className="text-charcoal/50">Password: </span><b className="select-all font-mono">{pw}</b></p>
+            </div>
+            {done.approved === false && (
+              <p className="mt-3 rounded-lg bg-amber-50 px-3 py-2 text-sm text-amber-800">
+                This agent is not approved yet — press <b>Approve</b> on the card, otherwise they can't use the site.
+              </p>
+            )}
             <button type="button" onClick={onClose} className="btn-gold mt-5">Done</button>
           </div>
         ) : (
