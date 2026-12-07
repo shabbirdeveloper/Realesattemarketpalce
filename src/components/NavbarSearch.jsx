@@ -113,7 +113,7 @@ function Preview({ p, onOpen }) {
  * preview on the right with Add to Delegation, PDF and View, plus
  * "Download all as PDF". Used by the navbar search AND the hero search.
  */
-export function SearchResults({ results, q, onClose, footer = null, emptyText }) {
+export function SearchResults({ results, q, onClose, footer = null, headerAction = null, emptyText }) {
   const navigate = useNavigate();
   const [activeId, setActiveId] = useState(null);
   const [mobilePreview, setMobilePreview] = useState(false);
@@ -159,6 +159,8 @@ export function SearchResults({ results, q, onClose, footer = null, emptyText })
         <div className={`min-h-0 overflow-y-auto ${mobilePreview ? "hidden md:block" : ""}`}>
           <div className="flex items-center justify-between gap-2 px-4 pt-3">
             <p className="text-xs font-semibold text-charcoal/45">{results.length} result{results.length === 1 ? "" : "s"}</p>
+            <div className="flex flex-wrap items-center justify-end gap-2">
+            {headerAction}
             {results.length > 1 && (
               <button
                 type="button"
@@ -170,6 +172,7 @@ export function SearchResults({ results, q, onClose, footer = null, emptyText })
                 {pdfBusy ? `Creating PDF… ${pdfBusy}` : `Download all ${results.length} as PDF`}
               </button>
             )}
+            </div>
           </div>
           {results.slice(0, 40).map((p) => (
             <button

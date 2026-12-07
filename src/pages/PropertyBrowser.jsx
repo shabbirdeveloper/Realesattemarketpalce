@@ -304,6 +304,7 @@ export default function PropertyBrowser({ withHero = true, syncUrl = false, titl
   /* ---------- live search suggestions ---------- */
   const [focused, setFocused] = useState(false);
   const searchRef = useRef(null);
+  const formRef = useRef(null);
   useEffect(() => {
     const off = (e) => {
       if (e.target.closest?.("[data-keep-search]")) return; // e.g. the Add-to-Delegation popup
@@ -431,6 +432,7 @@ export default function PropertyBrowser({ withHero = true, syncUrl = false, titl
             Visitors see it, but it does not search for them: no live results,
             and Search / More filters just open the sign-in page. */}
         <form
+          ref={formRef}
           onSubmit={(e) => {
             e.preventDefault();
             setFocused(false);
@@ -448,12 +450,17 @@ export default function PropertyBrowser({ withHero = true, syncUrl = false, titl
                   type="search"
                   value={filters.keyword}
                   onChange={(e) => { set("keyword", e.target.value); setFocused(true); }}
-                  onFocus={(e) => {
-                    // Home hero: open the full-screen site search (same as the navbar search)
-                    if (withHero && user) { e.target.blur(); openSiteSearch(filters.keyword); return; }
+                  onFocus={() => {
                     setFocused(true);
+                    // Bring the search card up under the navbar so the results have the whole screen
+                    if (user) {
+                      const el = formRef.current;
+                      if (el) {
+                        const top = el.getBoundingClientRect().top + window.scrollY - (window.innerWidth >= 768 ? 96 : 70);
+                        window.scrollTo({ top: Math.max(0, top), behavior: "smooth" });
+                      }
+                    }
                   }}
-                  readOnly={withHero && !!user}
                   onKeyDown={(e) => { if (e.key === "Escape") setFocused(false); }}
                   autoComplete="off"
                   maxLength={80}
@@ -464,17 +471,17 @@ export default function PropertyBrowser({ withHero = true, syncUrl = false, titl
               {/* Same results box as the navbar search: list + hover preview
                   (Add to Delegation / PDF / View) + Download all as PDF */}
               {showDrop && (
-                <div className="absolute left-0 right-0 top-full z-30 mt-2 flex max-h-[min(620px,70vh)] flex-col overflow-hidden rounded-[22px] border border-[#e0dbd0] bg-[#fcfbf7] text-left shadow-[0_18px_50px_#1a1a1a40] lg:right-auto lg:w-[min(920px,calc(100vw-64px))]">
+                <div className="absolute left-0 right-0 top-full z-30 mt-2 flex h-[calc(100dvh-230px)] min-h-[320px] flex-col overflow-hidden rounded-[22px] border border-[#e0dbd0] bg-[#fcfbf7] text-left shadow-[0_18px_50px_#1a1a1a40] lg:right-auto lg:w-[min(920px,calc(100vw-64px))]">
                   <SearchResults
                     results={suggestions}
                     q={filters.keyword}
                     onClose={() => setFocused(false)}
                     emptyText={loading ? "Loading properties…" : undefined}
-                    footer={suggestions.length > 0 && (
+                    headerAction={suggestions.length > 0 && (
                       <button
                         type="button"
                         onClick={() => { setFocused(false); toStays(); }}
-                        className="block w-full shrink-0 bg-charcoal px-4 py-3 text-center text-sm font-bold text-white transition hover:bg-gold"
+                        className="rounded-full bg-gold px-3 py-1.5 text-xs font-bold text-white transition hover:bg-charcoal"
                       >
                         Show all {suggestions.length} results
                       </button>
