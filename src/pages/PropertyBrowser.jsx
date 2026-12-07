@@ -30,7 +30,7 @@ import {
 } from "../utils/filterProperties.js";
 import { ACTIVE_LOCATIONS, matchesLocation } from "../config/locations.js";
 import { imgUrl } from "../utils/media.js";
-import { SearchResults, findProperties, openSiteSearch } from "../components/NavbarSearch.jsx";
+import { SearchResults, findProperties } from "../components/NavbarSearch.jsx";
 
 /* ============================================================
    Home — "Version C" layout:
