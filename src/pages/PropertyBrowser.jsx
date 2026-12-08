@@ -481,9 +481,9 @@ export default function PropertyBrowser({ withHero = true, syncUrl = false, titl
                       <button
                         type="button"
                         onClick={() => { setFocused(false); toStays(); }}
-                        className="rounded-full bg-gold px-3 py-1.5 text-xs font-bold text-white transition hover:bg-charcoal"
+                        className="shrink-0 whitespace-nowrap rounded-full bg-gold px-3 py-1.5 text-xs font-bold text-white transition hover:bg-charcoal"
                       >
-                        Show all {suggestions.length} results
+                        Show all {suggestions.length}<span className="hidden sm:inline"> results</span>
                       </button>
                     )}
                   />

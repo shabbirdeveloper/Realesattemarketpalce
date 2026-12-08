@@ -158,18 +158,24 @@ export function SearchResults({ results, q, onClose, footer = null, headerAction
         {/* results list */}
         <div className={`min-h-0 overflow-y-auto ${mobilePreview ? "hidden md:block" : ""}`}>
           <div className="flex items-center justify-between gap-2 px-4 pt-3">
-            <p className="text-xs font-semibold text-charcoal/45">{results.length} result{results.length === 1 ? "" : "s"}</p>
-            <div className="flex flex-wrap items-center justify-end gap-2">
+            {/* count is already on the buttons → hidden on phones so both fit one line */}
+            <p className="hidden whitespace-nowrap text-xs font-semibold text-charcoal/45 sm:block">{results.length} result{results.length === 1 ? "" : "s"}</p>
+            <div className="flex flex-1 flex-nowrap items-center justify-end gap-2">
             {headerAction}
             {results.length > 1 && (
               <button
                 type="button"
                 disabled={!!pdfBusy}
                 onClick={downloadAll}
-                className="flex items-center gap-1.5 rounded-full bg-red-500 px-3 py-1.5 text-xs font-bold text-white transition hover:bg-red-600 disabled:opacity-70"
+                className="flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full bg-red-500 px-3 py-1.5 text-xs font-bold text-white transition hover:bg-red-600 disabled:opacity-70"
               >
                 <Download className="h-3.5 w-3.5" />
-                {pdfBusy ? `Creating PDF… ${pdfBusy}` : `Download all ${results.length} as PDF`}
+                {pdfBusy ? `PDF… ${pdfBusy}` : (
+                  <>
+                    <span className="sm:hidden">PDF all {results.length}</span>
+                    <span className="hidden sm:inline">Download all {results.length} as PDF</span>
+                  </>
+                )}
               </button>
             )}
             </div>
