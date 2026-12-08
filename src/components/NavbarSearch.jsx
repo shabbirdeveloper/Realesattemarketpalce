@@ -1,10 +1,11 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { useLocation, useNavigate } from "react-router-dom";
-import { Search, X, Download, ArrowRight, ChevronLeft, BedDouble, Bath, Users, MapPin } from "lucide-react";
+import { Search, X, Download, ArrowRight, ChevronLeft, BedDouble, Bath, Users, MapPin, CalendarDays, SlidersHorizontal } from "lucide-react";
 import { useProperties } from "../hooks/useProperties.js";
 import { useAuth } from "../context/AuthContext.jsx";
-import { parseSmartQuery, matchesSmartSpecs, codeSearch } from "../utils/filterProperties.js";
+import { parseSmartQuery, matchesSmartSpecs, codeSearch, filterProperties, defaultFilters } from "../utils/filterProperties.js";
+import { ACTIVE_LOCATIONS } from "../config/locations.js";
 import { imgUrl } from "../utils/media.js";
 import AddToDelegationButton from "./AddToDelegationButton.jsx";
 import StageBadge from "./StageBadge.jsx";
@@ -31,6 +32,16 @@ export function findProperties(list, raw) {
     scored.push({ p, s: t.startsWith(q) ? 0 : t.includes(q) ? 1 : 2 });
   }
   return scored.sort((a, b) => a.s - b.s).map((x) => x.p);
+}
+
+const N25 = Array.from({ length: 25 }, (_, i) => String(i + 1));
+function Field({ label, children }) {
+  return (
+    <label className="block min-w-0 rounded-xl px-3 py-1.5">
+      <span className="block text-[11px] font-bold text-charcoal/70">{label}</span>
+      {children}
+    </label>
+  );
 }
 
 /** Open the navbar search (full screen) from anywhere, e.g. the hero search box. */
@@ -236,16 +247,29 @@ export default function NavbarSearch() {
   const inputRef = useRef(null);
   const barRef = useRef(null);
 
-  // While empty there is no panel below — a click anywhere outside the bar closes it
-  useEffect(() => {
-    if (!open || q.trim()) return;
-    const off = (e) => { if (barRef.current && !barRef.current.contains(e.target)) { setOpen(false); } };
-    document.addEventListener("mousedown", off);
-    document.addEventListener("touchstart", off);
-    return () => { document.removeEventListener("mousedown", off); document.removeEventListener("touchstart", off); };
-  }, [open, q]);
 
-  const results = useMemo(() => findProperties(properties, q), [properties, q]);
+  // Same filters as the home "Find your stay" card, shown right under the search box
+  const [loc, setLoc] = useState("");
+  const [guests, setGuests] = useState("");
+  const [beds, setBeds] = useState("");
+  const hasFilters = !!(loc || guests || beds);
+  const results = useMemo(() => {
+    const base = hasFilters
+      ? filterProperties(properties, { ...defaultFilters, location: loc, guests, bedrooms: beds })
+      : properties;
+    if (q.trim()) return findProperties(base, q);
+    return hasFilters ? base.filter((p) => !isHidden(p)) : [];
+  }, [properties, q, loc, guests, beds, hasFilters]);
+  const navigate = useNavigate();
+  const toListings = () => {
+    const ps = new URLSearchParams();
+    if (q.trim()) ps.set("keyword", q.trim());
+    if (loc) ps.set("location", loc);
+    if (guests) ps.set("guests", guests);
+    if (beds) ps.set("bedrooms", beds);
+    setOpen(false);
+    navigate(`/listings${ps.toString() ? `?${ps}` : ""}`);
+  };
 
   const close = () => { setOpen(false); };
   useEffect(() => { close(); }, [location.pathname]);
@@ -272,18 +296,68 @@ export default function NavbarSearch() {
 
   // Full-screen search: the whole page is dimmed while open; the results
   // box (under the navbar) appears as soon as something is typed.
+  const sel = "h-9 w-full min-w-0 cursor-pointer appearance-none truncate border-0 bg-transparent p-0 pr-4 text-[15px] font-medium text-charcoal outline-none focus:ring-0";
+  const showResults = !!q.trim() || hasFilters;
   const panel = open && (
     <div className="fixed inset-x-0 bottom-0 top-[58px] z-[45] bg-[#0b171c80] backdrop-blur-[2px] md:top-[84px]" onMouseDown={close}>
-      {q.trim() && (
-        <div
-          role="dialog"
-          aria-label="Search results"
-          onMouseDown={(e) => e.stopPropagation()}
-          className="mx-auto mt-2 flex h-[calc(100dvh-74px)] w-[calc(100vw-16px)] max-w-[1080px] flex-col overflow-hidden rounded-[24px] border border-[#e0dbd0] bg-[#fcfbf7] shadow-[0_18px_50px_#1a1a1a40] md:mt-3 md:h-[calc(100dvh-108px)]"
-        >
-          <SearchResults results={results} q={q} onClose={close} />
+      <div
+        onMouseDown={(e) => e.stopPropagation()}
+        className="mx-auto mt-2 flex max-h-[calc(100dvh-74px)] w-[calc(100vw-16px)] max-w-[1080px] flex-col gap-2 md:mt-3 md:max-h-[calc(100dvh-108px)]"
+      >
+        {/* filters — same as the home "Find your stay" card */}
+        <div className="shrink-0 rounded-[22px] border border-[#e0dbd0] bg-[#fcfbf7] p-2 shadow-[0_18px_50px_#1a1a1a26]">
+          <div className="grid grid-cols-2 gap-1 md:grid-cols-[1fr_1fr_1fr_1.1fr_auto] md:items-center">
+            <Field label="Location">
+              <select value={loc} onChange={(e) => setLoc(e.target.value)} className={sel}>
+                <option value="">All</option>
+                {ACTIVE_LOCATIONS.map((l) => <option key={l}>{l}</option>)}
+              </select>
+            </Field>
+            <Field label="Guests">
+              <select value={guests} onChange={(e) => setGuests(e.target.value)} className={sel}>
+                <option value="">Any</option>
+                {N25.map((n) => <option key={n} value={n}>{n}</option>)}
+              </select>
+            </Field>
+            <Field label="Bedrooms">
+              <select value={beds} onChange={(e) => setBeds(e.target.value)} className={sel}>
+                <option value="">Any</option>
+                {N25.map((n) => <option key={n} value={n}>{n}</option>)}
+              </select>
+            </Field>
+            <Field label="Dates">
+              <span className="flex h-9 items-center gap-1.5 text-[15px] font-medium text-charcoal">
+                <CalendarDays className="h-4 w-4 text-gold" /> 16 – 23 Jan 2027
+              </span>
+            </Field>
+            <div className="col-span-2 flex items-center gap-2 md:col-span-1">
+              <button type="button" onClick={toListings}
+                className="inline-flex h-11 flex-1 items-center justify-center gap-2 rounded-2xl bg-gold px-6 text-sm font-bold text-charcoal transition hover:bg-[#c7a25c] md:flex-none">
+                <Search className="h-4 w-4" /> Search
+              </button>
+              <button type="button" onClick={toListings} title="More filters"
+                className="inline-flex h-11 items-center justify-center gap-1.5 rounded-2xl border border-[#e0dbd0] px-3 text-sm font-semibold text-charcoal hover:border-charcoal">
+                <SlidersHorizontal className="h-4 w-4" /><span className="md:hidden">More filters</span>
+              </button>
+            </div>
+          </div>
         </div>
-      )}
+
+        {showResults && (
+          <div
+            role="dialog"
+            aria-label="Search results"
+            className="flex min-h-0 flex-1 flex-col overflow-hidden rounded-[24px] border border-[#e0dbd0] bg-[#fcfbf7] shadow-[0_18px_50px_#1a1a1a40]"
+          >
+            <SearchResults
+              results={results}
+              q={q || [loc, beds && `${beds} bed`, guests && `${guests} guests`].filter(Boolean).join(" · ")}
+              onClose={close}
+              emptyText="No properties match these choices."
+            />
+          </div>
+        )}
+      </div>
     </div>
   );
 
