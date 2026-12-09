@@ -747,6 +747,73 @@ async function newPdf(format) {
   return pdf;
 }
 
+/* ---------------- contents page (catalogues) ---------------- */
+const IDX = { bg: [241, 235, 221], ink: [46, 46, 46], grey: [107, 100, 90], rule: [201, 192, 174] };
+function drawIndexPage(pdf, entries, offset, count, { mobile, page, pages }) {
+  const PW = mobile ? MW : W;
+  const AH = mobile ? MPH : PH;
+  pdf.setFillColor(...IDX.bg);
+  pdf.rect(0, 0, PW, AH, "F");
+  const X = mobile ? 17.8 : 42.5;
+  spaced(pdf, `CONTENTS \u00b7 ${count} ${count === 1 ? "PROPERTY" : "PROPERTIES"}${pages > 1 ? ` \u00b7 ${page}/${pages}` : ""}`,
+    X, mobile ? 31.5 : 50, { size: mobile ? 6 : 9, cs: mobile ? 1.45 : 2.2, color: IDX.grey });
+  font(pdf, "Cormorant", "bold", mobile ? 22 : 30, IDX.ink);
+  pdf.text("Property index", X, mobile ? 55.5 : 84);
+  font(pdf, "Rubik", "normal", mobile ? 5.5 : 8, IDX.grey);
+  pdf.text("Tap a property to open its pages \u00b7 use your PDF viewer's search (Ctrl + F) to find a name or code.",
+    X, mobile ? 67 : 106, { maxWidth: PW - 2 * X });
+
+  const cols = mobile ? 1 : 2;
+  const colW = mobile ? PW - 2 * X : (PW - 2 * X - 30) / 2;
+  const rowH = mobile ? 24 : 21.5;
+  const top = mobile ? 76 : 122;
+  const perCol = mobile ? 17 : 19;
+  entries.forEach(({ p, page: target }, i) => {
+    const col = Math.floor(i / perCol);
+    if (col >= cols) return;
+    const x = X + col * (colW + 30);
+    const y = top + (i % perCol) * rowH;
+    const n = String(offset + i + 1);
+    const code = p.vendorCode ? String(p.vendorCode) : "";
+    const pg = String(target);
+    // number
+    font(pdf, "Rubik", "bold", mobile ? 5.5 : 7.5, IDX.grey);
+    pdf.text(n, x, y + (mobile ? 10 : 13.5));
+    // page number (right)
+    font(pdf, "Rubik", "bold", mobile ? 7 : 9, IDX.ink);
+    pdf.text(pg, x + colW, y + (mobile ? 10 : 13.5), { align: "right" });
+    const pgW = pdf.getTextWidth(pg);
+    // code chip
+    let right = x + colW - pgW - 8;
+    if (code) {
+      font(pdf, "Rubik", "bold", mobile ? 5 : 6.5, C.white);
+      const cw = pdf.getTextWidth(code) + (mobile ? 6 : 8);
+      pdf.setFillColor(...IDX.ink);
+      pdf.roundedRect(right - cw, y + (mobile ? 4 : 6), cw, mobile ? 8 : 10, 2, 2, "F");
+      pdf.text(code, right - cw + (mobile ? 3 : 4), y + (mobile ? 10 : 13));
+      right -= cw + 6;
+    }
+    // title (+ details)
+    const tx = x + (mobile ? 16 : 22);
+    font(pdf, "Rubik", "bold", mobile ? 7.5 : 9, IDX.ink);
+    pdf.text(fit(pdf, p.title || "", right - tx), tx, y + (mobile ? 10 : 13.5));
+    const bits = [p.location, Number(p.bedrooms) > 0 ? `${p.bedrooms} bed` : "", Number(p.bathrooms) > 0 ? `${p.bathrooms} bath` : "", Number(p.maxGuests) > 0 ? `${p.maxGuests} guests` : ""].filter(Boolean).join(" \u00b7 ");
+    if (mobile) {
+      font(pdf, "Rubik", "normal", 5.5, IDX.grey);
+      pdf.text(fit(pdf, bits, right - tx), tx, y + 18);
+    } else if (bits) {
+      font(pdf, "Rubik", "bold", 9, IDX.ink);
+      const tw = pdf.getTextWidth(fit(pdf, p.title || "", right - tx));
+      font(pdf, "Rubik", "normal", 7.5, IDX.grey);
+      const room = right - tx - tw - 8;
+      if (room > 40) pdf.text(fit(pdf, bits, room), tx + tw + 8, y + 13.5);
+    }
+    pdf.setFillColor(...IDX.rule);
+    pdf.rect(x, y + rowH - 0.6, colW, 0.6, "F");
+    pdf.link(x, y, colW, rowH, { pageNumber: target }); // whole row is clickable
+  });
+}
+
 /* ================= public API ================= */
 // format: "landscape" (A4) | "portrait" (mobile, 108 × 192 mm)
 
@@ -774,19 +841,29 @@ export async function downloadCatalogue(properties, {
   showPrice = false, // master template: no prices in property presentations
   isAdmin = false,
   format = "landscape",
+  maxPhotos = 0, // 0 = every photo; 2 = short version (cover + at a glance + location)
+  shouldStop = () => false,
   onProgress = () => {},
 } = {}) {
   const mobile = format === "portrait";
   const pdf = await newPdf(format);
   const all = await fetchAllPhotos(properties.map((p) => p.id));
-  const galleries = properties.map((p) => (all[p.id]?.length ? all[p.id] : p.gallery || []));
+  const galleries = properties
+    .map((p) => (all[p.id]?.length ? all[p.id] : p.gallery || []))
+    .map((g) => (maxPhotos > 0 ? g.slice(0, maxPhotos) : g));
   const totalImgs = galleries.reduce((s, g) => s + g.length, 0) || 1;
   let done = 0;
   onProgress(0, totalImgs);
   const ctx = makeCtx({ isAdmin, showPrice });
   const big = properties.length > 15; // keep big catalogues light
   const scale = mobile ? (big ? 2 : 2.4) : big ? 1.3 : 1.6;
-  const state = { n: 0, total: 1 + galleries.reduce((s, g) => s + pagesFor(g), 0) };
+  // ---- page plan: cover · contents page(s) · each property's pages ----
+  const perIndex = mobile ? 17 : 38;
+  const indexPages = Math.max(1, Math.ceil(properties.length / perIndex));
+  const startPage = [];
+  let cursor = 1 + indexPages + 1;
+  galleries.forEach((g, i) => { startPage[i] = cursor; cursor += pagesFor(g); });
+  const state = { n: 0, total: cursor - 1 };
 
   // collection cover uses the first property's cover photo
   const firstPh = await preparePhotos(properties[0], galleries[0].slice(0, 1), scale, () => {}, format);
@@ -803,12 +880,37 @@ export async function downloadCatalogue(properties, {
     collectionCover(pdf, title, properties.length, firstPh);
     footer(pdf, 1, state.total, null);
   }
+  try { pdf.outline.add(null, "Cover", { pageNumber: 1 }); } catch { /* outline optional */ }
+
+  // ---- contents: every property, clickable → jumps to its pages ----
+  const entries = properties.map((p, i) => ({ p, page: startPage[i] }));
+  for (let k = 0; k < indexPages; k++) {
+    pdf.addPage(mobile ? [MW, MH] : [W, H], mobile ? "portrait" : "landscape");
+    state.n++;
+    drawIndexPage(pdf, entries.slice(k * perIndex, (k + 1) * perIndex), k * perIndex, properties.length, { mobile, page: k + 1, pages: indexPages });
+    (mobile ? mFooter : footer)(pdf, state.n, state.total, null);
+  }
+  try { pdf.outline.add(null, "Contents", { pageNumber: 2 }); } catch { /* ignore */ }
 
   for (let i = 0; i < properties.length; i++) {
+    if (shouldStop()) throw new Error("cancelled");
     const p = properties[i];
     const ph = await preparePhotos(p, galleries[i], scale, () => onProgress(++done, totalImgs), format);
     ph.qr = await qrFor(p, isAdmin);
     drawProperty(pdf, p, ph, ctx, state, format);
+    // "← Contents" link on the property's cover, and a bookmark in the PDF sidebar
+    const back = 2 + Math.floor(i / perIndex);
+    const last = state.n;
+    pdf.setPage(startPage[i]); // the property's cover page
+    if (mobile) {
+      spaced(pdf, "\u2039 CONTENTS", 17.8, 43.5, { size: 6.49, cs: 1.6 });
+      pdf.link(0, 0, 150, 60, { pageNumber: back });
+    } else {
+      spaced(pdf, "\u2039 CONTENTS", 42.5, 47.2, { size: 11, cs: 2.53 });
+      pdf.link(0, 0, 240, 70, { pageNumber: back });
+    }
+    pdf.setPage(last);
+    try { pdf.outline.add(null, `${p.vendorCode ? p.vendorCode + " · " : ""}${p.title}`, { pageNumber: startPage[i] }); } catch { /* ignore */ }
   }
   pdf.save(mobile ? filename.replace(/\.pdf$/i, "-mobile.pdf") : filename);
 }

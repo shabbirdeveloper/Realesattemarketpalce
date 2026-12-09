@@ -7,6 +7,7 @@ import { imgUrl } from "../../utils/media.js";
 import { BedDouble, Bath, Users, MapPin, Car, Footprints } from "lucide-react";
 import { nearbyDistance, congressTravel } from "../../components/SpecGrid.jsx";
 import ReportPropertyButton from "../../components/ReportPropertyButton.jsx";
+import SitePdfExport from "../../components/admin/SitePdfExport.jsx";
 
 /** Quick facts under the name: beds · baths · guests · Congress distance (drive / walk). */
 function Facts({ p }) {
@@ -66,10 +67,13 @@ export default function AdminDashboard() {
             {properties.length} {properties.length === 1 ? "property" : "properties"}
           </p>
         </div>
-        <Link to="/admin/new" className="btn-primary">
-          <Plus className="h-4 w-4" />
-          Add Property
-        </Link>
+        <div className="flex flex-wrap gap-2">
+          {properties.length > 0 && <SitePdfExport properties={properties} />}
+          <Link to="/admin/new" className="btn-primary">
+            <Plus className="h-4 w-4" />
+            Add Property
+          </Link>
+        </div>
       </div>
 
       {!isSupabaseConfigured && (
