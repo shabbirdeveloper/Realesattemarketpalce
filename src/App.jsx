@@ -1,5 +1,5 @@
 import { Routes, Route, useLocation, useNavigate, Navigate } from "react-router-dom";
-import { useEffect } from "react";
+import { useEffect, lazy, Suspense } from "react";
 import Navbar from "./components/Navbar.jsx";
 import MobileTabBar from "./components/MobileTabBar.jsx";
 import { SavedProvider } from "./context/SavedContext.jsx";
@@ -12,64 +12,64 @@ import { supabase, isSupabaseConfigured } from "./lib/supabase.js";
 import HomePage from "./pages/HomePage.jsx";
 import ListingsPage from "./pages/ListingsPage.jsx";
 import PropertyDetailPage from "./pages/PropertyDetailPage.jsx";
-import AgentsPage from "./pages/AgentsPage.jsx";
-import AgentProfilePage from "./pages/AgentProfilePage.jsx";
-import AboutPage from "./pages/AboutPage.jsx";
-import ContactPage from "./pages/ContactPage.jsx";
-import BrochurePage from "./pages/BrochurePage.jsx";
-import WishlistPage from "./pages/WishlistPage.jsx";
-import NotFoundPage from "./pages/NotFoundPage.jsx";
+const AgentsPage = lazy(() => import("./pages/AgentsPage.jsx"));
+const AgentProfilePage = lazy(() => import("./pages/AgentProfilePage.jsx"));
+const AboutPage = lazy(() => import("./pages/AboutPage.jsx"));
+const ContactPage = lazy(() => import("./pages/ContactPage.jsx"));
+const BrochurePage = lazy(() => import("./pages/BrochurePage.jsx"));
+const WishlistPage = lazy(() => import("./pages/WishlistPage.jsx"));
+const NotFoundPage = lazy(() => import("./pages/NotFoundPage.jsx"));
 
-import AdminLayout from "./pages/admin/AdminLayout.jsx";
-import AdminLogin from "./pages/admin/AdminLogin.jsx";
-import AdminDashboard from "./pages/admin/AdminDashboard.jsx";
-import AdminPropertyForm from "./pages/admin/AdminPropertyForm.jsx";
-import AdminAgents from "./pages/admin/AdminAgents.jsx";
-import AdminAgentForm from "./pages/admin/AdminAgentForm.jsx";
-import AdminMessages from "./pages/admin/AdminMessages.jsx";
-import AdminRequests from "./pages/admin/AdminRequests.jsx";
+const AdminLayout = lazy(() => import("./pages/admin/AdminLayout.jsx"));
+const AdminLogin = lazy(() => import("./pages/admin/AdminLogin.jsx"));
+const AdminDashboard = lazy(() => import("./pages/admin/AdminDashboard.jsx"));
+const AdminPropertyForm = lazy(() => import("./pages/admin/AdminPropertyForm.jsx"));
+const AdminAgents = lazy(() => import("./pages/admin/AdminAgents.jsx"));
+const AdminAgentForm = lazy(() => import("./pages/admin/AdminAgentForm.jsx"));
+const AdminMessages = lazy(() => import("./pages/admin/AdminMessages.jsx"));
+const AdminRequests = lazy(() => import("./pages/admin/AdminRequests.jsx"));
 
-import AgentLogin from "./pages/agent/AgentLogin.jsx";
-import AgentSignup from "./pages/agent/AgentSignup.jsx";
-import AgentLayout from "./pages/agent/AgentLayout.jsx";
-import AgentDashboard from "./pages/agent/AgentDashboard.jsx";
-import AgentPropertyForm from "./pages/agent/AgentPropertyForm.jsx";
-import AgentProfileEdit from "./pages/agent/AgentProfileEdit.jsx";
-import AgentRequests from "./pages/agent/AgentRequests.jsx";
-import AgentMessages from "./pages/agent/AgentMessages.jsx";
-import AgentHome from "./pages/agent/AgentHome.jsx";
-import AgentDelegations from "./pages/agent/AgentDelegations.jsx";
-import AgentDelegationDetail from "./pages/agent/AgentDelegationDetail.jsx";
-import AgentBookings from "./pages/agent/AgentBookings.jsx";
-import AgentQuotations from "./pages/agent/AgentQuotations.jsx";
-import AgentPriceRequests from "./pages/agent/AgentPriceRequests.jsx";
-import QuotationPage from "./pages/agent/QuotationPage.jsx";
-import AdminPriceRequests from "./pages/admin/AdminPriceRequests.jsx";
-import AdminInventory from "./pages/admin/AdminInventory.jsx";
-import AdminDelegations from "./pages/admin/AdminDelegations.jsx";
-import ProposalPage from "./pages/ProposalPage.jsx";
-import ProposalPropertyPage from "./pages/ProposalPropertyPage.jsx";
-import SharedPropertyPage from "./pages/SharedPropertyPage.jsx";
-import AllocationListPage from "./pages/AllocationListPage.jsx";
-import AdminDirectory from "./pages/admin/AdminDirectory.jsx";
-import AdminCalendar from "./pages/admin/AdminCalendar.jsx";
-import AdminReport from "./pages/admin/AdminReport.jsx";
-import AdminProposals from "./pages/admin/AdminProposals.jsx";
-import AdminPropertyReports from "./pages/admin/AdminPropertyReports.jsx";
+const AgentLogin = lazy(() => import("./pages/agent/AgentLogin.jsx"));
+const AgentSignup = lazy(() => import("./pages/agent/AgentSignup.jsx"));
+const AgentLayout = lazy(() => import("./pages/agent/AgentLayout.jsx"));
+const AgentDashboard = lazy(() => import("./pages/agent/AgentDashboard.jsx"));
+const AgentPropertyForm = lazy(() => import("./pages/agent/AgentPropertyForm.jsx"));
+const AgentProfileEdit = lazy(() => import("./pages/agent/AgentProfileEdit.jsx"));
+const AgentRequests = lazy(() => import("./pages/agent/AgentRequests.jsx"));
+const AgentMessages = lazy(() => import("./pages/agent/AgentMessages.jsx"));
+const AgentHome = lazy(() => import("./pages/agent/AgentHome.jsx"));
+const AgentDelegations = lazy(() => import("./pages/agent/AgentDelegations.jsx"));
+const AgentDelegationDetail = lazy(() => import("./pages/agent/AgentDelegationDetail.jsx"));
+const AgentBookings = lazy(() => import("./pages/agent/AgentBookings.jsx"));
+const AgentQuotations = lazy(() => import("./pages/agent/AgentQuotations.jsx"));
+const AgentPriceRequests = lazy(() => import("./pages/agent/AgentPriceRequests.jsx"));
+const QuotationPage = lazy(() => import("./pages/agent/QuotationPage.jsx"));
+const AdminPriceRequests = lazy(() => import("./pages/admin/AdminPriceRequests.jsx"));
+const AdminInventory = lazy(() => import("./pages/admin/AdminInventory.jsx"));
+const AdminDelegations = lazy(() => import("./pages/admin/AdminDelegations.jsx"));
+const ProposalPage = lazy(() => import("./pages/ProposalPage.jsx"));
+const ProposalPropertyPage = lazy(() => import("./pages/ProposalPropertyPage.jsx"));
+const SharedPropertyPage = lazy(() => import("./pages/SharedPropertyPage.jsx"));
+const AllocationListPage = lazy(() => import("./pages/AllocationListPage.jsx"));
+const AdminDirectory = lazy(() => import("./pages/admin/AdminDirectory.jsx"));
+const AdminCalendar = lazy(() => import("./pages/admin/AdminCalendar.jsx"));
+const AdminReport = lazy(() => import("./pages/admin/AdminReport.jsx"));
+const AdminProposals = lazy(() => import("./pages/admin/AdminProposals.jsx"));
+const AdminPropertyReports = lazy(() => import("./pages/admin/AdminPropertyReports.jsx"));
 
-import CustomerLogin from "./pages/customer/CustomerLogin.jsx";
-import CustomerSignup from "./pages/customer/CustomerSignup.jsx";
-import CustomerLayout from "./pages/customer/CustomerLayout.jsx";
-import CustomerProfile from "./pages/customer/CustomerProfile.jsx";
-import CustomerWishlist from "./pages/customer/CustomerWishlist.jsx";
-import CustomerMessages from "./pages/customer/CustomerMessages.jsx";
+const CustomerLogin = lazy(() => import("./pages/customer/CustomerLogin.jsx"));
+const CustomerSignup = lazy(() => import("./pages/customer/CustomerSignup.jsx"));
+const CustomerLayout = lazy(() => import("./pages/customer/CustomerLayout.jsx"));
+const CustomerProfile = lazy(() => import("./pages/customer/CustomerProfile.jsx"));
+const CustomerWishlist = lazy(() => import("./pages/customer/CustomerWishlist.jsx"));
+const CustomerMessages = lazy(() => import("./pages/customer/CustomerMessages.jsx"));
 
-import AdminInbox from "./pages/admin/AdminInbox.jsx";
-import VendorLogin from "./pages/vendor/VendorLogin.jsx";
-import VendorDashboard from "./pages/vendor/VendorDashboard.jsx";
+const AdminInbox = lazy(() => import("./pages/admin/AdminInbox.jsx"));
+const VendorLogin = lazy(() => import("./pages/vendor/VendorLogin.jsx"));
+const VendorDashboard = lazy(() => import("./pages/vendor/VendorDashboard.jsx"));
 
-import ForgotPassword from "./pages/auth/ForgotPassword.jsx";
-import ResetPassword from "./pages/auth/ResetPassword.jsx";
+const ForgotPassword = lazy(() => import("./pages/auth/ForgotPassword.jsx"));
+const ResetPassword = lazy(() => import("./pages/auth/ResetPassword.jsx"));
 
 function ScrollToTop() {
   const { pathname } = useLocation();
@@ -126,6 +126,7 @@ export default function App() {
         <div className="flex min-h-screen flex-col">
           {!isPrint && <Navbar />}
           <main className="flex-1">
+            <Suspense fallback={<div className="flex min-h-[50vh] items-center justify-center"><span className="h-8 w-8 animate-spin rounded-full border-2 border-gold border-t-transparent" /></div>}>
             <Routes>
               <Route path="/" element={<HomePage />} />
               <Route path="/listings" element={<ListingsPage />} />
@@ -236,6 +237,7 @@ export default function App() {
 
               <Route path="*" element={<NotFoundPage />} />
             </Routes>
+            </Suspense>
           </main>
           {!isPrint && <MobileTabBar />}
           {/* Slim copyright-only footer */}

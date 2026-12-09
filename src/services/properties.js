@@ -138,7 +138,7 @@ const LIST_SELECT = `
   featured,year_built,floor,total_floors,heating,agent_id,map_image,
   visible_public,visible_agents,price_public,booking_mode,archived_at,
   property_code,vendor_code,amenities,highlights,created_at,
-  agent:agents!properties_agent_id_fkey(*),
+  agent:agents!properties_agent_id_fkey(id,name,designation,phone,whatsapp,email,avatar,rating,reviews),
   images:property_images(url,label,sort_order),
   nearby:nearby_places(type,name,distance,sort_order)
 `;
