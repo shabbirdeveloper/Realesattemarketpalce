@@ -1,4 +1,4 @@
-import { createContext, useContext, useEffect, useState, useCallback } from "react";
+import { createContext, useContext, useEffect, useState, useCallback, useRef } from "react";
 import { supabase, isSupabaseConfigured } from "../lib/supabase.js";
 
 /**
@@ -25,51 +25,48 @@ export function AuthProvider({ children }) {
       setProfile(null);
       return;
     }
-    // role + display info from profiles
-    const { data: prof } = await supabase
-      .from("profiles")
-      .select("role, full_name, avatar")
-      .eq("id", sessionUser.id)
-      .maybeSingle();
-    const r = prof?.role || "agent";
-    setRole(r);
-    setProfile(
-      prof
-        ? { fullName: prof.full_name || "", avatar: prof.avatar || "" }
-        : { fullName: "", avatar: "" }
-    );
+    const uid = sessionUser.id;
+    // 1) instant: last known role/profile/agent from this browser
+    const key = `rb_auth_v1_${uid}`;
+    try {
+      const c = JSON.parse(localStorage.getItem(key) || "null");
+      if (c) { setRole(c.role); setProfile(c.profile); setAgent(c.agent); setVendor(c.vendor); }
+    } catch { /* ignore */ }
 
+    // 2) fresh copy — profile, agent row and vendor row fetched in PARALLEL
+    const [{ data: prof }, { data: agentRow }, { data: v }] = await Promise.all([
+      supabase.from("profiles").select("role, full_name, avatar").eq("id", uid).maybeSingle(),
+      supabase.from("agents").select("*").eq("user_id", uid).maybeSingle(),
+      supabase.from("vendors").select("vendor_prefix, name").eq("user_id", uid).maybeSingle(),
+    ]);
+    const r = prof?.role || "agent";
+    const prf = prof
+      ? { fullName: prof.full_name || "", avatar: prof.avatar || "" }
+      : { fullName: "", avatar: "" };
+
+    let ag = null;
+    let vd = null;
     if (r === "agent") {
-      const { data: agentRow } = await supabase
-        .from("agents")
-        .select("*")
-        .eq("user_id", sessionUser.id)
-        .maybeSingle();
-      let row = agentRow || null;
+      ag = agentRow || null;
       // Restricted agents only see their assigned properties
-      if (row?.restricted) {
+      if (ag?.restricted) {
         const { data: allowed } = await supabase
           .from("agent_allowed_properties")
           .select("property_id")
-          .eq("agent_id", row.id);
-        row = { ...row, allowedPropertyIds: (allowed || []).map((x) => x.property_id) };
+          .eq("agent_id", ag.id);
+        ag = { ...ag, allowedPropertyIds: (allowed || []).map((x) => x.property_id) };
       }
-      setAgent(row);
-      setVendor(null);
     } else if (r === "vendor") {
       // Vendor login: which vendor prefix (EW, STP …) this account belongs to
-      const { data: v } = await supabase
-        .from("vendors")
-        .select("vendor_prefix, name")
-        .eq("user_id", sessionUser.id)
-        .maybeSingle();
-      setVendor(v ? { prefix: v.vendor_prefix, name: v.name || v.vendor_prefix } : null);
-      setAgent(null);
-    } else {
-      setAgent(null);
-      setVendor(null);
+      vd = v ? { prefix: v.vendor_prefix, name: v.name || v.vendor_prefix } : null;
     }
+    setRole(r);
+    setProfile(prf);
+    setAgent(ag);
+    setVendor(vd);
+    try { localStorage.setItem(key, JSON.stringify({ role: r, profile: prf, agent: ag, vendor: vd })); } catch { /* full */ }
   }, []);
+  const loadedFor = useRef(null); // user id whose role is already loaded
 
   useEffect(() => {
     if (!isSupabaseConfigured) {
@@ -79,12 +76,16 @@ export function AuthProvider({ children }) {
     supabase.auth.getSession().then(async ({ data }) => {
       const u = data.session?.user ?? null;
       setUser(u);
+      loadedFor.current = u?.id || null;
       await loadRole(u);
       setLoading(false);
     });
     const { data: sub } = supabase.auth.onAuthStateChange(async (_e, session) => {
       const u = session?.user ?? null;
       setUser(u);
+      // token refresh / tab focus for the SAME user → nothing to reload
+      if ((u?.id || null) === loadedFor.current) return;
+      loadedFor.current = u?.id || null;
       await loadRole(u);
     });
     return () => sub.subscription.unsubscribe();
@@ -98,6 +99,7 @@ export function AuthProvider({ children }) {
       password,
     });
     if (error) throw error;
+    loadedFor.current = data.user?.id || null;
     await loadRole(data.user);
     return data.user;
   };
@@ -209,7 +211,7 @@ export function AuthProvider({ children }) {
     if (isSupabaseConfigured) await supabase.auth.signOut();
     // forget the saved property list on this device
     try {
-      Object.keys(localStorage).filter((k) => k.startsWith("rb_props_v1_")).forEach((k) => localStorage.removeItem(k));
+      Object.keys(localStorage).filter((k) => (k.startsWith("rb_props_v1_") || k.startsWith("rb_auth_v1_") || k.startsWith("rb_dash_v1_"))).forEach((k) => localStorage.removeItem(k));
     } catch { /* ignore */ }
     setUser(null);
     setRole(null);

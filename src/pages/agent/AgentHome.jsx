@@ -5,23 +5,49 @@ import {
   ArrowRight, Clock, TrendingUp, Search,
 } from "lucide-react";
 import { useAuth } from "../../context/AuthContext.jsx";
-import {
-  listDelegations, listBookings, listQuotations, listPriceRequests, chf,
-} from "../../services/booking.js";
+import { chf } from "../../services/booking.js";
+import { supabase } from "../../lib/supabase.js";
+
+/** Only the columns the dashboard shows — 4 small queries in parallel. */
+async function loadAgentDashboard(agentId) {
+  const rows = (p) => p.then((r) => r.data || []).catch(() => []);
+  const [dels, bookings, quotes, prs] = await Promise.all([
+    rows(supabase.from("delegations")
+      .select("id,name,status,arrival,departure,created_at,delegation_items(status)")
+      .eq("agent_id", agentId).order("created_at", { ascending: false }).limit(200)),
+    rows(supabase.from("bookings")
+      .select("id,reference,status,total_minor,created_at,booking_items(id,property_title,group_name,check_in)")
+      .eq("agent_id", agentId).order("created_at", { ascending: false }).limit(200)),
+    rows(supabase.from("quotations")
+      .select("id,number,version,total_minor,created_at")
+      .eq("agent_id", agentId).order("created_at", { ascending: false }).limit(200)),
+    rows(supabase.from("price_requests")
+      .select("id,status")
+      .eq("agent_id", agentId).limit(500)),
+  ]);
+  return { dels, bookings, quotes, prs };
+}
 
 /** Agent Dashboard — complete management overview. */
 export default function AgentHome() {
   const { agent, profile, loading: authLoading } = useAuth();
-  const [d, setD] = useState(null);
+  const cacheKey = agent?.id ? `rb_dash_v1_${agent.id}` : null;
+  const [d, setD] = useState(() => {
+    try { return cacheKey ? JSON.parse(localStorage.getItem(cacheKey) || "null") : null; } catch { return null; }
+  });
 
   useEffect(() => {
     if (!agent?.id) return;
-    Promise.all([
-      listDelegations(agent.id).catch(() => []),
-      listBookings({ agentId: agent.id }).catch(() => []),
-      listQuotations({ agentId: agent.id }).catch(() => []),
-      listPriceRequests({ agentId: agent.id }).catch(() => []),
-    ]).then(([dels, bookings, quotes, prs]) => setD({ dels, bookings, quotes, prs }));
+    // show the last copy instantly, then refresh quietly in the background
+    try { const c = JSON.parse(localStorage.getItem(cacheKey) || "null"); if (c) setD(c); } catch { /* ignore */ }
+    let active = true;
+    loadAgentDashboard(agent.id).then((fresh) => {
+      if (!active) return;
+      setD(fresh);
+      try { localStorage.setItem(cacheKey, JSON.stringify(fresh)); } catch { /* full */ }
+    });
+    return () => { active = false; };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [agent?.id]);
 
   if (!authLoading && !agent)
