@@ -211,7 +211,13 @@ export function SearchResults({ results, q, onClose, footer = null, headerAction
               <span className="min-w-0 flex-1">
                 <span className="block truncate text-sm font-bold text-charcoal">{p.title}</span>
                 <span className="block truncate text-xs text-charcoal/50">
-                  {p.location}{p.propertyType ? ` · ${p.propertyType}` : ""}{p.bedrooms ? ` · ${p.bedrooms} bed` : ""}
+                  {p.location}{p.propertyType ? ` · ${p.propertyType}` : ""}
+                  {Number(p.bedrooms) > 0 ? ` · ${p.bedrooms} bed` : ""}
+                  {Number(p.bathrooms) > 0 ? ` · ${p.bathrooms} bath` : ""}
+                  {(() => {
+                    const km = nearbyDistance(p.nearbyPlaces, "congress") || p.distanceFromCityCenter;
+                    return km ? ` · ${String(km).replace(/≈\s*/g, "~")} to Congress` : "";
+                  })()}
                 </span>
               </span>
               {p.vendorCode && <span className="shrink-0 rounded bg-charcoal px-1.5 text-[10px] font-bold text-white">{p.vendorCode}</span>}
