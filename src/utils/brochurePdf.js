@@ -18,6 +18,14 @@ import { imgUrl } from "./media.js";
 import { displayAddress } from "./address.js";
 import { nearbyDistance, congressTravel } from "../components/SpecGrid.jsx";
 import { supabase, isSupabaseConfigured } from "../lib/supabase.js";
+import { priceOf } from "./filterProperties.js";
+
+/** Admin copies only: short price code before the name — CHF 75'000 → "75 Name". */
+export function withPriceCode(p) {
+  const n = priceOf(p);
+  if (!(n >= 1000)) return p; // on request / no price → unchanged
+  return { ...p, title: `${Math.round(n / 1000)} ${p.title || ""}`.trim() };
+}
 
 /* ---------------- page geometry & colours (from the reference PDF) ---------------- */
 const W = 841.92;
@@ -749,16 +757,16 @@ async function newPdf(format) {
 
 /* ---------------- contents page (catalogues) ---------------- */
 const IDX = { bg: [241, 235, 221], ink: [46, 46, 46], grey: [107, 100, 90], rule: [201, 192, 174] };
-function drawIndexPage(pdf, entries, offset, count, { mobile, page, pages }) {
+function drawIndexPage(pdf, entries, offset, count, { mobile, page, pages, title = "Property index" }) {
   const PW = mobile ? MW : W;
   const AH = mobile ? MPH : PH;
   pdf.setFillColor(...IDX.bg);
   pdf.rect(0, 0, PW, AH, "F");
   const X = mobile ? 17.8 : 42.5;
-  spaced(pdf, `CONTENTS \u00b7 ${count} ${count === 1 ? "PROPERTY" : "PROPERTIES"}${pages > 1 ? ` \u00b7 ${page}/${pages}` : ""}`,
+  spaced(pdf, `${EVENT} \u00b7 ${count} ${count === 1 ? "PROPERTY" : "PROPERTIES"}${pages > 1 ? ` \u00b7 CONTENTS ${page}/${pages}` : " \u00b7 CONTENTS"}`,
     X, mobile ? 31.5 : 50, { size: mobile ? 6 : 9, cs: mobile ? 1.45 : 2.2, color: IDX.grey });
   font(pdf, "Cormorant", "bold", mobile ? 22 : 30, IDX.ink);
-  pdf.text("Property index", X, mobile ? 55.5 : 84);
+  pdf.text(fit(pdf, page > 1 ? `${title} (continued)` : title, PW - 2 * X), X, mobile ? 55.5 : 84);
   font(pdf, "Rubik", "normal", mobile ? 5.5 : 8, IDX.grey);
   pdf.text("Tap a property to open its pages \u00b7 use your PDF viewer's search (Ctrl + F) to find a name or code.",
     X, mobile ? 67 : 106, { maxWidth: PW - 2 * X });
@@ -818,8 +826,9 @@ function drawIndexPage(pdf, entries, offset, count, { mobile, page, pages }) {
 // format: "landscape" (A4) | "portrait" (mobile, 108 × 192 mm)
 
 /** One property → its brochure. */
-export async function downloadBrochure(property, { isAdmin = false, showPrice = false, format = "landscape", onProgress = () => {} } = {}) {
+export async function downloadBrochure(property, { isAdmin = false, showPrice = false, format = "landscape", priceCode = isAdmin, onProgress = () => {} } = {}) {
   const pdf = await newPdf(format);
+  if (priceCode) property = withPriceCode(property);
   const all = await fetchAllPhotos([property.id]);
   const gallery = all[property.id]?.length ? all[property.id] : property.gallery || [];
   let done = 0;
@@ -842,9 +851,11 @@ export async function downloadCatalogue(properties, {
   isAdmin = false,
   format = "landscape",
   maxPhotos = 0, // 0 = every photo; 2 = short version (cover + at a glance + location)
+  priceCode = isAdmin, // admin downloads: "75 Name"
   shouldStop = () => false,
   onProgress = () => {},
 } = {}) {
+  if (priceCode) properties = properties.map(withPriceCode);
   const mobile = format === "portrait";
   const pdf = await newPdf(format);
   const all = await fetchAllPhotos(properties.map((p) => p.id));
@@ -857,40 +868,23 @@ export async function downloadCatalogue(properties, {
   const ctx = makeCtx({ isAdmin, showPrice });
   const big = properties.length > 15; // keep big catalogues light
   const scale = mobile ? (big ? 2 : 2.4) : big ? 1.3 : 1.6;
-  // ---- page plan: cover · contents page(s) · each property's pages ----
+  // ---- page plan: page 1 = vendor / title + contents list · then each property ----
   const perIndex = mobile ? 17 : 38;
   const indexPages = Math.max(1, Math.ceil(properties.length / perIndex));
   const startPage = [];
-  let cursor = 1 + indexPages + 1;
+  let cursor = indexPages + 1;
   galleries.forEach((g, i) => { startPage[i] = cursor; cursor += pagesFor(g); });
   const state = { n: 0, total: cursor - 1 };
-
-  // collection cover uses the first property's cover photo
-  const firstPh = await preparePhotos(properties[0], galleries[0].slice(0, 1), scale, () => {}, format);
-  state.n = 1;
-  if (mobile) {
-    mCoverPage(pdf, properties[0], firstPh, {
-      title,
-      line1: `${properties.length} ${properties.length === 1 ? "property" : "properties"}`,
-      line2: `Stay ${DATES}`,
-      noStats: true,
-    });
-    mFooter(pdf, 1, state.total, null);
-  } else {
-    collectionCover(pdf, title, properties.length, firstPh);
-    footer(pdf, 1, state.total, null);
-  }
-  try { pdf.outline.add(null, "Cover", { pageNumber: 1 }); } catch { /* outline optional */ }
 
   // ---- contents: every property, clickable → jumps to its pages ----
   const entries = properties.map((p, i) => ({ p, page: startPage[i] }));
   for (let k = 0; k < indexPages; k++) {
-    pdf.addPage(mobile ? [MW, MH] : [W, H], mobile ? "portrait" : "landscape");
+    if (k > 0) pdf.addPage(mobile ? [MW, MH] : [W, H], mobile ? "portrait" : "landscape");
     state.n++;
-    drawIndexPage(pdf, entries.slice(k * perIndex, (k + 1) * perIndex), k * perIndex, properties.length, { mobile, page: k + 1, pages: indexPages });
+    drawIndexPage(pdf, entries.slice(k * perIndex, (k + 1) * perIndex), k * perIndex, properties.length, { mobile, page: k + 1, pages: indexPages, title });
     (mobile ? mFooter : footer)(pdf, state.n, state.total, null);
   }
-  try { pdf.outline.add(null, "Contents", { pageNumber: 2 }); } catch { /* ignore */ }
+  try { pdf.outline.add(null, "Contents", { pageNumber: 1 }); } catch { /* outline optional */ }
 
   for (let i = 0; i < properties.length; i++) {
     if (shouldStop()) throw new Error("cancelled");
@@ -899,7 +893,7 @@ export async function downloadCatalogue(properties, {
     ph.qr = await qrFor(p, isAdmin);
     drawProperty(pdf, p, ph, ctx, state, format);
     // "← Contents" link on the property's cover, and a bookmark in the PDF sidebar
-    const back = 2 + Math.floor(i / perIndex);
+    const back = 1 + Math.floor(i / perIndex);
     const last = state.n;
     pdf.setPage(startPage[i]); // the property's cover page
     if (mobile) {

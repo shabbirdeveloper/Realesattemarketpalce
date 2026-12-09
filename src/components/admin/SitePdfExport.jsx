@@ -2,15 +2,6 @@ import { useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { FileDown, X, Loader2, Check } from "lucide-react";
 import { ACTIVE_LOCATIONS, matchesLocation } from "../../config/locations.js";
-import { priceOf } from "../../utils/filterProperties.js";
-
-/** 75'000 → "75 Name"; 14'000 → "14 Name"; no price / on request → name unchanged. */
-function withPriceCode(p) {
-  const n = priceOf(p);
-  if (!(n >= 1000)) return p;
-  const k = Math.round(n / 1000);
-  return { ...p, title: `${k} ${p.title || ""}`.trim() };
-}
 
 const PART_SIZE ={ short: 60, full: 15 }; // properties per PDF file (keeps the browser from running out of memory)
 
@@ -73,7 +64,7 @@ export default function SitePdfExport({ properties }) {
           if (stop.current) break;
           // Admin copy: short price code before the name (CHF 75'000 → "75 Name").
           // Only in this PDF — the website keeps showing the original title/price.
-          const chunk = job.items.slice(k * size, (k + 1) * size).map(withPriceCode);
+          const chunk = job.items.slice(k * size, (k + 1) * size); // price code added in the PDF (admin)
           const partTxt = `${job.label}${parts > 1 ? ` · part ${k + 1}/${parts}` : ""} · file ${made + 1}/${files}`;
           await downloadCatalogue(chunk, {
             title: `${job.label}${parts > 1 ? ` (${k + 1}/${parts})` : ""}`,
