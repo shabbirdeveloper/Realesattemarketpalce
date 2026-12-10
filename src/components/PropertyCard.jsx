@@ -1,5 +1,6 @@
 import { Link } from "react-router-dom";
-import { Heart, MapPin, ArrowRight, CalendarDays, BedDouble, Bath, Users, Footprints, Car, Maximize, Navigation } from "lucide-react";
+import { Heart, MapPin, ArrowRight, CalendarDays, BedDouble, Bath, Users, Footprints, Car, Maximize, Navigation, Pencil } from "lucide-react";
+import { useAuth } from "../context/AuthContext.jsx";
 import { nearbyDistance, congressTravel } from "./SpecGrid.jsx";
 import { useSaved } from "../context/SavedContext.jsx";
 import { imgUrl } from "../utils/media.js";
@@ -22,6 +23,8 @@ const STAGES = ["Selected", "Offered", "Reserved", "Booked"];
 export default function PropertyCard({ property, variant = "grid", stage = null }) {
   const { isSaved, toggleSaved } = useSaved();
   const { full } = useFullAccess();
+  const { role } = useAuth();
+  const isAdminUser = role === "admin";
   const saved = isSaved(property.id);
   const list = variant === "list";
 
@@ -191,6 +194,25 @@ export default function PropertyCard({ property, variant = "grid", stage = null 
         <AddToDelegationButton property={property} />
         <ReportPropertyButton property={property} variant="icon" />
       </div>
+
+      {/* In a delegation: 1 person per bedroom → "3 persons" on the photo */}
+      {stage && Number(property.bedrooms) > 0 && (
+        <span className="absolute bottom-3 right-3 flex items-center gap-1 rounded-lg bg-charcoal/85 px-2 py-1 text-xs font-bold text-white backdrop-blur">
+          <Users className="h-3.5 w-3.5 text-gold" /> {property.bedrooms} {Number(property.bedrooms) === 1 ? "person" : "persons"}
+        </span>
+      )}
+
+      {/* Admin: edit this property straight from the website */}
+      {isAdminUser && (
+        <Link
+          to={`/admin/edit/${property.slug}`}
+          onClick={(e) => e.stopPropagation()}
+          title="Edit property (admin)"
+          className="absolute left-3 top-12 flex items-center gap-1 rounded-full bg-charcoal/85 px-2.5 py-1 text-[11px] font-bold text-white backdrop-blur transition hover:bg-gold"
+        >
+          <Pencil className="h-3 w-3" /> Edit
+        </Link>
+      )}
 
       {/* Price — authorised users only; no public price labels */}
       {full && property.price && (

@@ -382,15 +382,21 @@ export default function AgentDelegationDetail() {
 
                 {/* Header */}
                 <div className="flex items-center gap-4 p-4 sm:p-5">
-                  {info.img && (
-                    info.slug ? (
-                      <Link to={`/property/${info.slug}`} className="shrink-0">
-                        <img loading="lazy" src={info.img} alt="" className="h-16 w-16 rounded-xl object-cover sm:h-20 sm:w-24" />
-                      </Link>
-                    ) : (
-                      <img loading="lazy" src={info.img} alt="" className="h-16 w-16 shrink-0 rounded-xl object-cover sm:h-20 sm:w-24" />
-                    )
-                  )}
+                  {info.img && (() => {
+                    // 1 person per bedroom → "3 persons" label on the photo
+                    const persons = Number(info.beds) > 0 ? Number(info.beds) * (it.units || 1) : 0;
+                    const pic = (
+                      <span className="relative block shrink-0">
+                        <img loading="lazy" src={info.img} alt="" className="h-20 w-24 rounded-xl object-cover sm:h-24 sm:w-32" />
+                        {persons > 0 && (
+                          <span className="absolute inset-x-1 bottom-1 flex items-center justify-center gap-1 rounded-lg bg-charcoal/85 px-1.5 py-0.5 text-[11px] font-bold text-white backdrop-blur">
+                            <Users className="h-3 w-3 text-gold" /> {persons} {persons === 1 ? "person" : "persons"}
+                          </span>
+                        )}
+                      </span>
+                    );
+                    return info.slug ? <Link to={`/property/${info.slug}`} className="shrink-0">{pic}</Link> : pic;
+                  })()}
                   <div className="min-w-0 flex-1">
                     <p className="text-[10px] font-bold uppercase tracking-[0.22em] text-gold">
                       {(info.type || "Residence")}{info.code ? ` · ${info.code}` : ""}

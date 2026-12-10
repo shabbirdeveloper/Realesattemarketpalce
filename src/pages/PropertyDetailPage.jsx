@@ -3,6 +3,7 @@ import { useParams, Link, useNavigate } from "react-router-dom";
 import {
   ArrowLeft,
   Share2,
+  Pencil,
   Heart,
   Download,
   MapPin,
@@ -255,6 +256,12 @@ export default function PropertyDetailPage() {
             <ArrowLeft className="h-5 w-5" />
           </Link>
           <span className="flex-1" />
+          {role === "admin" && (
+            <Link to={`/admin/edit/${property.slug}`} title="Edit property (admin)"
+              className="flex h-[46px] items-center gap-1.5 rounded-full bg-charcoal px-4 text-sm font-bold text-white shadow-[0_2px_10px_#0003] transition hover:bg-gold">
+              <Pencil className="h-4 w-4" /> Edit
+            </Link>
+          )}
           <ReportPropertyButton property={property} variant="icon" className="!h-[46px] !w-[46px] !bg-[#fcfbf7] shadow-[0_2px_10px_#0003]" />
           <Tool onClick={handleShare} aria-label="Share"><Share2 className="h-5 w-5" /></Tool>
           <Tool onClick={() => toggleSaved(property.id)} aria-pressed={saved} aria-label={saved ? "Remove from wishlist" : "Save to wishlist"}>

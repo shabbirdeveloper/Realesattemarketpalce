@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { useLocation, useNavigate } from "react-router-dom";
-import { Search, X, Download, ArrowRight, ChevronLeft, BedDouble, Bath, Users, MapPin, CalendarDays, SlidersHorizontal } from "lucide-react";
+import { Search, X, Download, ArrowRight, ChevronLeft, BedDouble, Bath, Users, MapPin, CalendarDays, SlidersHorizontal, Pencil } from "lucide-react";
 import { useProperties } from "../hooks/useProperties.js";
 import { useAuth } from "../context/AuthContext.jsx";
 import { parseSmartQuery, matchesSmartSpecs, codeSearch, filterProperties, defaultFilters } from "../utils/filterProperties.js";
@@ -111,7 +111,13 @@ function Preview({ p, onOpen }) {
         >
           View <ArrowRight className="h-4 w-4" />
         </button>
-        <div className="col-span-2 pt-1 text-center">
+        <div className="col-span-2 flex items-center justify-center gap-5 pt-1">
+          {role === "admin" && (
+            <button type="button" onClick={() => { onOpen?.(); navigate(`/admin/edit/${p.slug}`); }}
+              className="inline-flex items-center gap-1.5 text-xs font-semibold text-charcoal/55 transition hover:text-gold">
+              <Pencil className="h-3.5 w-3.5" /> Edit
+            </button>
+          )}
           <ReportPropertyButton property={p} variant="link" />
         </div>
       </div>
