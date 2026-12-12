@@ -73,22 +73,49 @@ export function AuthProvider({ children }) {
       setLoading(false);
       return;
     }
-    supabase.auth.getSession().then(async ({ data }) => {
-      const u = data.session?.user ?? null;
-      setUser(u);
-      loadedFor.current = u?.id || null;
-      await loadRole(u);
-      setLoading(false);
-    });
-    const { data: sub } = supabase.auth.onAuthStateChange(async (_e, session) => {
+    let active = true;
+    supabase.auth
+      .getSession()
+      .then(async ({ data }) => {
+        if (!active) return;
+        const u = data.session?.user ?? null;
+        setUser(u);
+        loadedFor.current = u?.id || null;
+        await loadRole(u);
+      })
+      .catch((err) => {
+        // eslint-disable-next-line no-console
+        console.error("Auth init failed:", err);
+      })
+      // Always end the loading state, even if the role lookup failed —
+      // otherwise every guarded page stays on "Loading…" forever.
+      .finally(() => {
+        if (active) setLoading(false);
+      });
+
+    // IMPORTANT: this callback must NOT await any Supabase call.
+    // supabase-js runs it while holding its auth lock (e.g. during the token
+    // refresh on page load). Awaiting a query here waits for that same lock,
+    // which deadlocks every Supabase request and leaves pages stuck on
+    // "Loading…". So the role reload is deferred until the callback returns.
+    const { data: sub } = supabase.auth.onAuthStateChange((_e, session) => {
       const u = session?.user ?? null;
       setUser(u);
       // token refresh / tab focus for the SAME user → nothing to reload
       if ((u?.id || null) === loadedFor.current) return;
       loadedFor.current = u?.id || null;
-      await loadRole(u);
+      setTimeout(() => {
+        if (!active) return;
+        loadRole(u).catch((err) => {
+          // eslint-disable-next-line no-console
+          console.error("Role reload failed:", err);
+        });
+      }, 0);
     });
-    return () => sub.subscription.unsubscribe();
+    return () => {
+      active = false;
+      sub.subscription.unsubscribe();
+    };
   }, [loadRole]);
 
   const signIn = async (email, password) => {
