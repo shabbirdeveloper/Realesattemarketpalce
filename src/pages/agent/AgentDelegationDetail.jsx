@@ -39,9 +39,12 @@ export default function AgentDelegationDetail() {
   const [pimg, setPimg] = useState({}); // property_id -> {img, slug}
 
   const load = async () => {
+    // Fetch the delegation and its quotations at the same time, not one after the other
+    const quotesPromise = listQuotations({ delegationId: id });
+    quotesPromise.catch(() => {}); // handled by the await below
     const data = await getDelegation(id);
     setD(data);
-    setQuotes(await listQuotations({ delegationId: id }));
+    setQuotes(await quotesPromise);
     const items = (data.delegation_items || []).filter((i) => i.status !== "removed");
     for (const it of items) {
       itemPrice(it.id).then((p) => setPrices((m) => ({ ...m, [it.id]: p }))).catch(() => {});

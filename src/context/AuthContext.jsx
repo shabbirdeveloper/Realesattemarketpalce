@@ -9,6 +9,15 @@ import { supabase, isSupabaseConfigured } from "../lib/supabase.js";
  */
 const AuthContext = createContext(null);
 
+/** True when this browser already holds a saved role for this user. */
+function hasSavedAuth(uid) {
+  try {
+    return Boolean(localStorage.getItem(`rb_auth_v1_${uid}`));
+  } catch {
+    return false;
+  }
+}
+
 export function AuthProvider({ children }) {
   const [user, setUser] = useState(null);
   const [role, setRole] = useState(null);
@@ -81,6 +90,10 @@ export function AuthProvider({ children }) {
         const u = data.session?.user ?? null;
         setUser(u);
         loadedFor.current = u?.id || null;
+        // Returning user with a saved role on this device: open the page now
+        // and refresh the role quietly in the background (data access is
+        // still enforced by the database rules, not by this saved copy).
+        if (u && hasSavedAuth(u.id)) setLoading(false);
         await loadRole(u);
       })
       .catch((err) => {
