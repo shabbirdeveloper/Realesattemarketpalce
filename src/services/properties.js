@@ -159,16 +159,29 @@ export async function getPropertyStages() {
   return Object.fromEntries((data || []).map((r) => [r.property_id, r.stage]));
 }
 
+// Supabase returns at most 1000 rows per request → fetch the catalog in pages.
+const PAGE = 1000;
+
 export async function getAllProperties() {
   if (!isSupabaseConfigured) return sampleProperties;
-  const { data, error } = await supabase
-    .from("properties")
-    .select(LIST_SELECT)
-    .order("created_at", { ascending: false })
-    .order("sort_order", { foreignTable: "property_images", ascending: true })
-    .limit(1, { foreignTable: "property_images" });
-  if (error) throw error;
-  return (data || []).map(normalize);
+  const page = (from) =>
+    supabase
+      .from("properties")
+      .select(LIST_SELECT)
+      .order("created_at", { ascending: false })
+      .order("id", { ascending: true }) // stable order so pages never overlap / skip
+      .order("sort_order", { foreignTable: "property_images", ascending: true })
+      .limit(1, { foreignTable: "property_images" })
+      .range(from, from + PAGE - 1);
+
+  const all = [];
+  for (let from = 0; ; from += PAGE) {
+    const { data, error } = await page(from);
+    if (error) throw error;
+    all.push(...(data || []));
+    if (!data || data.length < PAGE) break;
+  }
+  return all.map(normalize);
 }
 
 export async function getPropertyBySlug(slug) {
