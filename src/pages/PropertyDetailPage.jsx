@@ -150,7 +150,7 @@ export default function PropertyDetailPage() {
   const { slug } = useParams();
   const navigate = useNavigate();
   const [pickFormat, pdfPicker] = usePdfFormat(); // Landscape / Portrait (mobile) choice
-  const { property, loading } = useProperty(slug);
+  const { property, loading, error } = useProperty(slug);
   const { properties: allProperties } = useProperties();
   const { isSaved, toggleSaved } = useSaved();
   const { user, role } = useAuth();
@@ -174,6 +174,16 @@ export default function PropertyDetailPage() {
 
   if (loading) {
     return <div className="container-luxe py-32 text-center text-charcoal/50">Loading property…</div>;
+  }
+  if (!property && error) {
+    // the server did not answer (not the same as "this property does not exist")
+    return (
+      <div className="container-luxe py-32 text-center">
+        <h1 className="text-3xl font-semibold text-charcoal">Couldn’t load this property</h1>
+        <p className="mt-3 text-charcoal/60">The server did not respond. Please check your connection and try again.</p>
+        <button type="button" onClick={() => window.location.reload()} className="btn-primary mt-8">Try again</button>
+      </div>
+    );
   }
   if (!property) {
     return (

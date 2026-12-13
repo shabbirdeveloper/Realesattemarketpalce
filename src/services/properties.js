@@ -188,13 +188,17 @@ export async function getPropertyBySlug(slug) {
   if (!isSupabaseConfigured) {
     return sampleProperties.find((p) => p.slug === slug) || null;
   }
+  // limit(1) instead of maybeSingle(): two listings with the same slug
+  // (imports) must still open, not fail with "multiple rows".
   const { data, error } = await supabase
     .from("properties")
     .select(SELECT)
     .eq("slug", slug)
-    .maybeSingle();
+    .order("created_at", { ascending: false })
+    .limit(1);
   if (error) throw error;
-  return data ? normalize(data) : null;
+  if (data?.[0]) return normalize(data[0]);
+  return null;
 }
 
 export async function getFeaturedProperties(limit = 6) {
