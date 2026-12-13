@@ -190,15 +190,22 @@ export async function getPropertyBySlug(slug) {
   }
   // limit(1) instead of maybeSingle(): two listings with the same slug
   // (imports) must still open, not fail with "multiple rows".
-  const { data, error } = await supabase
-    .from("properties")
-    .select(SELECT)
-    .eq("slug", slug)
-    .order("created_at", { ascending: false })
-    .limit(1);
-  if (error) throw error;
-  if (data?.[0]) return normalize(data[0]);
-  return null;
+  const run = (select) =>
+    supabase
+      .from("properties")
+      .select(select)
+      .eq("slug", slug)
+      .order("created_at", { ascending: false })
+      .limit(1);
+  let { data, error } = await run(SELECT);
+  if (error) {
+    // the full record failed (slow / blocked column) → open the page with the lighter column list
+    console.error("[property] full load failed:", error.message || error);
+    const light = await run(LIST_SELECT);
+    if (light.error) throw error;
+    data = light.data;
+  }
+  return data?.[0] ? normalize(data[0]) : null;
 }
 
 export async function getFeaturedProperties(limit = 6) {

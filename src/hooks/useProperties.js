@@ -102,9 +102,18 @@ export function useProperties() {
 }
 
 /** Load a single property by slug. */
+/** The catalog list we already have: in memory, or the copy saved in this browser. */
+let _storedCopy = null; // { uid, list }
+function listCopy() {
+  if (_cache) return _cache;
+  if (!_cacheUser) return [];
+  if (_storedCopy?.uid !== _cacheUser) _storedCopy = { uid: _cacheUser, list: readStored(_cacheUser) || [] };
+  return _storedCopy.list;
+}
+
 export function useProperty(slug) {
   // Show the list copy instantly (if we have it), then swap in the full record.
-  const fromList = () => (_cache || []).find((p) => p.slug === slug) || null;
+  const fromList = () => listCopy().find((p) => p.slug === slug) || null;
   const [property, setProperty] = useState(fromList);
   const [loading, setLoading] = useState(() => !fromList());
   const [complete, setComplete] = useState(false); // true once the FULL record (all photos) is in
@@ -116,8 +125,16 @@ export function useProperty(slug) {
     setProperty(quick);
     setLoading(!quick);
     setComplete(false);
-    getPropertyBySlug(slug)
-      .then((data) => { if (active) { setProperty(data); setComplete(true); } })
+    setError(null);
+    // a server that never answers must not leave the page on "Loading…" forever
+    const slow = new Promise((_, reject) => setTimeout(() => reject(new Error("timeout")), 20000));
+    Promise.race([getPropertyBySlug(slug), slow])
+      .then((data) => {
+        if (!active) return;
+        // keep the list copy if the full record did not come (never blank an open page)
+        setProperty(data || quick);
+        setComplete(true);
+      })
       .catch((e) => { if (active) { setError(e); setComplete(true); } })
       .finally(() => active && setLoading(false));
     return () => {

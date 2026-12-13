@@ -181,6 +181,7 @@ export default function PropertyDetailPage() {
       <div className="container-luxe py-32 text-center">
         <h1 className="text-3xl font-semibold text-charcoal">Couldn’t load this property</h1>
         <p className="mt-3 text-charcoal/60">The server did not respond. Please check your connection and try again.</p>
+        <p className="mt-2 text-xs text-charcoal/40">Details: {String(error?.message || error?.code || error)}</p>
         <button type="button" onClick={() => window.location.reload()} className="btn-primary mt-8">Try again</button>
       </div>
     );
