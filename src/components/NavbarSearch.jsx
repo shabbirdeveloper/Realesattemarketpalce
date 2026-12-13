@@ -404,6 +404,15 @@ export default function NavbarSearch() {
                 q={q || [loc, beds && `${beds} bed`, guests && `${guests} guests`].filter(Boolean).join(" · ")}
                 onClose={close}
                 emptyText="No properties match these choices."
+                headerAction={results.length > 0 && (
+                  <button
+                    type="button"
+                    onClick={toListings}
+                    className="shrink-0 whitespace-nowrap rounded-full bg-gold px-3 py-1.5 text-xs font-bold text-white transition hover:bg-charcoal"
+                  >
+                    View all {results.length}<span className="hidden sm:inline"> results</span>
+                  </button>
+                )}
               />
             )}
           </div>
