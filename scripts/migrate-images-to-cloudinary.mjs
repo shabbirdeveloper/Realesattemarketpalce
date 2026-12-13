@@ -5,7 +5,7 @@
  * Run locally (Node 18+). Secrets stay on your machine:
  *
  *   set SUPABASE_URL=https://YOUR-PROJECT.supabase.co
- *   set SUPABASE_SERVICE_ROLE_KEY=eyJ...
+ *   set SUPABASE_SECRET_KEY=sb_secret_...   (Supabase → Settings → API Keys)
  *   set CLOUDINARY_URL=cloudinary://API_KEY:API_SECRET@lwxckorb
  *   node scripts/migrate-images-to-cloudinary.mjs
  *
@@ -14,11 +14,12 @@
 import crypto from "node:crypto";
 
 const SUPABASE_URL = process.env.SUPABASE_URL;
-const SERVICE_KEY = process.env.SUPABASE_SERVICE_ROLE_KEY;
+// new Supabase keys (sb_secret_…) or the old service_role JWT
+const SERVICE_KEY = process.env.SUPABASE_SECRET_KEY || process.env.SUPABASE_SERVICE_ROLE_KEY;
 const CLD = process.env.CLOUDINARY_URL; // cloudinary://key:secret@cloud
 
 if (!SUPABASE_URL || !SERVICE_KEY || !CLD) {
-  console.error("Missing env. Set SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY, CLOUDINARY_URL first.");
+  console.error("Missing env. Set SUPABASE_URL, SUPABASE_SECRET_KEY (sb_secret_…), CLOUDINARY_URL first.");
   process.exit(1);
 }
 const m = CLD.match(/^cloudinary:\/\/([^:]+):([^@]+)@(.+)$/);
@@ -30,7 +31,8 @@ const sb = (path, opts = {}) =>
     ...opts,
     headers: {
       apikey: SERVICE_KEY,
-      Authorization: `Bearer ${SERVICE_KEY}`,
+      // old JWT keys go in Authorization too; new sb_secret_ keys only in apikey
+      ...(SERVICE_KEY.startsWith("eyJ") ? { Authorization: `Bearer ${SERVICE_KEY}` } : {}),
       "Content-Type": "application/json",
       Prefer: "return=minimal",
       ...(opts.headers || {}),
