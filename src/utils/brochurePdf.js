@@ -2,16 +2,19 @@
  * Property brochure PDF — the ONE design used for every PDF on the site
  * (single property download, wishlist, search / vendor catalogues).
  *
- * Copied 1:1 from the reference brochure "Studio Apartment Stockenstrasse 9":
- * A4 landscape, Cormorant Garamond (titles) + Rubik (labels/body),
+ * Landscape (A4) is copied 1:1 from the reference brochure
+ * "Lakeview Ob dem Seeweg 4": Cormorant Garamond (titles) + Rubik (labels/body),
  * same positions and font sizes (all numbers below are PDF points).
  *
  * Pages per property:
- *   1. Cover        — full photo, title, location, italic line, 3 stat boxes
+ *   1. Cover        — photo on top, title + italic line + stat boxes on the dark band
  *   2. At a glance  — photo left, charcoal panel with numbers + detail rows
- *   3… Rooms        — one page per photo, every photo fills the page
- *   last. Location  — charcoal half (address) + light half (car / foot to Congress)
+ *   3… Rooms        — landscape photo: one per page with a caption band;
+ *                     upright photos: 2 or 3 side by side, each with its caption
+ *   last. Location  — address + travel times left, map right
  * Footer on every page: confidentiality text · "n / total" · QR (Google Maps).
+ *
+ * Portrait (mobile) keeps the "Master Template Davos Properties Mobile" layout.
  */
 import { imgUrl } from "./media.js";
 import { displayAddress } from "./address.js";
@@ -45,6 +48,11 @@ const FOOT_TEXT =
 const EVENT = "WEF DAVOS 2027";
 const EVENT_LINE = "WEF January 2027";
 const DATES = "16 – 23 January 2027";
+const DATES_L = "16-23 January 2027"; // written like the landscape reference
+const RH = 447.8; // room photos fill the top 447.8pt, the caption band sits below
+const COVER_H = 351.8; // cover photo height
+const GAP = 2.25; // dark line between photos that share a page
+const CONGRESS = [46.7966, 9.8243]; // Davos Congress Centre (lat, lng)
 
 /* ---------------- fonts (public/fonts, embedded into the PDF) ---------------- */
 const FONT_FILES = [
@@ -95,6 +103,24 @@ export async function fetchAllPhotos(ids) {
       (map[r.property_id] = map[r.property_id] || []).push({ url: r.url, label: r.label || "" });
     });
   }
+  return map;
+}
+
+/** Map point of each property (public.property_geo) → { id: [lat, lng] }. Missing table / rows → {}. */
+async function fetchGeo(ids) {
+  const map = {};
+  if (!isSupabaseConfigured || !ids.length) return map;
+  try {
+    for (let i = 0; i < ids.length; i += 100) {
+      const { data } = await supabase
+        .from("property_geo")
+        .select("property_id,lat,lng,status")
+        .in("property_id", ids.slice(i, i + 100));
+      (data || []).forEach((r) => {
+        if (r.status === "ok" && r.lat != null && r.lng != null) map[r.property_id] = [Number(r.lat), Number(r.lng)];
+      });
+    }
+  } catch { /* no map → the location page falls back to the text layout */ }
   return map;
 }
 
@@ -245,223 +271,375 @@ function pageBg(pdf) {
   pdf.setFillColor(...C.page);
   pdf.rect(0, 0, W, H, "F");
 }
+function pageNo(pdf, n, total, mobile) {
+  font(pdf, "Rubik", "bold", 9, C.white);
+  if (mobile) pdf.text(`${n} / ${total}`, 272, 527.2, { align: "right" });
+  else pdf.text(`${n} / ${total}`, 769.1, 581.2, { align: "right" });
+}
 function footer(pdf, n, total, qr) {
   pdf.setFillColor(...C.foot);
   pdf.rect(0, PH, W, H - PH, "F");
   font(pdf, "Rubik", "normal", 5.9, C.footText);
   pdf.text(FOOT_TEXT, 22.7, 580.5);
-  font(pdf, "Rubik", "bold", 9, C.white);
-  pdf.text(`${n} / ${total}`, 769.1, 581.2, { align: "right" });
+  if (total) pageNo(pdf, n, total, false);
   if (qr) pdf.addImage(qr, "PNG", 780.8, 564.8, 26.6, 26.6, "qr-" + qr.length, "FAST");
 }
 function img(pdf, data, x, y, w, h, alias) {
   if (data) pdf.addImage(data, "JPEG", x, y, w, h, alias, "FAST");
 }
 
+/* ---------------- landscape pages ("Lakeview Ob dem Seeweg 4") ---------------- */
 function coverPage(pdf, p, ph, ctx) {
   pageBg(pdf);
-  img(pdf, ph?.cover, 0, 0, W, PH, ph?.coverAlias);
-  // top right: place · country · stay dates
-  spaced(pdf, [up(p.location), "SWITZERLAND", up(DATES)].filter(Boolean).join(" \u00b7 "), 796.7, 47.2,
-    { size: 11, cs: 2.53, align: "right", maxW: 640 });
+  img(pdf, ph?.cover, 0, 0, W, COVER_H, ph?.coverAlias);
 
-  // title — up to 2 lines, grows upward from the reference baseline
-  let size = 56;
+  // title — one line on the dark band (long names get a slightly smaller size)
+  let size = 36;
   font(pdf, "Cormorant", "bold", size, C.white);
-  let lines = pdf.splitTextToSize(p.title || "", 750);
-  if (lines.length > 2) { size = 44; pdf.setFontSize(size); lines = pdf.splitTextToSize(p.title || "", 750).slice(0, 2); }
-  lines.forEach((ln, i) => shadowed(pdf, ln, 42.5, 336 - (lines.length - 1 - i) * size * 1.02, { color: C.white }));
+  while (size > 26 && pdf.getTextWidth(p.title || "") > 762) pdf.setFontSize(--size);
+  pdf.text(fit(pdf, p.title || "", 762), 39.7, 392.2);
 
-  pdf.setFillColor(...C.white);
-  pdf.rect(42.8, 357.8, 90.7, 3.7, "F");
+  // italic line: place - kind of property - stay dates
+  font(pdf, "Cormorant", "italic", 15, C.cream);
+  const kind = String(p.propertyType || "").toLowerCase();
+  pdf.text(fit(pdf, [p.location, kind, DATES_L].filter(Boolean).join(" - "), 762), 39.7, 417.8);
 
-  font(pdf, "Cormorant", "bold", 28, C.white);
-  shadowed(pdf, fit(pdf, p.location || "", 700), 42.5, 393.8, { color: C.white });
-
-  font(pdf, "Cormorant", "italic", 17, C.cream);
-  const beds = Number(p.bedrooms) > 0 ? `${p.bedrooms} bedroom${Number(p.bedrooms) === 1 ? "" : "s"}` : p.propertyType || "";
-  shadowed(pdf, [beds, EVENT_LINE].filter(Boolean).join(" \u00b7 "), 42.5, 417.8, { color: C.cream });
-
-  // one wide box: eyebrow · property type · the figures side by side
-  const stats = ctx.stats(p);
-  const bx = 42.8, by = 440.2, bh = 95.3;
-  font(pdf, "Cormorant", "bold", 30, C.white);
-  let need = 14.6;
-  const widths = stats.map(([value, label]) => {
-    font(pdf, "Cormorant", "bold", 30, C.white);
-    const vw = pdf.getTextWidth(String(value) + " ");
-    font(pdf, "Rubik", "bold", 7.99, C.beige);
-    const t = up(label);
-    const lw = pdf.getTextWidth(t) + 2.3 * (t.length - 1);
-    need += vw + lw + 28;
-    return [vw, lw];
-  });
-  const bw = Math.max(369.7, need);
-  pdf.setGState(new pdf.GState({ opacity: 0.349 }));
-  pdf.setFillColor(...C.black);
-  pdf.rect(bx, by, bw, bh, "F");
-  pdf.setGState(new pdf.GState({ opacity: 1 }));
-  pdf.setDrawColor(...C.white);
-  pdf.setLineWidth(0.75);
-  pdf.rect(bx + 0.4, by + 0.4, bw - 0.8, bh - 0.8, "S");
-  spaced(pdf, EVENT, bx + 14.6, 459, { size: 8.5, cs: 2.63 });
-  font(pdf, "Cormorant", "bold", 22, C.white);
-  shadowed(pdf, fit(pdf, p.propertyType || "Property", bw - 30), bx + 14.6, 483.8, { color: C.white });
-  let x = bx + 14.6;
-  stats.forEach(([value, label], k) => {
-    font(pdf, "Cormorant", "bold", 30, C.white);
-    shadowed(pdf, String(value), x, 520.5, { color: C.white });
-    spaced(pdf, up(label), x + widths[k][0], 519.8, { size: 7.99, cs: 2.3 });
-    x += widths[k][0] + widths[k][1] + 28;
+  // outlined stat boxes
+  ctx.coverStats(p).slice(0, 5).forEach(([value, label], k) => {
+    const x = 40.1 + k * 153;
+    pdf.setDrawColor(...C.white);
+    pdf.setLineWidth(0.75);
+    pdf.rect(x, 440.6, 141, 59.3, "S");
+    let s = 26;
+    font(pdf, "Cormorant", "bold", s, C.white);
+    while (s > 15 && pdf.getTextWidth(String(value)) > 113) pdf.setFontSize(--s);
+    pdf.text(fit(pdf, String(value), 113), x + 14.5, 471.8);
+    spaced(pdf, up(label), x + 14.5, 488.2, { size: 8, cs: 2.6, maxW: 116 });
   });
 }
 
 function glancePage(pdf, p, ph, ctx) {
   pageBg(pdf);
   img(pdf, ph?.glance, 0, 0, 312, PH, ph?.glanceAlias);
-  spaced(pdf, `${streetOf(p, ctx.isAdmin)} · ${up(p.location)}`, 354.3, 55.5, { size: 11, cs: 2.57, maxW: 445 });
+  const eyebrow = ph?.glanceLabel ? `PICTURED: ${up(ph.glanceLabel)}` : `${streetOf(p, ctx.isAdmin)} - ${up(p.location)}`;
+  spaced(pdf, eyebrow, 354.3, 50.2, { size: 11, cs: 2.57, maxW: 445 });
   font(pdf, "Cormorant", "bold", 42, C.white);
-  pdf.text("At a glance", 354.3, 99);
+  pdf.text("At a glance", 354.3, 93);
 
   // big numbers
   let x = 354.3;
-  ctx.stats(p).slice(0, 2).forEach(([value, label], k) => {
+  ctx.bigStats(p).forEach(([value, label]) => {
+    if (x > 700) return;
     font(pdf, "Cormorant", "bold", 54, C.white);
-    const v = String(value);
-    pdf.text(v, x, 168);
+    const v = fit(pdf, String(value), 799.5 - x);
+    pdf.text(v, x, 159);
     const nw = pdf.getTextWidth(v);
-    const lw = spaced(pdf, up(label), x, 186, { size: 9, cs: 2.62 });
-    if (k === 0) x = Math.max(450.7, x + Math.max(nw, lw) + 36);
+    const lw = spaced(pdf, up(label), x, 177, { size: 9, cs: 2.62 });
+    x += Math.max(nw, lw) + 36.7;
   });
 
   // detail rows
-  let y = 207.8;
-  for (const [label, value] of ctx.rows(p)) {
-    if (y > 520) break;
+  let y = 196.5;
+  for (const [label, value] of ctx.rowsL(p)) {
+    if (y > 525) break;
     pdf.setFillColor(...C.line);
-    pdf.rect(354, y, 445.5, 0.7, "F");
-    spaced(pdf, up(label), 354.3, y + 18.7, { size: 7.99, cs: 2.63, maxW: 118 });
-    font(pdf, "Rubik", "normal", 12, C.white);
-    pdf.text(fit(pdf, clean(value), 320), 479, y + 19.4);
-    y += 30;
+    pdf.rect(354, y, 445.5, 0.75, "F");
+    spaced(pdf, up(label), 354.3, y + 18, { size: 8, cs: 2.63, maxW: 118 });
+    font(pdf, "Rubik", "normal", 11.5, C.white);
+    pdf.text(fit(pdf, clean(value), 320), 479, y + 18);
+    y += 27.75;
   }
 }
 
-function roomFullPage(pdf, p, photo, label, ctx) {
+/** Eyebrow word for a photo: BEDROOM → SLEEPING, BATHROOM → BATHING, else the label. */
+function roomCategory(label) {
+  const l = String(label || "").trim();
+  if (!l) return "";
+  if (/bed\s?room|schlaf|master|sleep/i.test(l)) return "SLEEPING";
+  if (/bath|shower|dusche|\bwc\b|toilet/i.test(l)) return "BATHING";
+  return up(l.replace(/\s*\d+$/, ""));
+}
+/** Box label: "BEDROOM 3 OF 5" for numbered bedrooms, else like roomTag. */
+function roomTagL(p, label) {
+  const m = /^\s*(?:bed\s?room|schlafzimmer)\s*(\d+)\s*$/i.exec(label || "");
+  const total = Number(p.bedrooms) > 0 ? Number(p.bedrooms) : 0;
+  if (m && total >= Number(m[1])) return `BEDROOM ${m[1]} OF ${total}`;
+  return roomTag(p, label);
+}
+/** "LAKEVIEW - SLEEPING": the street, shortened until it fits the column. */
+function collageEyebrow(pdf, p, isAdmin, tail, maxW) {
+  const full = streetOf(p, isAdmin);
+  const names = [full, full.replace(/\s+\d+\s*\w?$/, ""), full.split(/\s+/)[0]];
+  font(pdf, "Rubik", "bold", 9, C.beige);
+  for (const n of names) {
+    const t = tail ? `${n} - ${tail}` : n;
+    if (pdf.getTextWidth(t) + 2.62 * (t.length - 1) <= maxW) return t;
+  }
+  return tail || names[2];
+}
+
+/** One landscape photo: photo on top, caption band below, label box bottom right. */
+function roomSinglePage(pdf, p, photo, ctx) {
   pageBg(pdf);
-  img(pdf, photo.main, 0, 0, W, PH, photo.alias);
-  const title = label ? titleCase(label) : "Impressions";
+  img(pdf, photo.data, 0, 0, W, RH, photo.alias);
+  const label = photo.label;
+  spaced(pdf, `${streetOf(p, ctx.isAdmin)} - ${roomCategory(label) || up(p.location)}`, 39.7, 474, { size: 10, cs: 2.61, maxW: 620 });
+  font(pdf, "Cormorant", "bold", 32, C.white);
+  pdf.text(fit(pdf, label ? titleCase(label) : "Impressions", 600), 39.7, 505.5);
   const sub = label ? roomLine(label) : "";
-  const dy = sub ? 0 : 24.7; // no italic line → text block sits lower
-  font(pdf, "Rubik", "bold", 10, C.beige);
-  const eb = fit(pdf, `${streetOf(p, ctx.isAdmin)} · ${up(label || p.location)}`, 560, 2.61);
-  shadowed(pdf, eb, 36.8, 471 + dy, { color: C.beige, cs: 2.61 });
-  font(pdf, "Cormorant", "bold", 38, C.white);
-  shadowed(pdf, fit(pdf, title, 600), 36.8, 508.5 + dy, { color: C.white });
   if (sub) {
-    font(pdf, "Cormorant", "italic", 16, C.cream);
-    shadowed(pdf, sub, 36.8, 533.2, { color: C.cream });
+    font(pdf, "Cormorant", "italic", 14, C.cream);
+    pdf.text(sub, 39.7, 528);
   }
   if (label) {
     font(pdf, "Rubik", "bold", 10, C.white);
-    const t = fit(pdf, roomTag(p, label), 200, 2.25);
+    const t = fit(pdf, roomTagL(p, label), 230, 2.25);
     const tw = pdf.getTextWidth(t) + 2.25 * (t.length - 1);
-    const bw = tw + 13.2 + 15.5;
-    const bx = 804.8 - bw;
-    pdf.setGState(new pdf.GState({ opacity: 0.451 }));
-    pdf.setFillColor(...C.black);
-    pdf.rect(bx, 508.5, bw, 27, "F");
-    pdf.setGState(new pdf.GState({ opacity: 1 }));
+    const bw = tw + 13 + 15.6;
+    const bx = 802.1 - bw;
     pdf.setDrawColor(...C.white);
     pdf.setLineWidth(0.75);
-    pdf.rect(bx + 0.4, 508.9, bw - 0.8, 26.2, "S");
-    spaced(pdf, t, bx + 13.2, 525.8, { size: 10, cs: 2.25, color: C.white });
+    pdf.rect(bx, 527.6, bw, 26.3, "S");
+    spaced(pdf, t, bx + 13, 543.8, { size: 10, cs: 2.25, color: C.white });
   }
 }
 
-function roomSplitPage(pdf, p, photo, label, ctx) {
+/** 2 or 3 upright photos side by side, each with its own caption underneath. */
+function roomCollagePage(pdf, p, photos, ctx) {
   pageBg(pdf);
-  img(pdf, photo.bg, 0, 0, W, PH, photo.alias + "-bg");
-  img(pdf, photo.main, 0, 0, 420.7, PH, photo.alias);
-  const title = label ? titleCase(label) : "Impressions";
-  const sub = label ? roomLine(label) : "";
-  const X = 463.5;
-  const maxW = W - X - 34;
-  spaced(pdf, `${streetOf(p, ctx.isAdmin)} · ${up(label || p.location)}`, X, 184.5, { size: 11, cs: 2.6, maxW });
-  font(pdf, "Cormorant", "bold", 52, C.white);
-  const tl = pdf.splitTextToSize(title, maxW).slice(0, 2);
-  tl.forEach((ln, i) => pdf.text(ln, X, 243.8 + i * 52));
-  let dy = (tl.length - 1) * 52;
-  pdf.setFillColor(...C.white);
-  pdf.rect(X, 273.8 + dy, 90.7, 3, "F");
-  if (sub) {
-    font(pdf, "Cormorant", "italic", 21, C.cream);
-    pdf.text(fit(pdf, sub, maxW), X, 316.5 + dy);
-  } else dy -= 42.7;
-  if (label) {
-    font(pdf, "Rubik", "bold", 12, C.white);
-    const t = fit(pdf, roomTag(p, label), maxW - 40, 2.23);
-    const tw = pdf.getTextWidth(t) + 2.23 * (t.length - 1);
-    pdf.setDrawColor(...C.white);
-    pdf.setLineWidth(0.75);
-    pdf.rect(X + 0.4, 354.4 + dy, tw + 17.3 + 20, 32.2, "S");
-    spaced(pdf, t, X + 17.7, 375 + dy, { size: 12, cs: 2.23, color: C.white });
-  }
+  const n = photos.length;
+  const cw = W / n;
+  photos.forEach((photo, k) => img(pdf, photo.data, k * cw, 0, cw, RH, photo.alias));
+  pdf.setFillColor(...C.page);
+  for (let k = 1; k < n; k++) pdf.rect(k * cw - GAP / 3, 0, GAP, RH, "F");
+  photos.forEach((photo, k) => {
+    const x = k * cw + 19.8;
+    const maxW = cw - 19.8 - 14;
+    const label = photo.label;
+    spaced(pdf, collageEyebrow(pdf, p, ctx.isAdmin, roomCategory(label) || up(p.location), maxW), x, 473.2, { size: 9, cs: 2.62, maxW });
+    font(pdf, "Cormorant", "bold", 26, C.white);
+    pdf.text(fit(pdf, label ? titleCase(label) : "Impressions", maxW), x, 500.2);
+    const sub = label ? roomLine(label) : "";
+    if (sub) {
+      font(pdf, "Cormorant", "italic", 12, C.cream);
+      pdf.text(fit(pdf, sub, maxW), x, 519.8);
+    }
+  });
 }
 
 function locationPage(pdf, p, ph, ctx) {
   pageBg(pdf);
-  // left: charcoal with the address · right: light panel with the travel times
-  pdf.setFillColor(241, 235, 223);
-  pdf.rect(420.8, 0, W - 420.8, PH, "F");
-
-  spaced(pdf, "LOCATION", 45.4, 229.5, { size: 10.99, cs: 2.48 });
-  font(pdf, "Cormorant", "bold", 36, C.white);
-  pdf.text(fit(pdf, p.location || "", 340), 45.4, 276);
   const addr = displayAddress(p.address || "", ctx.isAdmin) || "";
   const parts = addr.split(",").map((t) => t.trim()).filter(Boolean);
-  const l1 = parts.length > 1 ? parts.slice(0, -1).join(", ") : parts[0] || p.title || "";
-  const l2 = parts.length > 1 ? `${parts[parts.length - 1]}, Switzerland` : "Switzerland";
-  font(pdf, "Rubik", "normal", 13, C.cream);
-  pdf.text(fit(pdf, l1, 340), 45.4, 316.5);
-  pdf.text(fit(pdf, l2, 340), 45.4, 336.8);
-
+  const first = parts.length > 1 ? parts.slice(0, -1).join(", ") : parts[0] || "";
+  const name = first && !/^\d{4}\b/.test(first) ? first : p.title || "";
+  const place = [parts.length > 1 ? parts[parts.length - 1] : p.location, "Switzerland"].filter(Boolean).join(", ");
   const km = nearbyDistance(p.nearbyPlaces, "congress") || p.distanceFromCityCenter;
   const tr = congressTravel(km);
   const mins = (t) => String(t || "").replace(/[^\d]/g, "");
-  const GREY = [107, 100, 90], INK = [46, 46, 46], RULE = [185, 176, 156];
-  spaced(pdf, tr ? `${mins(tr.drive)} MIN DRIVE \u00b7 CONGRESS CENTRE${km ? " \u00b7 " + up(clean(km)) : ""}` : "CONGRESS CENTRE",
-    466.3, 195.8, { size: 10.99, cs: 2.4, color: GREY, maxW: 330 });
-  const items = [
-    ["BY CAR", tr ? `${mins(tr.drive)} min` : "\u2013"],
-    ["ON FOOT", tr ? `${mins(tr.walk)} min` : "\u2013"],
-  ];
   const prom = nearbyDistance(p.nearbyPlaces, "promenade");
-  if (prom) items.push(["PROMENADE", clean(prom)]);
-  let y = 215.2;
-  items.forEach(([label, value]) => {
-    pdf.setFillColor(...RULE);
-    pdf.rect(466.5, y, 330, 0.8, "F");
-    spaced(pdf, label, 466.3, y + 53.3, { size: 9, cs: 2.53, color: GREY });
-    font(pdf, "Cormorant", "bold", 40, INK);
-    pdf.text(fit(pdf, value, 230), 796.5, y + 53.3, { align: "right" });
-    y += 81;
+
+  if (!ph?.map) {
+    // no map point for this property → address left, travel times on the light panel
+    pdf.setFillColor(241, 235, 223);
+    pdf.rect(420.8, 0, W - 420.8, PH, "F");
+    spaced(pdf, "LOCATION", 45.4, 229.5, { size: 10.99, cs: 2.48 });
+    font(pdf, "Cormorant", "bold", 36, C.white);
+    pdf.text(fit(pdf, p.location || "", 340), 45.4, 276);
+    font(pdf, "Rubik", "normal", 13, C.cream);
+    pdf.text(fit(pdf, name, 340), 45.4, 316.5);
+    pdf.text(fit(pdf, place, 340), 45.4, 336.8);
+    const GREY = [107, 100, 90], INK = [46, 46, 46], RULE = [185, 176, 156];
+    spaced(pdf, tr ? `${mins(tr.drive)} MIN DRIVE \u00b7 CONGRESS CENTRE${km ? " \u00b7 " + up(clean(km)) : ""}` : "CONGRESS CENTRE",
+      466.3, 195.8, { size: 10.99, cs: 2.4, color: GREY, maxW: 330 });
+    const items = [
+      ["BY CAR", tr ? `${mins(tr.drive)} min` : "\u2013"],
+      ["ON FOOT", tr ? `${mins(tr.walk)} min` : "\u2013"],
+    ];
+    if (prom) items.push(["PROMENADE", clean(prom)]);
+    let y = 215.2;
+    items.forEach(([label, value]) => {
+      pdf.setFillColor(...RULE);
+      pdf.rect(466.5, y, 330, 0.8, "F");
+      spaced(pdf, label, 466.3, y + 53.3, { size: 9, cs: 2.53, color: GREY });
+      font(pdf, "Cormorant", "bold", 40, INK);
+      pdf.text(fit(pdf, value, 230), 796.5, y + 53.3, { align: "right" });
+      y += 81;
+    });
+    return;
+  }
+
+  // light panel with the map
+  pdf.setFillColor(241, 235, 223);
+  pdf.rect(312, 0, W - 312, PH, "F");
+  img(pdf, ph.map, 338.2, 62.2, 477.8, 436.6, ph.mapAlias);
+
+  // dark panel: name, place, travel times
+  const rows = [];
+  if (tr) rows.push(["DRIVING", `${mins(tr.drive)} min`], ["WALKING", `${mins(tr.walk)} min`]);
+  if (prom) rows.push(["PROMENADE", clean(prom)]);
+  const park = String(p.parking || "").trim();
+  if (park) rows.push(["PARKING", park]);
+  font(pdf, "Cormorant", "bold", 30, C.white);
+  const lines = pdf.splitTextToSize(name, 232.5).slice(0, 3);
+  const shift = (lines.length - 2) * 30; // reference = 2 title lines
+  const extra = Math.max(0, rows.length - 2) * 26; // more rows → start higher
+  let y = 152.2 - shift / 2 - extra;
+  spaced(pdf, "LOCATION", 39.7, y, { size: 11, cs: 2.48 });
+  font(pdf, "Cormorant", "bold", 30, C.white);
+  lines.forEach((ln, i) => pdf.text(ln, 39.7, y + 42 + i * 30));
+  y += 42 + (lines.length - 1) * 30;
+  font(pdf, "Rubik", "normal", 13, C.cream);
+  pdf.text(fit(pdf, place, 232.5), 39.7, y + 39.8);
+  y += 68.3; // first rule
+  rows.slice(0, 4).forEach(([label, value]) => {
+    pdf.setFillColor(...C.line);
+    pdf.rect(39.8, y, 232.4, 0.75, "F");
+    const big = String(value).length <= 7;
+    const base = y + (big ? 38.3 : 30.7);
+    spaced(pdf, label, 39.7, base, { size: 8.5, cs: 2.63 });
+    font(pdf, "Cormorant", "bold", big ? 30 : 20, C.white);
+    pdf.text(fit(pdf, String(value), 140), 272.2, base, { align: "right" });
+    y += big ? 56.3 : 48.7;
   });
+  if (tr) {
+    font(pdf, "Rubik", "normal", 9.5, [207, 200, 186]);
+    pdf.text("To the Congress Centre", 39.7, y + 19.5);
+  }
 }
 
-function collectionCover(pdf, title, count, ph) {
-  pageBg(pdf);
-  img(pdf, ph?.cover, 0, 0, W, PH, ph?.coverAlias);
-  spaced(pdf, EVENT, 796.7, 47.2, { size: 11, cs: 2.53, align: "right" });
-  font(pdf, "Cormorant", "bold", 46, C.white);
-  const lines = pdf.splitTextToSize(title, 720).slice(0, 2);
-  lines.forEach((ln, i) => shadowed(pdf, ln, 42.5, 368.2 - (lines.length - 1 - i) * 47, { color: C.white }));
-  pdf.setFillColor(...C.white);
-  pdf.rect(42.8, 388.5, 90.7, 3, "F");
-  font(pdf, "Cormorant", "bold", 28, C.white);
-  shadowed(pdf, `${count} ${count === 1 ? "property" : "properties"}`, 42.5, 424.5, { color: C.white });
-  font(pdf, "Cormorant", "italic", 19, C.cream);
-  shadowed(pdf, `Stay ${DATES}`, 42.5, 450, { color: C.cream });
+/* ---------------- static map (OpenStreetMap tiles → one image) ---------------- */
+const _tiles = new Map(); // shared: neighbouring properties reuse the same tiles
+function tile(z, x, y) {
+  const k = `${z}/${x}/${y}`;
+  if (_tiles.size > 600) _tiles.clear();
+  if (!_tiles.has(k)) _tiles.set(k, loadImg(`https://tile.openstreetmap.org/${k}.png`));
+  return _tiles.get(k);
+}
+const merc = (lat, lng, z) => {
+  const n = 256 * 2 ** z;
+  const s = Math.sin((lat * Math.PI) / 180);
+  return [((lng + 180) / 360) * n, (0.5 - Math.log((1 + s) / (1 - s)) / (4 * Math.PI)) * n];
+};
+/** Map showing the property (blue dot) and the Congress Centre. null if the tiles can't be loaded. */
+async function mapImage(pt, wPt, hPt) {
+  try {
+    const K = 1.6; // canvas pixels per PDF point
+    const cw = Math.round(wPt * K);
+    const ch = Math.round(hPt * K);
+    // closest zoom that still shows both points
+    let z = 15, a, b;
+    for (; z > 10; z--) {
+      a = merc(pt[0], pt[1], z);
+      b = merc(CONGRESS[0], CONGRESS[1], z);
+      if (Math.abs(a[0] - b[0]) < cw * 0.6 && Math.abs(a[1] - b[1]) < ch * 0.6) break;
+    }
+    a = merc(pt[0], pt[1], z);
+    b = merc(CONGRESS[0], CONGRESS[1], z);
+    const x0 = (a[0] + b[0]) / 2 - cw / 2;
+    const y0 = (a[1] + b[1]) / 2 - ch / 2;
+    const c = document.createElement("canvas");
+    c.width = cw;
+    c.height = ch;
+    const g = c.getContext("2d");
+    g.fillStyle = "#ece7dc";
+    g.fillRect(0, 0, cw, ch);
+    const jobs = [];
+    for (let tx = Math.floor(x0 / 256); tx <= Math.floor((x0 + cw) / 256); tx++)
+      for (let ty = Math.floor(y0 / 256); ty <= Math.floor((y0 + ch) / 256); ty++)
+        jobs.push(tile(z, tx, ty).then((im) => ({ im, x: tx * 256 - x0, y: ty * 256 - y0 })));
+    const tiles = await Promise.all(jobs);
+    if (!tiles.some((t) => t.im)) return null;
+    tiles.forEach((t) => t.im && g.drawImage(t.im, Math.round(t.x), Math.round(t.y), 256, 256));
+    g.fillStyle = "rgba(255,255,255,0.14)"; // slightly paler, like the reference map
+    g.fillRect(0, 0, cw, ch);
+    // Congress Centre: small ring + name
+    const bx = b[0] - x0, by = b[1] - y0;
+    g.beginPath(); g.arc(bx, by, 6, 0, Math.PI * 2);
+    g.fillStyle = "#ffffff"; g.fill();
+    g.lineWidth = 3; g.strokeStyle = "#2e2e2e"; g.stroke();
+    g.font = "600 15px Arial, Helvetica, sans-serif";
+    g.textBaseline = "middle";
+    const txt = "Congress Centre";
+    const tw = g.measureText(txt).width;
+    const lx = bx + 12 + tw + 8 > cw ? bx - 12 - tw : bx + 12;
+    g.lineWidth = 4; g.strokeStyle = "rgba(255,255,255,0.9)"; g.strokeText(txt, lx, by);
+    g.fillStyle = "#2e2e2e"; g.fillText(txt, lx, by);
+    // the property: blue dot
+    const ax = a[0] - x0, ay = a[1] - y0;
+    g.beginPath(); g.arc(ax, ay, 15, 0, Math.PI * 2);
+    g.fillStyle = "rgba(47,125,225,0.22)"; g.fill();
+    g.beginPath(); g.arc(ax, ay, 9, 0, Math.PI * 2);
+    g.fillStyle = "#2f7de1"; g.fill();
+    g.lineWidth = 3; g.strokeStyle = "#ffffff"; g.stroke();
+    // credit
+    g.font = "11px Arial, Helvetica, sans-serif";
+    const cr = "\u00a9 OpenStreetMap contributors";
+    const crw = g.measureText(cr).width;
+    g.fillStyle = "rgba(255,255,255,0.75)";
+    g.fillRect(cw - crw - 12, ch - 20, crw + 12, 20);
+    g.fillStyle = "#555555";
+    g.fillText(cr, cw - crw - 6, ch - 10);
+    return jpg(c, 0.86);
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Which room photos share a page. A landscape photo gets its own page; upright
+ * photos stand 2 or 3 side by side (photos of the same room stay together).
+ */
+function planRooms(items) {
+  const sizes = (n) => {
+    const out = [];
+    while (n > 4) { out.push(3); n -= 3; }
+    if (n === 4) out.push(2, 2);
+    else if (n) out.push(n);
+    return out;
+  };
+  const pages = [];
+  let i = 0;
+  while (i < items.length) {
+    if (!items[i].portrait) { pages.push([items[i++]]); continue; }
+    let j = i;
+    while (j < items.length && items[j].portrait) j++;
+    const run = items.slice(i, j);
+    // same room 2+ times in a row → its own group; loose photos → mixed groups
+    const groups = [];
+    let k = 0;
+    while (k < run.length) {
+      let e = k + 1;
+      while (run[k].label && e < run.length && run[e].label === run[k].label) e++;
+      if (e - k >= 2) groups.push(run.slice(k, e));
+      else {
+        const g = groups[groups.length - 1];
+        if (g && g.mixed) g.push(run[k]);
+        else {
+          const ng = [run[k]];
+          ng.mixed = true;
+          groups.push(ng);
+        }
+      }
+      k = e;
+    }
+    for (const g of groups) {
+      let at = 0;
+      for (const n of sizes(g.length)) { pages.push(g.slice(at, at + n)); at += n; }
+    }
+    i = j;
+  }
+  // an upright photo alone on a wide page would be cropped hard → put it beside a neighbour
+  for (let k = 0; k < pages.length; k++) {
+    if (pages[k].length !== 1 || !pages[k][0].portrait) continue;
+    const pair = (q) => pages[q] && pages[q].length === 2 && pages[q].every((x) => x.portrait);
+    const solo = (q) => pages[q] && pages[q].length === 1;
+    if (pair(k + 1)) { pages[k + 1].unshift(pages[k][0]); pages.splice(k, 1); k--; }
+    else if (pair(k - 1)) { pages[k - 1].push(pages[k][0]); pages.splice(k, 1); k--; }
+    else if (solo(k + 1)) { pages[k].push(pages[k + 1][0]); pages.splice(k + 1, 1); }
+    else if (solo(k - 1)) { pages[k - 1].push(pages[k][0]); pages.splice(k, 1); k--; }
+  }
+  return pages;
 }
 
 /* ---------------- data for stat boxes / rows ---------------- */
@@ -484,6 +662,46 @@ function makeCtx({ isAdmin, showPrice }) {
         [n(p.bathrooms) ?? "—", n(p.bathrooms) === 1 ? "Bathroom" : "Bathrooms"],
         [n(p.maxGuests) ? `Max. ${p.maxGuests}` : "—", "Persons"],
       ];
+    },
+    // landscape cover boxes: the stats + living space
+    coverStats(p) {
+      const list = this.stats(p).map(([v, l]) => [v, l === "Persons" ? "Guests" : l]);
+      if (COMMERCIAL.includes(p.propertyType)) return list;
+      const m = /(\d[\d.,'\u2019]*(?:\s*[-\u2013]\s*\d[\d.,'\u2019]*)?)/.exec(String(p.size || ""));
+      if (m) list.push([m[1].replace(/\s*[-\u2013]\s*/, "-"), "m\u00b2 living space"]);
+      return list;
+    },
+    // landscape "At a glance": the three big numbers
+    bigStats(p) {
+      const n = (v) => (Number(v) > 0 ? Number(v) : null);
+      if (COMMERCIAL.includes(p.propertyType)) return this.stats(p).slice(0, 2);
+      return [
+        [n(p.bedrooms) ?? "\u2014", n(p.bedrooms) === 1 ? "Bedroom" : "Bedrooms"],
+        [n(p.bathrooms) ?? "\u2014", n(p.bathrooms) === 1 ? "Bathroom" : "Bathrooms"],
+        [n(p.maxGuests) ?? "\u2014", "Max. guests"],
+      ];
+    },
+    // landscape "At a glance" rows (reference order: period first)
+    rowsL(p) {
+      const km = nearbyDistance(p.nearbyPlaces, "congress") || p.distanceFromCityCenter;
+      const tr = congressTravel(km);
+      const desc = String(p.shortDescription || "").split(/(?<=[.!?])\s/)[0];
+      const n = (v) => (Number(v) > 0 ? Number(v) : 0);
+      const count = (v, one) => (n(v) ? `${n(v)} ${one}${n(v) === 1 ? "" : "s"}` : "");
+      const rows = [
+        ["Period", DATES_L],
+        ["Address", displayAddress(p.address || "", isAdmin)],
+        [p.propertyType || "Property", desc || p.propertyType],
+        ["Living space", p.size],
+        ["Bedrooms", count(p.bedrooms, "bedroom")],
+        ["Bathrooms", count(p.bathrooms, "bathroom")],
+        ["Guests", n(p.maxGuests) ? `Maximum ${p.maxGuests} guests` : ""],
+        ["Parking", p.parking],
+        ["Congress", km ? `${clean(km)}${tr ? ` \u00b7 drive ${clean(tr.drive)} \u00b7 walk ${clean(tr.walk)}` : ""}` : ""],
+        ["Promenade", nearbyDistance(p.nearbyPlaces, "promenade")],
+      ];
+      if (showPrice && p.price) rows.push(["Price", /on request/i.test(p.price) ? "On request" : p.price]);
+      return rows.filter(([, v]) => v && String(v).trim());
     },
     rows(p) {
       const km = nearbyDistance(p.nearbyPlaces, "congress") || p.distanceFromCityCenter;
@@ -526,8 +744,7 @@ function mFooter(pdf, n, total, qr) {
   if (qr) pdf.addImage(qr, "PNG", 23.2, 513.8, 22.6, 22.6, "qr-" + qr.length, "FAST");
   font(pdf, "Rubik", "normal", 4, C.footText);
   pdf.splitTextToSize(FOOT_TEXT_M, 192).slice(0, 3).forEach((ln, i) => pdf.text(ln, 53.2, 521.2 + i * 5.3));
-  font(pdf, "Rubik", "bold", 9, C.white);
-  pdf.text(`${n} / ${total}`, 272, 527.2, { align: "right" });
+  if (total) pageNo(pdf, n, total, true);
 }
 
 function mStats(p) {
@@ -693,7 +910,7 @@ async function qrFor(p, isAdmin) {
 const LOC_RE = /exterior|outside|building|view|house|chalet|facade|aussen/i;
 
 /** Load + prepare every image a property needs (format: "landscape" | "portrait"). */
-async function preparePhotos(p, gallery, scale, tick, format = "landscape") {
+async function preparePhotos(p, gallery, scale, tick, format = "landscape", geo = null) {
   const id = String(p.id || p.slug || Math.random()).slice(0, 12) + format[0];
   const out = { rooms: [] };
   const list = gallery.length ? gallery : [];
@@ -727,19 +944,30 @@ async function preparePhotos(p, gallery, scale, tick, format = "landscape") {
     return out;
   }
 
-  out.cover = jpg(coverCanvas(first, W * S, PH * S, shadeCover));
+  out.cover = jpg(coverCanvas(first, W * S, COVER_H * S));
   out.glance = jpg(coverCanvas(loaded[1] || first, 312 * S, PH * S));
+  out.glanceLabel = labelOf(list.length > 1 ? 1 : 0);
+  const items = [];
   for (let i = 2; i < list.length; i++) {
-    const im = loaded[i]; // null if it failed to load → page still kept (dark), so numbering stays right
-    const label = labelOf(i);
-    // every photo fills the whole page
-    out.rooms.push({ kind: "full", label, alias: `r-${id}-${i}`, main: jpg(coverCanvas(im, W * S, PH * S, shadeBottom)) });
+    const im = loaded[i]; // null if it failed to load → page still kept (dark)
+    items.push({ i, im, label: labelOf(i), portrait: !!im && im.naturalHeight > im.naturalWidth * 1.05 });
   }
-  // (the location page has no photo in this design)
+  out.pages = planRooms(items).map((group) =>
+    group.map((it) => ({
+      label: it.label,
+      alias: `r-${id}-${it.i}`,
+      data: jpg(coverCanvas(it.im, (W / group.length) * S, RH * S)),
+    }))
+  );
+  if (geo) {
+    out.map = await mapImage(geo, 477.8, 436.6);
+    out.mapAlias = `m-${id}`;
+  }
   return out;
 }
 
-const pagesFor = (gallery) => 2 + Math.max(0, gallery.length - 2) + 1;
+/** Pages one prepared property needs (cover + at a glance + rooms + location). */
+const pagesOf = (ph, mobile) => 2 + (mobile ? ph.rooms.length : ph.pages.length) + 1;
 
 function drawProperty(pdf, p, ph, ctx, state, format) {
   const mobile = format === "portrait";
@@ -750,12 +978,15 @@ function drawProperty(pdf, p, ph, ctx, state, format) {
   const foot = () => (mobile ? mFooter : footer)(pdf, state.n, state.total, ph.qr);
   add(); (mobile ? mCoverPage : coverPage)(pdf, p, ph, ctx); foot();
   add(); (mobile ? mGlancePage : glancePage)(pdf, p, ph, ctx); foot();
-  for (const r of ph.rooms) {
-    add();
-    if (mobile) mPhotoPage(pdf, p, r, ctx);
-    else if (r.kind === "split") roomSplitPage(pdf, p, r, r.label, ctx);
-    else roomFullPage(pdf, p, r, r.label, ctx);
-    foot();
+  if (mobile) {
+    for (const r of ph.rooms) { add(); mPhotoPage(pdf, p, r, ctx); foot(); }
+  } else {
+    for (const group of ph.pages) {
+      add();
+      if (group.length === 1) roomSinglePage(pdf, p, group[0], ctx);
+      else roomCollagePage(pdf, p, group, ctx);
+      foot();
+    }
   }
   add(); (mobile ? mLocationPage : locationPage)(pdf, p, ph, ctx); foot();
 }
@@ -840,6 +1071,10 @@ function drawIndexPage(pdf, entries, offset, count, { mobile, page, pages, title
   });
 }
 
+/** Map point: the stored one, else lat/lng on the property itself. */
+const pointOf = (p, geo) =>
+  geo[p.id] || (Number.isFinite(Number(p.lat)) && Number.isFinite(Number(p.lng)) && p.lat != null && p.lng != null ? [Number(p.lat), Number(p.lng)] : null);
+
 /* ================= public API ================= */
 // format: "landscape" (A4) | "portrait" (mobile, 108 × 192 mm)
 
@@ -852,9 +1087,10 @@ export async function downloadBrochure(property, { isAdmin = false, showPrice = 
   let done = 0;
   onProgress(0, gallery.length || 1);
   const scale = format === "portrait" ? 3 : 2;
-  const ph = await preparePhotos(property, gallery, scale, () => onProgress(++done, gallery.length || 1), format);
+  const geo = format === "portrait" ? null : pointOf(property, await fetchGeo([property.id]));
+  const ph = await preparePhotos(property, gallery, scale, () => onProgress(++done, gallery.length || 1), format, geo);
   ph.qr = await qrFor(property, isAdmin);
-  const state = { n: 0, total: pagesFor(gallery) };
+  const state = { n: 0, total: pagesOf(ph, format === "portrait") };
   drawProperty(pdf, property, ph, makeCtx({ isAdmin, showPrice }), state, format);
   const name = `${property.title || "property"} ${property.location || ""} WEF 2027${format === "portrait" ? " Mobile" : ""}`
     .replace(/[\\/:*?"<>|]+/g, "").replace(/\s+/g, " ").trim();
@@ -886,29 +1122,26 @@ export async function downloadCatalogue(properties, {
   const ctx = makeCtx({ isAdmin, showPrice });
   const big = properties.length > 15; // keep big catalogues light
   const scale = mobile ? (big ? 2 : 2.4) : big ? 1.3 : 1.6;
-  // ---- page plan: page 1 = vendor / title + contents list · then each property ----
+  const geo = mobile ? {} : await fetchGeo(properties.map((p) => p.id));
+  // ---- page plan: page 1.. = vendor / title + contents list · then each property ----
+  // (how many pages a property needs is only known once its photos are loaded,
+  //  so the contents pages are kept empty first and filled in at the end)
   const perIndex = mobile ? 17 : 38;
   const indexPages = Math.max(1, Math.ceil(properties.length / perIndex));
   const startPage = [];
-  let cursor = indexPages + 1;
-  galleries.forEach((g, i) => { startPage[i] = cursor; cursor += pagesFor(g); });
-  const state = { n: 0, total: cursor - 1 };
-
-  // ---- contents: every property, clickable → jumps to its pages ----
-  const entries = properties.map((p, i) => ({ p, page: startPage[i] }));
+  const state = { n: 0, total: 0 };
   for (let k = 0; k < indexPages; k++) {
     if (k > 0) pdf.addPage(mobile ? [MW, MH] : [W, H], mobile ? "portrait" : "landscape");
     state.n++;
-    drawIndexPage(pdf, entries.slice(k * perIndex, (k + 1) * perIndex), k * perIndex, properties.length, { mobile, page: k + 1, pages: indexPages, title });
-    (mobile ? mFooter : footer)(pdf, state.n, state.total, null);
   }
   try { pdf.outline.add(null, "Contents", { pageNumber: 1 }); } catch { /* outline optional */ }
 
   for (let i = 0; i < properties.length; i++) {
     if (shouldStop()) throw new Error("cancelled");
     const p = properties[i];
-    const ph = await preparePhotos(p, galleries[i], scale, () => onProgress(++done, totalImgs), format);
+    const ph = await preparePhotos(p, galleries[i], scale, () => onProgress(++done, totalImgs), format, mobile ? null : pointOf(p, geo));
     ph.qr = await qrFor(p, isAdmin);
+    startPage[i] = state.n + 1;
     drawProperty(pdf, p, ph, ctx, state, format);
     // "← Contents" link on the property's cover, and a bookmark in the PDF sidebar
     const back = 1 + Math.floor(i / perIndex);
@@ -918,11 +1151,25 @@ export async function downloadCatalogue(properties, {
       spaced(pdf, "\u2039 CONTENTS", 17.8, 43.5, { size: 6.49, cs: 1.6 });
       pdf.link(0, 0, 150, 60, { pageNumber: back });
     } else {
-      spaced(pdf, "\u2039 CONTENTS", 42.5, 47.2, { size: 11, cs: 2.53 });
+      font(pdf, "Rubik", "bold", 11, C.white);
+      shadowed(pdf, "\u2039 CONTENTS", 42.5, 47.2, { color: C.white, cs: 2.53 });
       pdf.link(0, 0, 240, 70, { pageNumber: back });
     }
     pdf.setPage(last);
     try { pdf.outline.add(null, `${p.vendorCode ? p.vendorCode + " · " : ""}${p.title}`, { pageNumber: startPage[i] }); } catch { /* ignore */ }
+  }
+
+  // ---- contents: every property, clickable → jumps to its pages ----
+  const entries = properties.map((p, i) => ({ p, page: startPage[i] }));
+  for (let k = 0; k < indexPages; k++) {
+    pdf.setPage(k + 1);
+    drawIndexPage(pdf, entries.slice(k * perIndex, (k + 1) * perIndex), k * perIndex, properties.length, { mobile, page: k + 1, pages: indexPages, title });
+    (mobile ? mFooter : footer)(pdf, k + 1, 0, null);
+  }
+  // ---- page numbers ("n / total") now that the total is known ----
+  for (let n = 1; n <= state.n; n++) {
+    pdf.setPage(n);
+    pageNo(pdf, n, state.n, mobile);
   }
   pdf.save(mobile ? filename.replace(/\.pdf$/i, "-mobile.pdf") : filename);
 }
