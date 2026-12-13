@@ -156,13 +156,12 @@ export default function PropertyDetailPage() {
   const { user, role } = useAuth();
   const { full } = useFullAccess();
   const [lightbox, setLightbox] = useState(null); // photo index or null
-  const [mapOn, setMapOn] = useState(false);
   const [shot, setShot] = useState(0);
   const trackRef = useRef(null);
   const coverRef = useRef(null);
   const [compact, setCompact] = useState(false); // v28: slim title bar once the cover scrolls away
 
-  useEffect(() => { setMapOn(false); setShot(0); }, [slug]);
+  useEffect(() => { setShot(0); }, [slug]);
   useEffect(() => {
     const on = () => {
       const el = coverRef.current;
@@ -572,30 +571,14 @@ export default function PropertyDetailPage() {
           <h2 className="mb-3.5 text-[clamp(24px,2.6vw,34px)] font-bold tracking-[-0.025em]">Where you’ll be</h2>
           <p className="font-medium text-charcoal/60">{mapQuery}</p>
           <div className="mt-[18px] h-[300px] overflow-hidden rounded-[20px] bg-mist md:h-[420px]">
-            {mapOn ? (
-              <iframe
-                title={`Map of ${mapQuery}`}
-                className="h-full w-full border-0"
-                loading="lazy"
-                referrerPolicy="no-referrer"
-                src={`https://maps.google.com/maps?q=${encodeURIComponent(mapQuery)}&z=16&output=embed`}
-              />
-            ) : (
-              <div
-                className="grid h-full place-content-center justify-items-center gap-3 p-5 text-center"
-                style={{
-                  background:
-                    "repeating-linear-gradient(28deg,transparent 0 58px,#e0dbd0 58px 61px),repeating-linear-gradient(118deg,transparent 0 86px,#e0dbd0 86px 88px),#e7e2d7",
-                }}
-              >
-                <MapPin className="h-11 w-11 fill-charcoal text-white" />
-                <b className="bg-mist px-2.5">{property.title}</b>
-                <button type="button" onClick={() => setMapOn(true)} className="rounded-full bg-charcoal px-[30px] py-[15px] text-[15px] font-bold text-white hover:bg-gold">
-                  Show map
-                </button>
-                <small className="bg-mist px-2 text-charcoal/60">Loads Google Maps</small>
-              </div>
-            )}
+            {/* Map loads by itself (lazy: only when you scroll near it) */}
+            <iframe
+              title={`Map of ${mapQuery}`}
+              className="h-full w-full border-0"
+              loading="lazy"
+              referrerPolicy="no-referrer"
+              src={`https://maps.google.com/maps?q=${encodeURIComponent(mapQuery)}&z=16&output=embed`}
+            />
           </div>
           <a
             href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(mapQuery)}`}
