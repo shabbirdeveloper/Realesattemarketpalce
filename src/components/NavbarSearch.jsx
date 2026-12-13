@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { useLocation, useNavigate } from "react-router-dom";
-import { Search, X, Download, ArrowRight, ChevronLeft, BedDouble, Bath, Users, MapPin, CalendarDays, SlidersHorizontal, Pencil } from "lucide-react";
+import { Search, X, Download, ArrowRight, ChevronLeft, BedDouble, Bath, Users, MapPin, CalendarDays, SlidersHorizontal, Pencil, Camera } from "lucide-react";
 import { useProperties } from "../hooks/useProperties.js";
 import { useAuth } from "../context/AuthContext.jsx";
 import { parseSmartQuery, matchesSmartSpecs, codeSearch, filterProperties, defaultFilters } from "../utils/filterProperties.js";
@@ -265,6 +265,28 @@ export default function NavbarSearch() {
   const [guests, setGuests] = useState("");
   const [beds, setBeds] = useState("");
   const hasFilters = !!(loc || guests || beds);
+  // Photo search: upload a picture → the properties that have this photo
+  const [photo, setPhoto] = useState(null); // { name, preview, ids: [...], busy, error }
+  const fileRef = useRef(null);
+  const pickPhoto = async (file) => {
+    if (!file) return;
+    const preview = URL.createObjectURL(file);
+    setQ("");
+    setPhoto({ name: file.name, preview, ids: [], busy: true, error: "" });
+    try {
+      const { findByPhoto } = await import("../utils/photoHash.js");
+      const hits = await findByPhoto(file);
+      setPhoto({ name: file.name, preview, ids: hits.map((h) => h.propertyId), busy: false, error: "" });
+    } catch (e) {
+      setPhoto({ name: file.name, preview, ids: [], busy: false, error: e.message || "Photo search failed." });
+    }
+  };
+  const photoResults = useMemo(() => {
+    if (!photo?.ids?.length) return [];
+    const byId = new Map(properties.map((p) => [p.id, p]));
+    return photo.ids.map((id) => byId.get(id)).filter(Boolean);
+  }, [photo, properties]);
+
   const results = useMemo(() => {
     const base = hasFilters
       ? filterProperties(properties, { ...defaultFilters, location: loc, guests, bedrooms: beds })
@@ -309,7 +331,7 @@ export default function NavbarSearch() {
   // Full-screen search: the whole page is dimmed while open; the results
   // box (under the navbar) appears as soon as something is typed.
   const sel = "h-9 w-full min-w-0 cursor-pointer appearance-none truncate border-0 bg-transparent p-0 pr-4 text-[15px] font-medium text-charcoal outline-none focus:ring-0";
-  const showResults = !!q.trim() || hasFilters;
+  const showResults = !!q.trim() || hasFilters || !!photo;
   const panel = open && (
     <div className="fixed inset-x-0 bottom-0 top-[58px] z-[45] bg-[#0b171c80] backdrop-blur-[2px] md:top-[84px]" onMouseDown={close}>
       <div
@@ -361,12 +383,29 @@ export default function NavbarSearch() {
             aria-label="Search results"
             className="flex min-h-0 flex-1 flex-col overflow-hidden rounded-[24px] border border-[#e0dbd0] bg-[#fcfbf7] shadow-[0_18px_50px_#1a1a1a40]"
           >
-            <SearchResults
-              results={results}
-              q={q || [loc, beds && `${beds} bed`, guests && `${guests} guests`].filter(Boolean).join(" · ")}
-              onClose={close}
-              emptyText="No properties match these choices."
-            />
+            {photo && !q.trim() ? (
+              <>
+                <div className="flex shrink-0 items-center gap-3 border-b border-[#e0dbd0] px-4 py-2.5">
+                  <img src={photo.preview} alt="" className="h-10 w-14 rounded-lg object-cover" />
+                  <p className="min-w-0 flex-1 truncate text-sm font-semibold text-charcoal">
+                    {photo.busy ? "Looking for this photo…" : photo.error ? photo.error
+                      : photoResults.length ? `Found in ${photoResults.length} ${photoResults.length === 1 ? "property" : "properties"}`
+                      : "No property has this photo."}
+                  </p>
+                  <button type="button" onClick={() => setPhoto(null)} className="text-xs font-bold text-charcoal/55 hover:text-charcoal">Clear</button>
+                </div>
+                {!photo.busy && !photo.error && photoResults.length > 0 && (
+                  <SearchResults results={photoResults} q={`photo:${photo.name}`} onClose={close} />
+                )}
+              </>
+            ) : (
+              <SearchResults
+                results={results}
+                q={q || [loc, beds && `${beds} bed`, guests && `${guests} guests`].filter(Boolean).join(" · ")}
+                onClose={close}
+                emptyText="No properties match these choices."
+              />
+            )}
           </div>
         )}
       </div>
@@ -393,12 +432,19 @@ export default function NavbarSearch() {
           <input
             ref={inputRef}
             value={q}
-            onChange={(e) => setQ(e.target.value)}
+            onChange={(e) => { setQ(e.target.value); if (photo) setPhoto(null); }}
             placeholder="Search name, street, type, vendor (EW) or code (EW-22)…"
             className="h-full min-w-0 flex-1 border-0 bg-transparent text-base font-medium text-charcoal outline-none placeholder:text-charcoal/45 focus:ring-0 focus-visible:!ring-0 focus-visible:!ring-offset-0"
             autoComplete="off"
             enterKeyHint="search"
           />
+          {/* 📷 search by picture */}
+          <input ref={fileRef} type="file" accept="image/*" className="hidden"
+            onChange={(e) => { pickPhoto(e.target.files?.[0]); e.target.value = ""; }} />
+          <button type="button" onClick={() => fileRef.current?.click()} aria-label="Search by photo" title="Search by photo"
+            className="grid h-9 w-9 shrink-0 place-items-center rounded-full border border-[#e0dbd0] text-charcoal transition hover:border-gold hover:text-gold">
+            <Camera className="h-4 w-4" />
+          </button>
           <button type="button" onClick={close} aria-label="Close search" className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-mist">
             <X className="h-4 w-4" />
           </button>

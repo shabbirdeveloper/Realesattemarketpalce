@@ -199,18 +199,36 @@ export async function getMyProperties(agentId) {
 // ---------------- WRITES (admin) ----------------
 
 async function replaceChildren(propertyId, gallery = [], nearbyPlaces = []) {
+  // keep photo fingerprints of photos that stay (no need to compute them again)
+  const known = {};
+  const { data: old, error: oldErr } = await supabase
+    .from("property_images").select("url,phash").eq("property_id", propertyId);
+  const hasHashCol = !oldErr;
+  (old || []).forEach((r) => { if (r.phash != null) known[r.url] = r.phash; });
+
   await supabase.from("property_images").delete().eq("property_id", propertyId);
   await supabase.from("nearby_places").delete().eq("property_id", propertyId);
 
   const images = gallery
     .filter((g) => (typeof g === "string" ? g : g.url))
-    .map((g, i) => ({
-      property_id: propertyId,
-      url: typeof g === "string" ? g : g.url,
-      label: typeof g === "string" ? null : g.label || null,
-      sort_order: i,
-    }));
+    .map((g, i) => {
+      const url = typeof g === "string" ? g : g.url;
+      return {
+        property_id: propertyId,
+        url,
+        label: typeof g === "string" ? null : g.label || null,
+        sort_order: i,
+        ...(hasHashCol && known[url] != null ? { phash: known[url] } : {}),
+      };
+    });
   if (images.length) await supabase.from("property_images").insert(images);
+
+  // new photos → fingerprint them in the background (photo search)
+  if (hasHashCol) {
+    import("../utils/photoHash.js")
+      .then(({ fillMissingHashes }) => fillMissingHashes({ propertyId }))
+      .catch(() => { /* photo search not set up yet — fine */ });
+  }
 
   const places = (nearbyPlaces || [])
     .filter((n) => n.name)

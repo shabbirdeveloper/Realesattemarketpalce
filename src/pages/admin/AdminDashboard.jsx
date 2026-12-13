@@ -8,6 +8,7 @@ import { BedDouble, Bath, Users, MapPin, Car, Footprints } from "lucide-react";
 import { nearbyDistance, congressTravel } from "../../components/SpecGrid.jsx";
 import ReportPropertyButton from "../../components/ReportPropertyButton.jsx";
 import SitePdfExport from "../../components/admin/SitePdfExport.jsx";
+import PhotoHashCard from "../../components/admin/PhotoHashCard.jsx";
 
 /** Quick facts under the name: beds · baths · guests · Congress distance (drive / walk). */
 function Facts({ p }) {
@@ -75,6 +76,8 @@ export default function AdminDashboard() {
           </Link>
         </div>
       </div>
+
+      {isSupabaseConfigured && <PhotoHashCard />}
 
       {!isSupabaseConfigured && (
         <div className="mb-6 flex items-start gap-2 rounded-xl bg-gold/10 px-4 py-3 text-sm text-gold">
