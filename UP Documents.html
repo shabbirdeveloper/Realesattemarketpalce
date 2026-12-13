@@ -1,0 +1,401 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<title>WEF Davos 2027 · Delegation documents</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,500&family=Rubik:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* =====================================================================
+   THEME  – change colours/fonts here and every document follows
+   ===================================================================== */
+:root{
+  --red:#B64455; --red-dark:#8f2f3d; --pink:#FBF0F1; --pink-line:#E8D3D6;
+  --ink:#222; --muted:#555; --yellow:#FFF4C2;
+  --charcoal:#2E2E2E; --head-dark:#45444A; --footer:#1B1B1B;
+  --serif:'Cormorant Garamond',Georgia,serif; --sans:'Rubik','Segoe UI',Arial,sans-serif;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:var(--sans);color:var(--ink);background:#e9e6e6;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+
+/* ---------- screen toolbar ---------- */
+.bar{position:sticky;top:0;z-index:10;background:#fff;border-bottom:2px solid var(--red);padding:10px 16px;display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.bar b{font-family:var(--serif);font-size:20px;margin-right:12px}
+.bar button{font:500 13px var(--sans);border:1px solid var(--red);background:#fff;color:var(--red);padding:7px 12px;cursor:pointer}
+.bar button:hover,.bar button.on{background:var(--red);color:#fff}
+.bar .sp{flex:1}.bar .pdf{background:var(--red);color:#fff}
+.hint{font-size:12px;color:var(--muted);padding:6px 16px;background:#fff}
+
+/* ---------- pages ---------- */
+.doc{display:none}.doc.show{display:block}
+.pg{position:relative;overflow:hidden;background:#fff;margin:18px auto;box-shadow:0 2px 12px rgba(0,0,0,.2);page-break-after:always;break-after:page}
+.portrait .pg{width:210mm;height:297mm}
+.landscape .pg{width:297mm;height:210mm}
+@page{size:A4 portrait;margin:0}
+@page land{size:A4 landscape;margin:0}
+.landscape{page:land}
+
+/* ---------- shared parts ---------- */
+.top{height:17mm;background:var(--red);color:#fff;display:flex;align-items:center;padding:0 14mm;position:relative;font-family:var(--serif);font-size:21pt;font-weight:700}
+.top:after{content:'';position:absolute;right:0;top:0;width:62mm;height:100%;background:var(--head-dark);clip-path:polygon(22mm 0,100% 0,100% 100%,0 100%)}
+.top .ref{position:absolute;right:14mm;top:0;height:100%;display:flex;align-items:center;z-index:2;color:#fff;font:400 8pt var(--sans)}
+.body{padding:7mm 14mm 0}
+h1{font-family:var(--serif);font-weight:700;font-size:28pt;line-height:1.05}
+h2{font-family:var(--serif);font-weight:700;font-size:21pt;line-height:1.1}
+.sub{font-family:var(--serif);color:var(--red);font-size:13pt;margin:1.5mm 0 4mm;line-height:1.25}
+.lab{font:600 6.5pt var(--sans);letter-spacing:.22em;text-transform:uppercase;color:var(--red);margin-bottom:1.2mm}
+.val{font-size:10pt;font-weight:500;line-height:1.4}
+.row2{display:flex;justify-content:space-between;gap:10mm;margin-bottom:4mm}
+.r{text-align:right}
+p{font-size:9pt;line-height:1.5;margin-bottom:2.4mm}
+.small{font-size:7.6pt;color:#444;line-height:1.4}
+.panel{background:var(--pink);border-left:1.2mm solid var(--red);padding:3mm 6mm;display:flex;gap:10mm;margin-bottom:4mm}
+.panel .v2{font-family:var(--serif);font-size:12pt;font-weight:600;margin-top:.5mm}
+.adv{background:var(--yellow);border-left:1.2mm solid var(--red);padding:2.5mm 6mm;margin:3mm 0;font-size:9pt;line-height:1.45}
+.adv b{font-family:var(--serif);font-size:15pt;color:var(--red)}
+table{width:100%;border-collapse:collapse;margin:1mm 0 3mm}
+th{background:var(--pink);font:600 6.5pt var(--sans);letter-spacing:.2em;text-transform:uppercase;color:var(--red);text-align:left;padding:2.2mm 3mm}
+td{font-size:8.8pt;padding:1.7mm 3mm;border-bottom:1px solid var(--pink-line);vertical-align:top;line-height:1.35}
+td.k{font-weight:600;width:34mm}
+td.n,th.n{text-align:right;white-space:nowrap}
+tr.grp td{background:var(--pink);font-weight:600}
+tr.tot td{font-weight:600;border-top:1.5px solid var(--red)}
+.banner{background:var(--red);color:#fff;display:flex;justify-content:space-between;padding:2.6mm 4mm;font-family:var(--serif);font-size:15pt;font-weight:700}
+.ft{position:absolute;left:14mm;right:14mm;bottom:8mm;border-top:1.2px solid var(--red);padding-top:2.5mm;display:flex;justify-content:space-between;align-items:flex-end;gap:6mm}
+.ft .t{font-size:5.6pt;line-height:1.45;color:#444}
+.ft .n{font:600 8pt var(--sans);color:var(--red);text-align:right}
+.qr{width:15mm;height:15mm;margin-left:auto;margin-bottom:1mm;background:repeating-conic-gradient(var(--charcoal) 0 25%,#fff 0 50%) 0 0/3mm 3mm}
+.tc ol{list-style:lower-alpha;margin:0 0 0 6mm}.tc li{font-size:7.7pt;line-height:1.4;margin-bottom:.8mm}
+.tc h3{font:600 6.8pt var(--sans);letter-spacing:.2em;text-transform:uppercase;color:var(--red);margin:2.6mm 0 1mm}
+.sign{background:var(--pink);border-left:1.2mm solid var(--red);padding:3mm 6mm;margin-top:3mm;height:24mm}
+
+/* ---------- landscape (properties / venue): same theme as the proposal ---------- */
+.cover,.glance,.loc,.beige{height:170mm}
+.cover{display:flex}
+.cover .l{width:58%;background:#fff;padding:12mm 12mm 0 16mm}
+.cover .l h1{font-size:50pt}.cover .l .sub{font-size:17pt;max-width:150mm;font-style:italic}
+.cover .l .rule{width:30mm;height:1.2mm;background:var(--red);margin:6mm 0}
+.cover .l .cap{font:600 8.5pt var(--sans);letter-spacing:.3em;text-transform:uppercase;color:var(--red);margin-bottom:6mm}
+.stats{display:flex;gap:6mm;margin-top:10mm}.stat{background:var(--pink);border-left:1.2mm solid var(--red);padding:4mm 6mm;min-width:38mm}
+.stat b{display:block;font-family:var(--serif);font-size:26pt;color:var(--ink)}.stat span{font:600 7pt var(--sans);letter-spacing:.2em;text-transform:uppercase;color:var(--red)}
+.cover .rt{width:42%}.cover .rt .photo{height:100%}
+.glance .ph{width:52%;float:left;height:100%}.glance .ph .photo{height:100%}.glance .pn{width:48%;float:left;height:100%;background:#fff;padding:14mm 14mm 0}
+.glance .big{display:flex;gap:12mm;margin:5mm 0 6mm}.glance .big b{display:block;font-family:var(--serif);font-size:46pt;line-height:1;color:var(--red)}.glance .big span{font:600 7pt var(--sans);letter-spacing:.2em;text-transform:uppercase;color:var(--ink)}
+.glance .rw{display:flex;justify-content:space-between;background:var(--pink);border-bottom:1px solid #fff;padding:3.2mm 5mm;font-size:10pt}.glance .rw i{font:600 7pt var(--sans);letter-spacing:.2em;text-transform:uppercase;font-style:normal;color:var(--red)}
+.photo{position:relative;background:#e2d6d8;overflow:hidden}
+.photo img{width:100%;height:100%;object-fit:cover;display:block}
+.photo .ph-hint{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;text-align:center;font:500 11pt var(--sans);color:#7a5f64;cursor:pointer;border:2px dashed #b9959b;margin:6mm}
+.photo.has .ph-hint{display:none}
+.fullphoto .photo{height:140mm}
+.capband{height:42mm;background:var(--red);color:#fff;padding:0 14mm;display:flex;justify-content:space-between;align-items:center}
+.capband .c{font:600 8pt var(--sans);letter-spacing:.3em;text-transform:uppercase;color:#fff;opacity:.85;margin-bottom:1.5mm}
+.capband .tt{font-family:var(--serif);font-size:30pt;font-weight:700;line-height:1.1}
+.badge{border:1px solid #fff;padding:2.5mm 5mm;font:600 8pt var(--sans);letter-spacing:.2em;text-transform:uppercase}
+.loc{display:flex}.loc .pn{width:36%;background:var(--pink);border-left:1.2mm solid var(--red);padding:16mm 12mm}.loc .mp{width:64%;position:relative;background:#f4ebec}
+.loc .pn .m{font-family:var(--serif);font-size:52pt;font-weight:700;line-height:1;margin:6mm 0 1mm;color:var(--red)}
+.tag{position:absolute;left:10mm;bottom:10mm;background:var(--red);color:#fff;padding:3mm 6mm;font:500 9pt var(--sans)}
+.beige{padding:10mm 14mm}.beige .cat{background:var(--red);color:#fff;padding:3mm 5mm;font:600 8pt var(--sans);letter-spacing:.25em;text-transform:uppercase}
+.beige table td{font-size:10pt}
+.landscape .qr{width:12mm;height:12mm}
+
+/* ---------- print ---------- */
+.noprint{}
+@media print{
+  body{background:#fff}.bar,.hint,.noprint,.ph-hint{display:none!important}
+  .pg{margin:0;box-shadow:none}
+  body[data-print] .doc{display:none}
+  body[data-print="all"] .doc.show{display:block}
+  body[data-print="letter"] #letter,body[data-print="proposal"] #proposal,
+  body[data-print="properties"] #properties,body[data-print="venue"] #venue{display:block}
+}
+</style></head>
+<body>
+
+<div class="bar noprint">
+  <b>WEF Davos 2027</b>
+  <button data-doc="letter" class="on">1 Covering Letter</button>
+  <button data-doc="proposal">2 Proposal</button>
+  <button data-doc="properties">3 Properties</button>
+  <button data-doc="venue">4 Venue</button>
+  <span class="sp"></span>
+  <button class="pdf" id="exp">Export this document as PDF</button>
+</div>
+<div class="hint noprint">Export: click the red button, then in the print dialog choose “Save as PDF”, paper A4, margins “None”, and tick “Background graphics”. Photos: click a grey photo box to choose an image from your computer, or set the <code>src</code> in the data block at the bottom of the file.</div>
+
+<!-- ============================ 1 COVERING LETTER ============================ -->
+<div class="doc portrait show" id="letter">
+<section class="pg">
+  <div class="top">WEF Davos 2027<span class="ref">Ref. <span data-v="ref">PR-20261211-01</span></span></div>
+  <div class="body">
+    <h1>Covering Letter</h1>
+    <div class="sub">WEF Davos 2027 · Delegation: accommodation, event location, catering, chauffeur service and flights</div>
+    <div class="row2"><div><div class="lab">To</div><div class="val" data-v="to">The Governments of India, or whomsoever it may concern</div></div>
+      <div class="r"><div class="lab">Date of issue</div><div class="val"><span data-v="date">11 December 2026</span> · valid <span data-v="valid">4 days</span></div></div></div>
+    <div class="panel"><div><div class="lab">Event</div><div class="v2">WEF Davos 2027 · Jan 2027</div></div><div><div class="lab">Location</div><div class="v2">P106</div></div><div><div class="lab">Stay</div><div class="v2">16–22 January 2027</div></div><div><div class="lab">Delegates</div><div class="v2">11 · 1 room each</div></div></div>
+    <p>Dear Sir or Madam,</p>
+    <p>Thank you for your interest in the World Economic Forum Annual Meeting 2027 in Davos. We are pleased to present our proposal for your delegation. We coordinate delegations at Davos and take care of the details, so that your delegates can concentrate on their meetings.</p>
+    <table><tr><th>Service</th><th>What is included</th></tr>
+      <tr><td class="k">Accommodation</td><td>Four private chalets in Davos, 11 bedrooms with one bedroom for each delegate, close to the Congress Centre.</td></tr>
+      <tr><td class="k">Event location</td><td>The P106 venue on the Promenade, three to five minutes on foot from the Congress Centre, for up to 35 seated guests over six days.</td></tr>
+      <tr><td class="k">Catering</td><td>Indian catering at the venue: breakfast, lunch and dinner. Jain and other dietary needs can be arranged in advance.</td></tr>
+      <tr><td class="k">Chauffeur service</td><td>Four Mercedes vehicles with chauffeurs for six days.</td></tr>
+      <tr><td class="k">Flights</td><td>Indicative Delhi to Zürich fares for eight passengers, quoted separately.</td></tr></table>
+    <p>The total for the Davos services is <b>CHF <span data-v="total">547,493.00</span></b> including all VAT. Airfare is additional. The full breakdown and the general terms and conditions are in the enclosed proposal. We also enclose a presentation of the four properties and a presentation of the P106 venue, so that you can see the rooms, the spaces and the distances to the Congress Centre.</p>
+    <div class="adv"><div class="lab">Advance to reserve the accommodation</div><b>CHF <span data-v="advance">50,356.50</span></b> &nbsp;25 % of the accommodation price, to be received within 4 days of issue. The advance is part of the total price.</div>
+    <p>Rooms are limited in Davos during the Annual Meeting, so we would be grateful for your early reply. We are happy to adjust the arrangement to the size and wishes of your delegation and to answer any question you may have.</p>
+    <p>Thank you in advance for your consideration.</p>
+    <p>Cordial greetings,</p>
+  </div>
+  <div class="ft"><div class="t" data-foot></div><div><div class="qr"></div><div class="n">1 / 1</div></div></div>
+</section>
+</div>
+
+<!-- ============================ 2 PROPOSAL ============================ -->
+<div class="doc portrait" id="proposal">
+<!-- page 1 -->
+<section class="pg">
+  <div class="top">WEF Davos 2027<span class="ref">Ref. PR-20261211-01</span></div>
+  <div class="body">
+    <h1>Proposal</h1>
+    <div class="sub">WEF Davos 2027 · Delegation: accommodation, event location, catering, chauffeur service and flights</div>
+    <div class="row2"><div><div class="lab">To</div><div class="val">The Governments of India, or whomsoever it may concern</div></div>
+      <div class="r"><div class="lab">Reference</div><div class="val">PR-20261211-01</div><div class="lab" style="margin-top:2mm">Date of issue</div><div class="val">11 December 2026 · valid 4 days</div></div></div>
+    <div class="panel"><div><div class="lab">Event</div><div class="v2">WEF Davos 2027 · Jan 2027</div></div><div><div class="lab">Location</div><div class="v2">P106</div></div><div><div class="lab">Delegates</div><div class="v2">11 · 1 room each</div></div><div><div class="lab">Catering · Flights</div><div class="v2">14 guests · 8 passengers</div></div></div>
+    <table>
+      <tr><th style="width:12mm">POS</th><th>Product and services</th><th class="n">Quoted amount (CHF)</th></tr>
+      <tr><td>1</td><td><b>Accommodation · four private chalets</b><div class="small">Prättigauerstrasse, Palüdastrasse, Oberhöfji and Chalet Volker · 11 bedrooms, 7 bathrooms · 16–22 January 2027 (6 nights)<br>Each bedroom is allocated to a delegate (Delegate 1 to Delegate 11). If a chalet is not available, an alternative will be provided. Itemized in Schedule A</div></td><td class="n"><b>201,425.98 incl. VAT</b></td></tr>
+      <tr><td>2</td><td><b>Event location P106</b><div class="small">Six days · up to 35 seated guests · professional kitchen access<br>AV equipment, furniture, décor, delivery and setup, service staff and refreshments. Excludes reception, security, branding, meals and additional partitioning. Reception and security are optional at CHF 6,120.00 each excl. VAT (72 hours each). Dismantling to be confirmed.</div></td><td class="n"><b>232,047.46 incl. VAT</b></td></tr>
+      <tr><td>3</td><td><b>Indian catering at P106</b><div class="small">Six days · breakfast, lunch and dinner for 14 guests · 84 portions per meal<br>Itemized in Schedule B</div></td><td class="n"><b>67,340.00 excl. VAT</b></td></tr>
+      <tr><td>4</td><td><b>Chauffeur service</b><div class="small">Six days · 2 V-Class, 1 S-Class, 1 E-Class · 12 hours per vehicle per day<br>Chauffeur rate includes driver rooms and meals. Itemized in Schedule C</div></td><td class="n"><b>41,225.02 incl. VAT</b></td></tr>
+    </table>
+    <div class="banner"><span>Davos services subtotal</span><span>CHF 542,038.46</span></div>
+    <p class="small" style="margin:2mm 0">Subtotal includes quoted VAT where stated. Catering VAT and airfare are additional.</p>
+    <table><tr><td>Catering VAT at 8.1% (additional)</td><td class="n">CHF 5,454.54</td></tr><tr class="tot"><td>Total Davos services incl. all VAT</td><td class="n">CHF 547,493.00</td></tr></table>
+    <div class="adv"><div class="lab">Advance to reserve the accommodation</div><b>CHF 50,356.50</b> &nbsp;25 % of the accommodation price (CHF 201,425.98), to be received within 4 days of issue. The advance is part of the total price.</div>
+    <p class="small">Airfare is quoted separately on page 4 (indicative fares) and is not in the total. Amounts in CHF unless stated.</p>
+  </div>
+  <div class="ft"><div class="t" data-foot></div><div><div class="qr"></div><div class="n">1 / 5</div></div></div>
+</section>
+<!-- page 2 -->
+<section class="pg">
+  <div class="top">WEF Davos 2027<span class="ref">Ref. PR-20261211-01</span></div>
+  <div class="body">
+    <h2>Schedule A · Accommodation</h2>
+    <div class="sub">11 delegates · one bedroom per delegate · four private chalets, Davos · 16–22 January 2027 (6 nights)</div>
+    <table id="accTable"><tr><th>Chalet / room</th><th>Details · Delegate</th><th class="n">CHF</th></tr></table>
+    <p class="small">If a chalet is not available, an alternative will be provided, subject to availability. It need not be of the same category.</p>
+    <p class="small">Reservation: the accommodation is reserved on receipt of an advance of 25 % (CHF 50,356.50) within 4 days of issue. Proposal validity: 4 days.</p>
+  </div>
+  <div class="ft"><div class="t" data-foot></div><div><div class="qr"></div><div class="n">2 / 5</div></div></div>
+</section>
+<!-- page 3 -->
+<section class="pg">
+  <div class="top">WEF Davos 2027<span class="ref">Ref. PR-20261211-01</span></div>
+  <div class="body">
+    <h2>Schedule B · Indian catering at P106</h2>
+    <div class="sub">14 guests · 6 days · 84 portions per meal</div>
+    <table><tr><th>Item</th><th>Basis</th><th class="n">CHF excl. VAT</th></tr>
+      <tr><td>Breakfast</td><td>84 portions × CHF 35</td><td class="n">2,940.00</td></tr>
+      <tr><td>Executive lunch</td><td>84 portions × CHF 75</td><td class="n">6,300.00</td></tr>
+      <tr><td>Executive dinner</td><td>84 portions × CHF 75</td><td class="n">6,300.00</td></tr>
+      <tr><td>Catering staff</td><td>Meal preparation, service and clean-up</td><td class="n">21,000.00</td></tr>
+      <tr><td>Staff transport</td><td>6-day allowance</td><td class="n">1,200.00</td></tr>
+      <tr><td>Staff accommodation</td><td>6-day allowance</td><td class="n">12,600.00</td></tr>
+      <tr><td>Kitchen access</td><td>Covered by the event location package</td><td class="n">Included</td></tr>
+      <tr><td>Catering equipment</td><td>Flat rate</td><td class="n">5,000.00</td></tr>
+      <tr><td>Delivery vehicle and driver</td><td>6-day package</td><td class="n">12,000.00</td></tr>
+      <tr class="tot"><td colspan="2">Total catering package excl. VAT</td><td class="n">CHF 67,340.00</td></tr></table>
+    <p class="small">Vegetarian and non-vegetarian Indian dishes. Jain meals and other dietary requirements can be arranged in advance.</p>
+    <h2 style="margin-top:6mm">Schedule C · Chauffeur service</h2>
+    <div class="sub">6 days · 4 vehicles with chauffeurs · 12 hours per vehicle per day</div>
+    <table><tr><th>Vehicle</th><th class="n">Per day excl. VAT</th><th class="n">6 days excl. VAT</th></tr>
+      <tr><td>Mercedes V-Class 1</td><td class="n">CHF 1,188.00</td><td class="n">CHF 7,128.00</td></tr>
+      <tr><td>Mercedes V-Class 2</td><td class="n">CHF 1,188.00</td><td class="n">CHF 7,128.00</td></tr>
+      <tr><td>Mercedes S-Class</td><td class="n">CHF 1,440.00</td><td class="n">CHF 8,640.00</td></tr>
+      <tr><td>Mercedes E-Class</td><td class="n">CHF 1,140.00</td><td class="n">CHF 6,840.00</td></tr></table>
+    <div class="lab">Package breakdown</div>
+    <table><tr><td>Chauffeur service for 6 days</td><td class="n">CHF 29,736.00</td></tr>
+      <tr><td>Driver accommodation (4 drivers × 6 nights × CHF 300)</td><td class="n">CHF 7,200.00</td></tr>
+      <tr><td>Driver meals (4 drivers × 6 days × CHF 50)</td><td class="n">CHF 1,200.00</td></tr>
+      <tr><td>Subtotal excl. VAT</td><td class="n">CHF 38,136.00</td></tr>
+      <tr><td>VAT at 8.1%</td><td class="n">CHF 3,089.02</td></tr>
+      <tr class="tot"><td>Total chauffeur service incl. VAT</td><td class="n">CHF 41,225.02</td></tr></table>
+    <p class="small">Vehicle availability and driver accommodation are subject to written booking confirmation.</p>
+  </div>
+  <div class="ft"><div class="t" data-foot></div><div><div class="qr"></div><div class="n">3 / 5</div></div></div>
+</section>
+<!-- page 4 -->
+<section class="pg">
+  <div class="top">WEF Davos 2027<span class="ref">Ref. PR-20261211-01</span></div>
+  <div class="body">
+    <h2>Flight options</h2>
+    <div class="sub">Delhi to Zürich round trip · 8 passengers · Indicative fares</div>
+    <table><tr><th>Airline</th><th>Travel class</th><th class="n">Per person (INR)</th><th class="n">Total for 8 (INR)</th></tr>
+      <tr><td class="k">SWISS</td><td>Economy Comfort</td><td class="n">1,33,650</td><td class="n">10,69,200</td></tr>
+      <tr><td class="k">SWISS</td><td>Business</td><td class="n">6,32,280</td><td class="n">50,58,240</td></tr>
+      <tr><td class="k">Emirates</td><td>Economy</td><td class="n">86,680</td><td class="n">6,93,440</td></tr>
+      <tr><td class="k">Emirates</td><td>Premium Economy</td><td class="n">2,95,020</td><td class="n">23,60,160</td></tr>
+      <tr><td class="k">Emirates</td><td>Business</td><td class="n">7,76,050</td><td class="n">62,08,400</td></tr>
+      <tr><td class="k">Etihad</td><td>Economy</td><td class="n">78,650</td><td class="n">6,29,200</td></tr>
+      <tr><td class="k">Etihad</td><td>Business</td><td class="n">5,71,450</td><td class="n">45,71,600</td></tr>
+      <tr><td class="k">Oman Air</td><td>Business</td><td class="n">4,83,000</td><td class="n">38,64,000</td></tr></table>
+    <p class="small">Emirates and Etihad: depart Delhi 16 January and Zürich 23 January.<br>Oman Air: depart Delhi 17 January and Zürich 23 January, arriving Delhi 24 January.<br>SWISS schedule to be confirmed. Fares are subject to availability, ticketing and applicable exchange rates. Airfare is additional to the Davos services total.</p>
+  </div>
+  <div class="ft"><div class="t" data-foot></div><div><div class="qr"></div><div class="n">4 / 5</div></div></div>
+</section>
+<!-- page 5 : terms -->
+<section class="pg tc">
+  <div class="top">WEF Davos 2027<span class="ref">Ref. PR-20261211-01</span></div>
+  <div class="body" style="padding-top:5mm">
+    <h2>General Terms and Conditions</h2>
+    <div class="sub" style="margin-bottom:1mm">Dated 11.12.2026 · “Service Provider” means the party issuing this proposal</div>
+    <h3>1. Scope</h3><ol>
+      <li>This proposal covers the services listed in it. These terms apply in principle to all products and services, whatever their kind. Points on accommodation apply only to accommodation.</li>
+      <li>Accommodation is for accommodation only. Meetings, conferences and exhibitions are not allowed in it. The event location may be used only for the agreed purpose.</li>
+      <li>Only the recipient or its delegation may use the accommodation and services. Subletting to third parties is not allowed.</li></ol>
+    <h3>2. Price and payment</h3><ol>
+      <li>Amounts are in CHF unless stated. VAT is shown where stated.</li>
+      <li>Flight fares are indicative, in INR, and subject to availability, ticketing and exchange rates.</li>
+      <li>Payment terms are given in the invoice. A payment counts only when received in the account of the Service Provider. The date of sending does not count.</li>
+      <li>Interest of 20 % applies from the first missed due date.</li>
+      <li>If a payment is delayed or unclear, the Service Provider may credit the amount paid to a future booking, or provide alternative accommodation. It need not be of the same category and is subject to availability. No compensation of any kind is given for delays, including delays beyond our control.</li>
+      <li>If the recipient does not pay in full, the Service Provider and the vendor may, after written warning to the recipient, claim the unpaid amount directly from the end user or other third parties served. The recipient remains liable.</li>
+      <li>Set-off by the recipient is not allowed unless agreed in writing. If any earlier invoices of the Service Provider or the vendor remain open, the Service Provider may offset them against advances or payments received under this contract, without notice.</li></ol>
+    <h3>3. Acceptance, cancellation and changes</h3><ol>
+      <li>This proposal is valid for 4 days from issue. The accommodation is reserved only when an advance of 25 % of the accommodation price is received within this period. Payment of the invoice equals a fully signed contract, and a signature is then not required. Otherwise a signed copy is required by then, or the Service Provider may withdraw or renegotiate the terms.</li>
+      <li>Cancellations, incomplete or partial payments and all commissions are 100 % non-refundable.</li>
+      <li>Late arrival or early departure gives no right to a price reduction.</li>
+      <li>Changes require written form. Vehicle availability and driver accommodation are subject to written booking confirmation.</li></ol>
+    <h3>4. Handover, use and liability</h3><ol>
+      <li>Keys are handed over at the agreed check-in time, or as agreed for the property or service.</li>
+      <li>Premises are handed over clean and with full inventory. Complaints must be reported within 24 hours of key handover. Otherwise the premises are deemed free of defects.</li>
+      <li>The recipient keeps the premises clean and follows the house rules of the property, which are part of this agreement. It respects the neighbours and keeps the neighbours’ garage exit free.</li>
+      <li>Pets are not allowed. If they are brought in, the recipient pays for new paint.</li>
+      <li>The recipient is liable for all damage during the rental, including fire damage caused by negligence or breach of the rules.</li>
+      <li>The recipient holds adequate liability insurance (bodily injury, death, property damage) and insurance for its own property. Proof on request. Policies shall waive subrogation against the lessor as far as legally permitted.</li></ol>
+    <h3>5. Force majeure and the Annual Meeting 2027</h3><ol>
+      <li>Force majeure means any event beyond control, including natural events, strike, explosion, riot, war, terrorism, coup, epidemic, pandemic, lockdown, curfew, gathering restrictions or official decisions that affect the event, its holding or the participants’ attendance.</li>
+      <li>If the Annual Meeting 2027 is postponed or cancelled for any reason, the agreement ends when the keys are returned. Amounts for unused days are refunded pro rata. The recipient owes no indemnification.</li>
+      <li>Refunds are conditional on the Service Provider first being refunded by the owner or supplier. The Service Provider may deduct up to 25 % of the contract value for administration (Art. 119 Swiss Code of Obligations).</li>
+      <li>If force majeure makes the premises uninhabitable, the property manager may cancel without compensation and refund the amount for unused days.</li></ol>
+    <h3>6. Confidentiality and law</h3><ol>
+      <li>The content and existence of this proposal are confidential. No disclosure to third parties.</li>
+      <li>This proposal is the entire agreement. Earlier statements have no effect. The recipient may not assign it without prior written approval of the Service Provider.</li>
+      <li>Swiss law applies, in particular the Swiss Code of Obligations. The place of jurisdiction is the place of the premises.</li></ol>
+    <p class="small" style="margin-top:2mm"><b>Issue date: 11 December 2026 · Issued without signature</b></p>
+    <div class="sign" style="height:18mm"><div class="lab">✕ Please sign here to accept</div><div class="small" style="margin-top:7mm">Name · date, place and signature</div></div>
+  </div>
+  <div class="ft"><div class="t" data-foot></div><div><div class="qr"></div><div class="n">5 / 5</div></div></div>
+</section>
+</div>
+
+<!-- ============================ 3 PROPERTIES / 4 VENUE (generated from data) ============================ -->
+<div class="doc landscape" id="properties"></div>
+<div class="doc landscape" id="venue"></div>
+
+<script>
+/* =====================================================================
+   DATA – edit text here; add photos with  img:"photos/kitchen.jpg"
+   (leave img:"" and click the grey box in the browser to pick a file)
+   ===================================================================== */
+const FOOT = "CONFIDENTIAL · NDA / NCA — Confidential · Mere receipt of this document constitutes acceptance of the NDA and NCA; no signature is required. Not to be shared without the author's consent. Circumvention: CHF 1,000 per day from detection, and from the time it reached a third party. This document may contain embedded tracking nano-pixels. If you received it without authority, do not forward it to anyone else, and destroy and delete it.";
+
+const ACCOMMODATION = [
+  {name:"Prättigauerstrasse", det:"2 bedrooms, 1 bathroom · 11 min by car", chf:"24,000.00", dels:["Delegate 1","Delegate 2"]},
+  {name:"Palüdastrasse",      det:"2 bedrooms, 1 bathroom · 7 min by car",  chf:"26,400.00", dels:["Delegate 3","Delegate 4"]},
+  {name:"Oberhöfji",          det:"2 bedrooms, 1 bathroom · 7 min by car",  chf:"30,000.00", dels:["Delegate 5","Delegate 6"]},
+  {name:"Chalet Volker",      det:"5 bedrooms, 4 bathrooms · 5–6 min by car", chf:"108,000.00", dels:["Delegate 7","Delegate 8","Delegate 9","Delegate 10","Delegate 11"]}
+];
+const ACC_SUMMARY = [["Subtotal properties","188,400.00"],["Management fee 3%","5,652.00"],["Subtotal excl. VAT","194,052.00"],["VAT 3.8%","7,373.98"]];
+
+/* 3 PROPERTIES – one entry per property; photos: [category, room title, count badge, img] */
+const PROPERTIES = [
+  {name:"Prättigauerstrasse", subtitle:"Private chalet · Davos", bedrooms:2, bathrooms:1, minutes:"11", km:"", furnishing:"Furnished",
+   rows:[["Bedrooms","2"],["Bathrooms","1"],["Distance to Congress Centre","11 min by car"]],
+   photos:[["Living","Living room","",""],["Kitchen","Kitchen","",""],["Bedroom","Bedroom","1 BEDROOM",""],["Bathroom","Bathroom","",""]]},
+  {name:"Palüdastrasse", subtitle:"Private chalet · Davos", bedrooms:2, bathrooms:1, minutes:"7", km:"", furnishing:"Furnished",
+   rows:[["Bedrooms","2"],["Bathrooms","1"],["Distance to Congress Centre","7 min by car"]],
+   photos:[["Living","Living room","",""],["Bedroom","Bedroom","1 BEDROOM",""]]},
+  {name:"Oberhöfji", subtitle:"Private chalet · Davos", bedrooms:2, bathrooms:1, minutes:"7", km:"", furnishing:"Furnished",
+   rows:[["Bedrooms","2"],["Bathrooms","1"],["Distance to Congress Centre","7 min by car"]],
+   photos:[["Living","Living room","",""],["Bedroom","Bedroom","1 BEDROOM",""]]},
+  {name:"Chalet Volker", subtitle:"Private chalet · Davos", bedrooms:5, bathrooms:4, minutes:"5–6", km:"", furnishing:"Furnished",
+   rows:[["Bedrooms","5"],["Bathrooms","4"],["Distance to Congress Centre","5–6 min by car"]],
+   photos:[["Living","Living room","",""],["Bedroom","Bedroom","1 BEDROOM",""]]}
+];
+
+/* 4 VENUE */
+const VENUE = {
+  name:"P106", subtitle:"Event location on the Promenade, Davos",
+  facts:[["Location","Promenade, 3–5 min on foot from the Congress Centre"],["Layout","Street-level shopfront with large windows, split-level"],["Capacity","Up to 35 seated guests"],["Uses","Executive meetings, private hospitality, networking, product presentations, receptions"]],
+  stats:[["35","Seated guests"],["3–5","Min on foot"],["2","Levels"]],
+  photos:[["Meeting","Executive table","",""],["Seating","Banquette","",""],["Bar","Bar counter","",""],["Lounge","Lounge and window seating","",""],["Display","Display niche","",""],["Storage","Wardrobe","",""]],
+  foil:["Bar-side wall","Buffet island","Wardrobe wall","Core wall","Lounge wall","Window partition"],
+  foilNote:"Plain silver foil is proposed on six wall zones per floor. Foil, adhesive and fire classification are to be confirmed with the venue before installation."
+};
+
+/* ===================================================================== */
+const $=s=>document.querySelector(s);
+const esc=s=>String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;");
+const TOP=`<div class="top">WEF Davos 2027<span class="ref">Ref. PR-20261211-01</span></div>`;
+const ft=(n,N)=>`<div class="ft"><div class="t">${FOOT}</div><div><div class="qr"></div><div class="n">${n} / ${N}</div></div></div>`;
+const photo=(img,cls="")=>`<div class="photo ${img?'has':''} ${cls}">${img?`<img src="${esc(img)}" alt="">`:''}<div class="ph-hint">Click to add a photo</div></div>`;
+
+document.querySelectorAll("[data-foot]").forEach(e=>e.textContent=FOOT);
+
+/* Schedule A table */
+(()=>{const t=$("#accTable");let h="";
+ ACCOMMODATION.forEach(c=>{h+=`<tr class="grp"><td>${esc(c.name)}<div class="small" style="font-weight:400">${esc(c.det)}</div></td><td></td><td class="n">${c.chf}</td></tr>`;
+  c.dels.forEach((d,i)=>h+=`<tr><td style="padding-left:9mm">Bedroom ${i+1}</td><td>${esc(d)}</td><td></td></tr>`)});
+ ACC_SUMMARY.forEach(r=>h+=`<tr><td>${r[0]}</td><td></td><td class="n">${r[1]}</td></tr>`);
+ h+=`<tr class="tot"><td>Total accommodation incl. VAT</td><td></td><td class="n">CHF 201,425.98</td></tr>`;
+ t.insertAdjacentHTML("beforeend",h)})();
+
+/* ---------- builders for landscape documents ---------- */
+function coverPage(title,sub,stats,img,n,N,cap){return `<section class="pg">${TOP}<div class="cover"><div class="l"><div class="cap">${cap}</div><h1>${esc(title)}</h1><div class="rule"></div><div class="sub">${esc(sub)}</div><div class="stats">${stats.map(s=>`<div class="stat"><b>${esc(s[0])}</b><span>${esc(s[1])}</span></div>`).join("")}</div></div><div class="rt">${photo(img)}</div></div>${ft(n,N)}</section>`}
+function photoPage(cat,title,badge,img,n,N){return `<section class="pg fullphoto">${photo(img)}<div class="capband"><div><div class="c">${esc(cat)}</div><div class="tt">${esc(title)}</div></div>${badge?`<div class="badge">${esc(badge)}</div>`:""}</div>${ft(n,N)}</section>`}
+
+function buildProperties(){
+  const pages=[];
+  /* count pages first */
+  let N=1; PROPERTIES.forEach(p=>{N+=3+p.photos.length}); N+=0;
+  let n=0;
+  const out=[];
+  out.push(coverPage("Four private chalets","Davos · WEF 2027",[[PROPERTIES.reduce((a,p)=>a+p.bedrooms,0),"Bedrooms"],[PROPERTIES.reduce((a,p)=>a+p.bathrooms,0),"Bathrooms"],[PROPERTIES.length,"Properties"]],"",++n,N,"Property presentation"));
+  PROPERTIES.forEach(p=>{
+    out.push(coverPage(p.name,p.subtitle,[[p.bedrooms,"Bedrooms"],[p.bathrooms,"Bathrooms"],[p.furnishing,"Furnishing"]],p.photos[0]?.[3]||"",++n+0,N,"Property"));
+    out.push(`<section class="pg">${TOP}<div class="glance"><div class="ph">${photo(p.photos[1]?.[3]||"")}</div><div class="pn"><div class="lab">At a glance</div><h2 style="font-size:30pt">${esc(p.name)}</h2><div class="big"><div><b>${p.bedrooms}</b><span>Bedrooms</span></div><div><b>${p.bathrooms}</b><span>Bathrooms</span></div></div>${p.rows.map(r=>`<div class="rw"><i>${esc(r[0])}</i><span>${esc(r[1])}</span></div>`).join("")}</div></div>${ft(++n,N)}</section>`);
+    p.photos.forEach(ph=>out.push(photoPage(ph[0],ph[1],ph[2],ph[3],++n,N)));
+    out.push(`<section class="pg">${TOP}<div class="loc"><div class="pn"><div class="lab">Location</div><h2 style="font-size:28pt">${esc(p.name)}</h2><div class="m">${esc(p.minutes)}</div><div class="lab">Minutes by car to the Congress Centre</div></div><div class="mp"><div class="photo" style="height:100%"><div class="ph-hint" >Add map image</div></div><div class="tag">${esc(p.minutes)} min by car</div></div></div>${ft(++n,N)}</section>`);
+  });
+  $("#properties").innerHTML=out.join("");
+  /* fix totals if page count differs */
+  const secs=$("#properties").querySelectorAll(".pg");secs.forEach((s,i)=>{s.querySelector(".ft .n").textContent=(i+1)+" / "+secs.length});
+}
+function buildVenue(){
+  const out=[];
+  out.push(coverPage(VENUE.name,VENUE.subtitle,VENUE.stats,"",0,0,"Venue ideas"));
+  out.push(`<section class="pg">${TOP}<div class="beige"><div class="cat">At a glance</div><table style="margin-top:8mm">${VENUE.facts.map(f=>`<tr><td class="k" style="width:50mm"><span class="lab">${esc(f[0])}</span></td><td>${esc(f[1])}</td></tr>`).join("")}</table></div>${ft(0,0)}</section>`);
+  VENUE.photos.forEach(p=>out.push(photoPage(p[0],p[1],p[2],p[3],0,0)));
+  out.push(`<section class="pg">${TOP}<div class="beige"><div class="cat">Silver foil · six wall zones per floor</div><table style="margin-top:8mm">${VENUE.foil.map((z,i)=>`<tr><td class="k" style="width:20mm">${i+1}</td><td>${esc(z)}</td></tr>`).join("")}</table><p style="font-size:10pt;margin-top:6mm">${esc(VENUE.foilNote)}</p></div>${ft(0,0)}</section>`);
+  $("#venue").innerHTML=out.join("");
+  const secs=$("#venue").querySelectorAll(".pg");secs.forEach((s,i)=>{s.querySelector(".ft .n").textContent=(i+1)+" / "+secs.length});
+}
+buildProperties();buildVenue();
+
+/* click a grey box to choose a photo from the computer */
+document.addEventListener("click",e=>{
+  const h=e.target.closest(".ph-hint");if(!h)return;
+  const box=h.closest(".photo");const inp=document.createElement("input");inp.type="file";inp.accept="image/*";
+  inp.onchange=()=>{const f=inp.files[0];if(!f)return;let im=box.querySelector("img");if(!im){im=document.createElement("img");box.prepend(im)}im.src=URL.createObjectURL(f);box.classList.add("has")};inp.click();
+});
+
+/* tabs + PDF export */
+let cur="letter";
+document.querySelectorAll(".bar [data-doc]").forEach(b=>b.onclick=()=>{
+  cur=b.dataset.doc;document.querySelectorAll(".bar [data-doc]").forEach(x=>x.classList.toggle("on",x===b));
+  document.querySelectorAll(".doc").forEach(d=>d.classList.toggle("show",d.id===cur));window.scrollTo(0,0)});
+$("#exp").onclick=()=>{document.body.dataset.print=cur;
+  const t=document.title;document.title={letter:"1 Covering Letter",proposal:"2 Proposal",properties:"3 Properties",venue:"4 Venue"}[cur];
+  window.print();document.title=t;delete document.body.dataset.print};
+window.addEventListener("afterprint",()=>delete document.body.dataset.print);
+</script>
+</body></html>

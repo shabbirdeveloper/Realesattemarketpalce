@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
-import { Briefcase, ChevronDown, Link2Off } from "lucide-react";
+import { Briefcase, ChevronDown, Link2Off, FileText } from "lucide-react";
+import { Link } from "react-router-dom";
 import { supabase } from "../../lib/supabase.js";
 import { chf, revokeShareLink } from "../../services/booking.js";
 import PropertyCard from "../../components/PropertyCard.jsx";
@@ -84,6 +85,13 @@ export default function AdminDelegations() {
 
                 {expanded && (
                   <div className="border-t border-charcoal/[0.06]">
+                    {/* Covering Letter · Proposal · Invoice for this delegation */}
+                    <div className="flex flex-wrap items-center gap-3 border-b border-charcoal/[0.06] bg-cloud/50 px-5 py-3">
+                      <Link to={`/delegation-docs/${d.id}`} className="btn bg-[#B64455] px-4 py-2 text-sm text-white hover:bg-[#8f2f3d]">
+                        <FileText className="h-4 w-4" /> Documents
+                      </Link>
+                      <span className="text-xs text-charcoal/55">Covering Letter · Proposal · Invoice and Contract — fill the prices, then issue to the agent.</span>
+                    </div>
                     {/* Same property cards as the Properties section */}
                     {items.length === 0 ? (
                       <p className="px-5 py-3 text-sm text-charcoal/45">Empty basket.</p>

@@ -55,6 +55,7 @@ const AdminDirectory = lazy(() => import("./pages/admin/AdminDirectory.jsx"));
 const AdminCalendar = lazy(() => import("./pages/admin/AdminCalendar.jsx"));
 const AdminReport = lazy(() => import("./pages/admin/AdminReport.jsx"));
 const AdminProposals = lazy(() => import("./pages/admin/AdminProposals.jsx"));
+const DelegationDocsPage = lazy(() => import("./pages/DelegationDocsPage.jsx"));
 const AdminPropertyReports = lazy(() => import("./pages/admin/AdminPropertyReports.jsx"));
 
 const CustomerLogin = lazy(() => import("./pages/customer/CustomerLogin.jsx"));
@@ -103,7 +104,8 @@ export default function App() {
     pathname.startsWith("/quotation") ||
     pathname.startsWith("/p/") ||
     pathname.startsWith("/allocation-list") ||
-    pathname.startsWith("/brochure");
+    pathname.startsWith("/brochure") ||
+    pathname.startsWith("/delegation-docs");
   // Portal pages (admin / agent workspace / customer account) keep their own
   // sidebars — footer stays off there, but the SAME main navbar shows on top.
   const isPortal =
@@ -132,6 +134,7 @@ export default function App() {
               <Route path="/listings" element={<ListingsPage />} />
               <Route path="/property/:slug" element={<PropertyDetailPage />} />
               <Route path="/brochure/:slug" element={<BrochurePage />} />
+              <Route path="/delegation-docs/:id" element={<DelegationDocsPage />} />
               <Route path="/agents" element={<AgentsPage />} />
               <Route path="/agents/:slug" element={<AgentProfilePage />} />
               <Route path="/wishlist" element={<WishlistPage />} />
