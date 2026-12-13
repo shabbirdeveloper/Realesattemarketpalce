@@ -187,6 +187,12 @@ export default function PropertyDetailPage() {
   const congress = nearbyDistance(property.nearbyPlaces, "congress") || property.distanceFromCityCenter;
   const promenade = nearbyDistance(property.nearbyPlaces, "promenade");
   const travel = congressTravel(congress);
+  // Lift and parking: from the parking field and the ticked amenities.
+  // "No" only when amenities were filled in and the item is not among them.
+  const amen = (property.amenities || []).map((x) => String(x).toLowerCase());
+  const hasAmen = amen.length > 0;
+  const liftText = amen.some((x) => /elevator|^lift$|passenger lift/.test(x)) ? "Yes" : hasAmen ? "No" : null;
+  const parkingText = property.parking || (amen.includes("parking") ? "Yes" : hasAmen ? "No" : null);
 
   const related = allProperties
     .filter((p) => p.id !== property.id && p.location === property.location)
@@ -412,7 +418,8 @@ export default function PropertyDetailPage() {
                       ["Type", property.propertyType],
                       ["Size", property.size],
                       ["Furnishing", property.furnished],
-                      ["Parking", property.parking],
+                      ["Parking", parkingText],
+                      ["Lift", liftText],
                       ["Floor", property.floor],
                       ["Heating", property.heating],
                       ["Year built", property.yearBuilt],

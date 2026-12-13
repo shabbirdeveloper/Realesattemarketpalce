@@ -485,7 +485,7 @@ export default function PropertyBrowser({ withHero = true, syncUrl = false, titl
           aria-label="Find your stay"
           className={`relative z-10 mx-auto ${withHero ? "-mt-[42px] md:-mt-[86px]" : ""} w-[calc(100%-40px)] max-w-[1180px] animate-fadeUp rounded-[24px] border border-[#e0dbd0] bg-[#fcfbf7] px-2.5 pb-1.5 pt-2.5 shadow-[0_18px_50px_#1a1a1a26] md:w-[min(1180px,calc(100%-64px))] md:rounded-[26px] md:px-3 md:pt-3`}
         >
-          <div className="grid grid-cols-2 items-stretch lg:grid-cols-[minmax(0,1.5fr)_repeat(4,minmax(0,1fr))]">
+          <div className="grid grid-cols-2 items-stretch lg:grid-cols-[minmax(0,1.5fr)_repeat(5,minmax(0,1fr))]">
             {/* Search with live results */}
             <div ref={searchRef} className="relative col-span-2 lg:col-span-1">
               <Cell label="Search">
@@ -558,7 +558,7 @@ export default function PropertyBrowser({ withHero = true, syncUrl = false, titl
               </select>
             </Cell>
 
-            <Cell as="div" label="Vendor" className="col-span-2 lg:col-span-1 lg:before:absolute lg:before:left-0 lg:before:top-[22%] lg:before:h-[56%] lg:before:border-l lg:before:border-[#e0dbd0]">
+            <Cell as="div" label="Vendor" className="lg:before:absolute lg:before:left-0 lg:before:top-[22%] lg:before:h-[56%] lg:before:border-l lg:before:border-[#e0dbd0]">
               <MultiSelectCombo
                 label="Vendor"
                 value={filters.vendor}
@@ -567,6 +567,13 @@ export default function PropertyBrowser({ withHero = true, syncUrl = false, titl
                 searchPlaceholder="Search vendors…"
                 buttonClassName="h-[26px] text-base font-medium leading-[26px] text-charcoal"
               />
+            </Cell>
+
+            <Cell label="Walk to Congress" className="lg:before:absolute lg:before:left-0 lg:before:top-[22%] lg:before:h-[56%] lg:before:border-l lg:before:border-[#e0dbd0]">
+              <select value={filters.congressWalk} onChange={(e) => set("congressWalk", e.target.value)} className={`${cellInput} cursor-pointer appearance-none pr-5`}>
+                <option value="">Any</option>
+                {WALK_OPTS.map((m) => <option key={m} value={m}>{`≤ ${m} min`}</option>)}
+              </select>
             </Cell>
 
           </div>
