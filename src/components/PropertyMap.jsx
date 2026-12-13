@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { supabase, isSupabaseConfigured } from "../lib/supabase.js";
 import { useAuth } from "../context/AuthContext.jsx";
+import { imgUrl } from "../utils/media.js";
 
 /*
  * Map of properties with one pin each (Leaflet + OpenStreetMap, both free).
@@ -128,16 +129,43 @@ export default function PropertyMap({ properties, showPrice = false, className =
     if (!map || !layer) return;
     const L = window.L;
     layer.clearLayers();
+    // house pin (gold circle, white house); grows a little on hover
+    if (!document.getElementById("rb-map-css")) {
+      const st = document.createElement("style");
+      st.id = "rb-map-css";
+      st.textContent =
+        ".rb-pin{display:grid;place-items:center;width:30px;height:30px;border-radius:50%;background:#B8924A;border:2.5px solid #fff;box-shadow:0 2px 8px #0006;transition:transform .15s,background .15s}" +
+        ".rb-pin svg{width:16px;height:16px}" +
+        ".leaflet-marker-icon:hover .rb-pin{transform:scale(1.25);background:#1a1a1a}" +
+        ".leaflet-marker-icon:hover{z-index:10000!important}" +
+        ".rb-tip.leaflet-tooltip{padding:0;border:0;border-radius:14px;overflow:hidden;box-shadow:0 10px 30px #0005;background:#fcfbf7;color:#1a1a1a;font-family:inherit;opacity:1!important}" +
+        ".rb-tip.leaflet-tooltip:before{display:none}";
+      document.head.appendChild(st);
+    }
     const icon = L.divIcon({
       className: "",
-      html: '<span style="display:block;width:16px;height:16px;border-radius:50%;background:#B8924A;border:3px solid #fff;box-shadow:0 1px 6px #0006"></span>',
-      iconSize: [16, 16],
-      iconAnchor: [8, 8],
+      html: '<span class="rb-pin"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V21h14V9.5"/><path d="M10 21v-6h4v6"/></svg></span>',
+      iconSize: [30, 30],
+      iconAnchor: [15, 15],
     });
+    const n = (v) => (Number(v) > 0 ? v : null);
     for (const p of placed) {
       const price = showPrice && p.price ? `<div style="margin-top:2px;color:#555">${esc(p.price)}</div>` : "";
       const code = p.vendorCode ? `<span style="font-size:11px;color:#777"> · ${esc(p.vendorCode)}</span>` : "";
-      L.marker(points[p.id], { icon, title: p.title })
+      // hover card: photo, name, code, beds / baths / guests
+      const photo = p.gallery?.[0] ? imgUrl(p.gallery[0], 320) : "";
+      const facts = [n(p.bedrooms) && `${p.bedrooms} bed`, n(p.bathrooms) && `${p.bathrooms} bath`, n(p.maxGuests) && `${p.maxGuests} guests`].filter(Boolean).join(" · ");
+      const tip =
+        `<div style="width:220px">` +
+        (photo ? `<img src="${esc(photo)}" alt="" style="display:block;width:220px;height:130px;object-fit:cover">` : "") +
+        `<div style="padding:9px 11px 10px;white-space:normal">` +
+        `<div style="font-weight:700;font-size:13.5px;line-height:1.25">${esc(p.title)}</div>` +
+        `<div style="margin-top:2px;font-size:12px;color:#625d54">${esc(p.location || "")}${p.vendorCode ? " · " + esc(p.vendorCode) : ""}</div>` +
+        (facts ? `<div style="margin-top:4px;font-size:12px;font-weight:600">${esc(facts)}</div>` : "") +
+        (showPrice && p.price ? `<div style="margin-top:2px;font-size:12px;color:#765920;font-weight:700">${esc(p.price)}</div>` : "") +
+        `</div></div>`;
+      L.marker(points[p.id], { icon, riseOnHover: true })
+        .bindTooltip(tip, { direction: "top", offset: [0, -16], opacity: 1, className: "rb-tip" })
         .bindPopup(
           `<a href="/property/${encodeURIComponent(p.slug)}" style="font-weight:700;color:#1a1a1a">${esc(p.title)}</a>${code}` +
           `<div style="color:#555">${esc(p.location || "")}</div>${price}`
