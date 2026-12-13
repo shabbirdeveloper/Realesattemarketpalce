@@ -1,10 +1,12 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { supabase, isSupabaseConfigured } from "../lib/supabase.js";
+import { useAuth } from "../context/AuthContext.jsx";
 
 /*
  * Map of properties with one pin each (Leaflet + OpenStreetMap, both free).
- * Points come from public.property_geo, filled once by
- * scripts/geocode-properties.mjs, so no address is looked up on page load.
+ * Points come from public.property_geo, filled once (by an admin with the
+ * "Find map points" button below, or by scripts/geocode-properties.mjs),
+ * so no address is looked up on an ordinary page load.
  * Leaflet is loaded from the CDN the first time a map is shown, pinned to
  * one version with integrity hashes.
  */
@@ -37,34 +39,59 @@ function loadLeaflet() {
   return leafletPromise;
 }
 
-let geoCache = null; // { [property_id]: [lat, lng] } — one read per visit
-async function loadPoints() {
-  if (geoCache) return geoCache;
-  if (!isSupabaseConfigured) return {};
+// { ok: { [property_id]: [lat, lng] }, tried: Set<property_id> } — one read per visit
+let geoCache = null;
+async function loadPoints(force = false) {
+  if (geoCache && !force) return geoCache;
+  if (!isSupabaseConfigured) return { ok: {}, tried: new Set() };
   const { data, error } = await supabase
     .from("property_geo")
-    .select("property_id,lat,lng")
-    .eq("status", "ok")
+    .select("property_id,lat,lng,status")
     .limit(5000);
   if (error) throw error;
-  geoCache = Object.fromEntries((data || []).map((r) => [r.property_id, [r.lat, r.lng]]));
+  const ok = {};
+  const tried = new Set();
+  for (const r of data || []) {
+    tried.add(r.property_id);
+    if (r.status === "ok" && r.lat != null && r.lng != null) ok[r.property_id] = [r.lat, r.lng];
+  }
+  geoCache = { ok, tried };
   return geoCache;
 }
+
+/* ---------- one-time address lookup (admin only) ---------- */
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+// Davos / Prättigau area: keeps results near the listings
+const VIEWBOX = "9.55,46.95,10.05,46.60";
+async function geocode(q) {
+  const u = `https://nominatim.openstreetmap.org/search?format=json&limit=1&countrycodes=ch&viewbox=${VIEWBOX}&bounded=1&q=${encodeURIComponent(q)}`;
+  const r = await fetch(u, { headers: { Accept: "application/json" } });
+  if (!r.ok) return null;
+  const j = await r.json();
+  return Array.isArray(j) && j[0] ? { lat: +j[0].lat, lng: +j[0].lon } : null;
+}
+const queriesFor = (p) =>
+  [p.address, p.address && p.location ? `${p.address}, ${p.location}` : null]
+    .filter(Boolean)
+    .map((s) => (/switzerland|schweiz/i.test(s) ? s : `${s}, Switzerland`));
 
 const esc = (s) =>
   String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 
 export default function PropertyMap({ properties, showPrice = false, className = "" }) {
+  const { isAdmin } = useAuth();
+  const [geo, setGeo] = useState(null); // { ok, tried }
+  const [run, setRun] = useState(null); // { done, total, failed: [] } while / after finding points
   const boxRef = useRef(null);
   const mapRef = useRef(null);
   const layerRef = useRef(null);
-  const [points, setPoints] = useState(null);
   const [error, setError] = useState("");
+  const points = geo?.ok || null;
 
   useEffect(() => {
     let off = false;
     Promise.all([loadLeaflet(), loadPoints()])
-      .then(([, pts]) => { if (!off) setPoints(pts); })
+      .then(([, g]) => { if (!off) setGeo(g); })
       .catch((e) => {
         if (off) return;
         // Missing table = the SQL for map points has not been run yet
@@ -124,6 +151,35 @@ export default function PropertyMap({ properties, showPrice = false, className =
   }, [placed, points, showPrice]);
 
   const missing = properties.length - placed.length;
+  const untried = geo ? properties.filter((p) => !geo.tried.has(p.id)) : [];
+  const notFound = geo ? properties.filter((p) => geo.tried.has(p.id) && !geo.ok[p.id]) : [];
+
+  // Admin: look up each untried address once (1 per second, OpenStreetMap's limit) and store it
+  const findPoints = async () => {
+    const todo = untried;
+    const failed = [];
+    setRun({ done: 0, total: todo.length, failed });
+    for (let i = 0; i < todo.length; i++) {
+      const p = todo[i];
+      let hit = null;
+      let used = null;
+      for (const q of queriesFor(p)) {
+        used = q;
+        hit = await geocode(q).catch(() => null);
+        await sleep(1100);
+        if (hit) break;
+      }
+      const row = hit
+        ? { property_id: p.id, lat: hit.lat, lng: hit.lng, status: "ok", query: used }
+        : { property_id: p.id, lat: null, lng: null, status: "not_found", query: used };
+      const { error: e } = await supabase.from("property_geo").upsert(row);
+      if (e || !hit) failed.push(p);
+      setRun({ done: i + 1, total: todo.length, failed: [...failed] });
+    }
+    const g = await loadPoints(true).catch(() => null);
+    if (g) setGeo(g);
+    setRun((r) => (r ? { ...r, finished: true } : r));
+  };
   return (
     <div className={className}>
       {error ? (
@@ -137,6 +193,36 @@ export default function PropertyMap({ properties, showPrice = false, className =
         <p className="mt-2 text-sm text-charcoal/50">
           {missing} of {properties.length} {properties.length === 1 ? "property has" : "properties have"} no map point yet.
         </p>
+      )}
+
+      {isAdmin && error === "Map points are not set up yet." && (
+        <p className="mt-2 text-sm text-charcoal/60">
+          Admin: run supabase/schema_map_fix20.sql once in the Supabase SQL Editor, then reload this page.
+        </p>
+      )}
+
+      {isAdmin && geo && !error && (untried.length > 0 || run) && (
+        <div className="mt-3 rounded-[14px] border border-[#e0dbd0] bg-[#fcfbf7] px-4 py-3 text-sm">
+          {!run && (
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <span>Admin: {untried.length} {untried.length === 1 ? "property needs" : "properties need"} a map point. It takes about {Math.ceil((untried.length * 1.2) / 60)} min; keep this page open.</span>
+              <button type="button" onClick={findPoints} className="rounded-full bg-charcoal px-4 py-2 font-bold text-white hover:bg-gold">
+                Find map points
+              </button>
+            </div>
+          )}
+          {run && !run.finished && <span>Finding map points… {run.done} of {run.total}</span>}
+          {run?.finished && <span>Done: {run.total - run.failed.length} placed, {run.failed.length} could not be placed.</span>}
+        </div>
+      )}
+
+      {isAdmin && geo && !error && notFound.length > 0 && (
+        <details className="mt-2 text-sm text-charcoal/60">
+          <summary className="cursor-pointer">{notFound.length} {notFound.length === 1 ? "address" : "addresses"} could not be placed</summary>
+          <ul className="mt-1 list-disc pl-5">
+            {notFound.map((p) => <li key={p.id}>{p.title} — {p.address || "no address"}</li>)}
+          </ul>
+        </details>
       )}
     </div>
   );
