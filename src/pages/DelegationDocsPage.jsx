@@ -66,6 +66,52 @@ function Rows({ rows, cols, onChange, blank, addLabel = "Add row" }) {
   );
 }
 
+/** Name + designation for every bedroom (both optional). Empty = "Delegate 1, 2, …". */
+function DelegateNames({ rows, onChange }) {
+  const [open, setOpen] = useState(false);
+  const total = rows.reduce((s, r) => s + (Number(r.beds) || 0), 0);
+  const filled = rows.reduce((s, r) => s + (r.delegates || []).filter((d) => d?.name || d?.title).length, 0);
+  const set = (ri, bi, k, v) =>
+    onChange(rows.map((r, i) => {
+      if (i !== ri) return r;
+      const list = Array.from({ length: Number(r.beds) || 0 }, (_, j) => ({ name: "", title: "", ...(r.delegates?.[j] || {}) }));
+      list[bi] = { ...list[bi], [k]: v };
+      return { ...r, delegates: list };
+    }));
+  let n = 0;
+  return (
+    <div className="rounded-lg border border-charcoal/10 bg-cloud/50">
+      <button type="button" onClick={() => setOpen((v) => !v)} className="flex w-full items-center justify-between px-2.5 py-2 text-left text-xs font-bold text-charcoal">
+        <span>Delegates per bedroom <span className="font-medium text-charcoal/50">· optional · {filled}/{total} named</span></span>
+        <ChevronDown className={`h-4 w-4 text-charcoal/40 transition ${open ? "rotate-180" : ""}`} />
+      </button>
+      {open && (
+        <div className="space-y-2.5 border-t border-charcoal/10 p-2.5">
+          {total === 0 && <p className="text-xs text-charcoal/50">Set the number of beds for each property first.</p>}
+          {rows.map((r, ri) => (Number(r.beds) || 0) > 0 && (
+            <div key={ri}>
+              <p className="mb-1 truncate text-[11px] font-bold text-charcoal/70">{r.name || `Property ${ri + 1}`}</p>
+              <div className="space-y-1">
+                {Array.from({ length: Number(r.beds) || 0 }, (_, bi) => {
+                  n += 1;
+                  const d = r.delegates?.[bi] || {};
+                  return (
+                    <div key={bi} className="flex items-center gap-1.5">
+                      <span className="w-[74px] shrink-0 text-[10px] font-semibold leading-tight text-charcoal/50">Bedroom {bi + 1}<br />Delegate {n}</span>
+                      <input className={inp} placeholder="Name (optional)" value={d.name || ""} onChange={(e) => set(ri, bi, "name", e.target.value)} />
+                      <input className={inp} placeholder="Designation (optional)" value={d.title || ""} onChange={(e) => set(ri, bi, "title", e.target.value)} />
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}
+
 const DOCS = [
   ["letter", "1 Covering Letter"],
   ["proposal", "2 Proposal"],
@@ -277,6 +323,8 @@ export default function DelegationDocsPage() {
               <Rows rows={acc.rows} onChange={(v) => setIn("accommodation", "rows", v)}
                 blank={{ name: "", det: "", beds: 1, baths: 1, chf: "" }} addLabel="Add property"
                 cols={[["name", "Property", 2.2], ["det", "Details", 2.6], ["beds", "Beds", 0.7], ["baths", "Baths", 0.7], ["chf", "CHF", 1.3]]} />
+              {/* who sleeps in which bedroom (optional) → shown in Schedule A of the proposal */}
+              <DelegateNames rows={acc.rows} onChange={(v) => setIn("accommodation", "rows", v)} />
               <div className="grid grid-cols-3 gap-2">
                 <F label="Called"><T value={acc.kind} onChange={(v) => setIn("accommodation", "kind", v)} placeholder="private chalets" /></F>
                 <F label="Mgmt fee %"><T type="number" value={acc.feePct} onChange={(v) => setIn("accommodation", "feePct", v)} /></F>

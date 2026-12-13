@@ -181,6 +181,19 @@ export function LetterPages({ doc, c, qr }) {
 }
 
 /* ================= 2 · PROPOSAL ================= */
+/** "Delegate 3" or, when the admin typed them, "Delegate 3 · Name, Designation". */
+function delegateLine(n, d) {
+  const name = String(d?.name || "").trim();
+  const title = String(d?.title || "").trim();
+  if (!name && !title) return `Delegate ${n}`;
+  return (
+    <>
+      Delegate {n} · <b style={{ fontWeight: 500 }}>{name || title}</b>
+      {name && title ? <span style={{ color: "#555" }}>, {title}</span> : null}
+    </>
+  );
+}
+
 /** Schedule A rows split over pages (a property and its bedrooms stay together). */
 function chunkAccommodation(rows, first = 30, rest = 34) {
   const pages = [[]];
@@ -322,7 +335,11 @@ export function ProposalPages({ doc, c, qr }) {
               [
                 <tr className="grp" key={`g${i}-${k}`}><td>{r.name}</td><td style={{ fontWeight: 400 }}>{r.det}</td><td className="n">{money(num(r.chf))}</td></tr>,
                 ...Array.from({ length: Number(r.beds) || 0 }, (_, b) => (
-                  <tr key={`b${i}-${k}-${b}`}><td style={{ paddingLeft: "9mm" }}>Bedroom {b + 1}</td><td>Delegate {++delegate}</td><td /></tr>
+                  <tr key={`b${i}-${k}-${b}`}>
+                    <td style={{ paddingLeft: "9mm" }}>Bedroom {b + 1}</td>
+                    <td>{delegateLine(++delegate, r.delegates?.[b])}</td>
+                    <td />
+                  </tr>
                 )),
               ]
             ))}
