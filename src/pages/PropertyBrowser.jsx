@@ -13,6 +13,7 @@ import {
   ChevronRight,
   ChevronDown,
   Map as MapIcon,
+  Camera,
 } from "lucide-react";
 import PropertyCard from "../components/PropertyCard.jsx";
 import PropertyCardSkeleton from "../components/PropertyCardSkeleton.jsx";
@@ -363,7 +364,29 @@ export default function PropertyBrowser({ withHero = true, syncUrl = false, titl
     return () => { document.removeEventListener("mousedown", off); document.removeEventListener("touchstart", off); };
   }, []);
   const suggestions = useMemo(() => findProperties(visible, filters.keyword), [filters.keyword, visible]);
-  const showDrop = !!user && focused && filters.keyword.trim().length > 0;
+  // 📷 Photo search — upload a picture → the property that has this photo
+  const [photo, setPhoto] = useState(null); // { name, preview, ids, busy, error }
+  const photoInput = useRef(null);
+  const pickPhoto = async (file) => {
+    if (!file) return;
+    const preview = URL.createObjectURL(file);
+    set("keyword", "");
+    setFocused(true);
+    setPhoto({ name: file.name, preview, ids: [], busy: true, error: "" });
+    try {
+      const { findByPhoto } = await import("../utils/photoHash.js");
+      const hits = await findByPhoto(file);
+      setPhoto({ name: file.name, preview, ids: hits.map((h) => h.propertyId), busy: false, error: "" });
+    } catch (e) {
+      setPhoto({ name: file.name, preview, ids: [], busy: false, error: e.message || "Photo search failed." });
+    }
+  };
+  const photoResults = useMemo(() => {
+    if (!photo?.ids?.length) return [];
+    const byId = new Map(visible.map((p) => [p.id, p]));
+    return photo.ids.map((id) => byId.get(id)).filter(Boolean);
+  }, [photo, visible]);
+  const showDrop = !!user && focused && (filters.keyword.trim().length > 0 || !!photo);
 
   /* ---------- hero slideshow (featured properties, signed-in only) ---------- */
   const featured = useMemo(
@@ -498,7 +521,7 @@ export default function PropertyBrowser({ withHero = true, syncUrl = false, titl
                 <input
                   type="search"
                   value={filters.keyword}
-                  onChange={(e) => { set("keyword", e.target.value); setFocused(true); }}
+                  onChange={(e) => { set("keyword", e.target.value); setFocused(true); if (photo) setPhoto(null); }}
                   onFocus={() => {
                     setFocused(true);
                     // Bring the search card up under the navbar so the results have the whole screen
@@ -514,13 +537,45 @@ export default function PropertyBrowser({ withHero = true, syncUrl = false, titl
                   autoComplete="off"
                   maxLength={80}
                   placeholder="Name, street, type, vendor or ID"
-                  className={cellInput}
+                  className={`${cellInput} ${user ? "pr-10" : ""}`}
                 />
               </Cell>
+              {/* 📷 search by photo */}
+              {user && (
+                <>
+                  <input ref={photoInput} type="file" accept="image/*" className="hidden"
+                    onChange={(e) => { pickPhoto(e.target.files?.[0]); e.target.value = ""; }} />
+                  <button
+                    type="button"
+                    onClick={(e) => { e.preventDefault(); e.stopPropagation(); photoInput.current?.click(); }}
+                    title="Search by photo — upload a picture to find its property"
+                    aria-label="Search by photo"
+                    className="absolute right-2 top-1/2 grid h-9 w-9 -translate-y-1/2 place-items-center rounded-full border border-[#e0dbd0] bg-white text-charcoal transition hover:border-gold hover:text-gold"
+                  >
+                    <Camera className="h-4 w-4" />
+                  </button>
+                </>
+              )}
               {/* Same results box as the navbar search: list + hover preview
                   (Add to Delegation / PDF / View) + Download all as PDF */}
               {showDrop && (
                 <div className="absolute left-0 right-0 top-full z-30 mt-2 flex h-[calc(100dvh-230px)] min-h-[320px] flex-col overflow-hidden rounded-[22px] border border-[#e0dbd0] bg-[#fcfbf7] text-left shadow-[0_18px_50px_#1a1a1a40] lg:right-auto lg:w-[min(920px,calc(100vw-64px))]">
+                  {photo && !filters.keyword.trim() ? (
+                    <>
+                      <div className="flex shrink-0 items-center gap-3 border-b border-[#e0dbd0] px-4 py-2.5">
+                        <img src={photo.preview} alt="" className="h-10 w-14 rounded-lg object-cover" />
+                        <p className="min-w-0 flex-1 truncate text-sm font-semibold text-charcoal">
+                          {photo.busy ? "Looking for this photo…" : photo.error ? photo.error
+                            : photoResults.length ? `Found in ${photoResults.length} ${photoResults.length === 1 ? "property" : "properties"}`
+                            : "No property has this photo."}
+                        </p>
+                        <button type="button" onClick={() => { setPhoto(null); setFocused(false); }} className="text-xs font-bold text-charcoal/55 hover:text-charcoal">Clear</button>
+                      </div>
+                      {!photo.busy && !photo.error && photoResults.length > 0 && (
+                        <SearchResults results={photoResults} q={`photo:${photo.name}`} onClose={() => setFocused(false)} />
+                      )}
+                    </>
+                  ) : (
                   <SearchResults
                     results={suggestions}
                     q={filters.keyword}
@@ -536,6 +591,7 @@ export default function PropertyBrowser({ withHero = true, syncUrl = false, titl
                       </button>
                     )}
                   />
+                  )}
                 </div>
               )}
             </div>
