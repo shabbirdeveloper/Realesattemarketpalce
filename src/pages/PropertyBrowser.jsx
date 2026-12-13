@@ -4,7 +4,6 @@ import { useSaved } from "../context/SavedContext.jsx";
 import {
   Search,
   MapPin,
-  CalendarDays,
   SlidersHorizontal,
   LayoutGrid,
   List as ListIcon,
@@ -16,6 +15,7 @@ import {
 import PropertyCard from "../components/PropertyCard.jsx";
 import PropertyCardSkeleton from "../components/PropertyCardSkeleton.jsx";
 import PriceRangeSlider from "../components/PriceRangeSlider.jsx";
+import MultiSelectCombo from "../components/MultiSelectCombo.jsx";
 import { useProperties } from "../hooks/useProperties.js";
 import { useAuth } from "../context/AuthContext.jsx";
 import { useFullAccess } from "../components/AgentLock.jsx";
@@ -27,6 +27,8 @@ import {
   matchesSmartSpecs,
   codeSearch,
   priceOf,
+  vendorOf,
+  listOf,
 } from "../utils/filterProperties.js";
 import { ACTIVE_LOCATIONS, matchesLocation } from "../config/locations.js";
 import { imgUrl } from "../utils/media.js";
@@ -40,18 +42,28 @@ import { SearchResults, findProperties } from "../components/NavbarSearch.jsx";
 
 const HERO = "https://images.unsplash.com/photo-1483728642387-6c3bdd6c93e5?auto=format&fit=crop&q=75&w=2200";
 const N25 = Array.from({ length: 25 }, (_, i) => String(i + 1));
+/** Bedrooms choices: Studio (0), 1, 2, 3 or more. */
+const BED_OPTS = [["0", "Studio"], ["1", "1"], ["2", "2"], ["3+", "3+"]];
+const BedOptions = () => (
+  <>
+    <option value="">Any</option>
+    {BED_OPTS.map(([v, t]) => <option key={v} value={v}>{t}</option>)}
+  </>
+);
+/** Walking time to the Congress Centre, in minutes. */
+const WALK_OPTS = ["2", "5", "10", "15", "20"];
 const PAGE = 24;
 const isHidden = (p) => (p.visiblePublic === false && !p._forceVisible) || p.archivedAt;
 
 /* ---------- small building blocks ---------- */
-function Cell({ label, children, className = "" }) {
+function Cell({ label, children, className = "", as: Tag = "label" }) {
   return (
-    <label
+    <Tag
       className={`relative block min-w-0 cursor-pointer rounded-[18px] px-5 py-3 transition hover:bg-mist focus-within:bg-white focus-within:ring-2 focus-within:ring-gold ${className}`}
     >
       <span className="block text-xs font-bold leading-normal text-charcoal">{label}</span>
       {children}
-    </label>
+    </Tag>
   );
 }
 
@@ -83,6 +95,10 @@ const Fs = ({ title, children }) => (
 
 function FilterPanel({ filters, set, toggleType, counts, full, sliderMax, clear, active, compact }) {
   const types = filters.propertyType ? filters.propertyType.split(",") : [];
+  const locs = listOf(filters.location);
+  const vendors = listOf(filters.vendor);
+  const toggleIn = (key, list, v) =>
+    set(key, (list.includes(v) ? list.filter((x) => x !== v) : [...list, v]).join(","));
   const box = "h-5 w-5 shrink-0 cursor-pointer accent-[#1a1a1a]";
   const row = "flex min-h-[40px] cursor-pointer items-center gap-3 py-1.5 text-[15px]";
   return (
@@ -93,11 +109,22 @@ function FilterPanel({ filters, set, toggleType, counts, full, sliderMax, clear,
             <label key={k} className="flex items-center justify-between gap-3 py-1.5 text-[15px]">
               {t}
               <select value={filters[k]} onChange={(e) => set(k, e.target.value)} className="field-luxe w-28 py-2">
-                <option value="">Any</option>
-                {N25.map((n) => <option key={n} value={n}>{n}</option>)}
+                {k === "bedrooms" ? <BedOptions /> : (
+                  <>
+                    <option value="">Any</option>
+                    {N25.map((n) => <option key={n} value={n}>{n}</option>)}
+                  </>
+                )}
               </select>
             </label>
           ))}
+          <label className="flex items-center justify-between gap-3 py-1.5 text-[15px]">
+            Walk to Congress
+            <select value={filters.congressWalk} onChange={(e) => set("congressWalk", e.target.value)} className="field-luxe w-28 py-2">
+              <option value="">Any</option>
+              {WALK_OPTS.map((m) => <option key={m} value={m}>{`≤ ${m} min`}</option>)}
+            </select>
+          </label>
           <label className="flex items-center justify-between gap-3 py-1.5 text-[15px]">
             Sort by
             <select value={filters.sort} onChange={(e) => set("sort", e.target.value)} className="field-luxe w-44 py-2">
@@ -126,20 +153,31 @@ function FilterPanel({ filters, set, toggleType, counts, full, sliderMax, clear,
       {!compact && <h3 className="mb-3.5 text-lg font-bold">Filter by</h3>}
 
       <Fs title="Location">
-        {["", ...ACTIVE_LOCATIONS].map((l) => (
-          <label key={l || "all"} className={row}>
-            <input
-              type="radio"
-              name={compact ? "loc-m" : "loc"}
-              checked={filters.location === l}
-              onChange={() => set("location", l)}
-              className="h-5 w-5 shrink-0 cursor-pointer accent-[#1a1a1a]"
-            />
-            <span className="min-w-0 flex-1">{l || "All"}</span>
-            <small className="text-[13px] text-charcoal/50">{l ? counts.loc[l] || 0 : counts.total}</small>
+        <label className={row}>
+          <input type="checkbox" checked={locs.length === 0} onChange={() => set("location", "")} className={box} />
+          <span className="min-w-0 flex-1">All</span>
+          <small className="text-[13px] text-charcoal/50">{counts.total}</small>
+        </label>
+        {ACTIVE_LOCATIONS.map((l) => (
+          <label key={l} className={row}>
+            <input type="checkbox" checked={locs.includes(l)} onChange={() => toggleIn("location", locs, l)} className={box} />
+            <span className="min-w-0 flex-1">{l}</span>
+            <small className="text-[13px] text-charcoal/50">{counts.loc[l] || 0}</small>
           </label>
         ))}
       </Fs>
+
+      {counts.vendors.length > 0 && (
+        <Fs title="Vendor">
+          {counts.vendors.map(([v, n]) => (
+            <label key={v} className={row}>
+              <input type="checkbox" checked={vendors.includes(v)} onChange={() => toggleIn("vendor", vendors, v)} className={box} />
+              <span className="min-w-0 flex-1">{v}</span>
+              <small className="text-[13px] text-charcoal/50">{n}</small>
+            </label>
+          ))}
+        </Fs>
+      )}
 
       <Fs title="Property type">
         {counts.types.map(([t, n]) => (
@@ -278,7 +316,10 @@ export default function PropertyBrowser({ withHero = true, syncUrl = false, titl
   const counts = useMemo(() => {
     const loc = {};
     const types = {};
+    const vendors = {};
     for (const p of visible) {
+      const v = vendorOf(p);
+      if (v) vendors[v] = (vendors[v] || 0) + 1;
       for (const l of ACTIVE_LOCATIONS) {
         if (matchesLocation(p, l)) loc[l] = (loc[l] || 0) + 1;
       }
@@ -289,6 +330,7 @@ export default function PropertyBrowser({ withHero = true, syncUrl = false, titl
       priced: visible.filter((p) => priceOf(p) > 0).length,
       loc,
       types: Object.entries(types).sort((a, b) => b[1] - a[1]),
+      vendors: Object.entries(vendors).sort((a, b) => a[0].localeCompare(b[0])),
     };
   }, [visible]);
 
@@ -298,7 +340,7 @@ export default function PropertyBrowser({ withHero = true, syncUrl = false, titl
   );
 
   const active =
-    ["location", "propertyType", "minPrice", "maxPrice", "parking", "bedrooms", "bathrooms", "guests"].filter((k) => filters[k]).length +
+    ["location", "vendor", "propertyType", "minPrice", "maxPrice", "parking", "bedrooms", "bathrooms", "guests", "congressWalk"].filter((k) => filters[k]).length +
     (filters.featuredOnly ? 1 : 0);
 
   /* ---------- live search suggestions ---------- */
@@ -430,7 +472,8 @@ export default function PropertyBrowser({ withHero = true, syncUrl = false, titl
 
         {/* ================= FIND YOUR STAY (floating card) =================
             Visitors see it, but it does not search for them: no live results,
-            and Search / More filters just open the sign-in page. */}
+            and More filters just opens the sign-in page. Filters apply as soon
+            as they change; there is no separate Search button. */}
         <form
           ref={formRef}
           onSubmit={(e) => {
@@ -442,7 +485,7 @@ export default function PropertyBrowser({ withHero = true, syncUrl = false, titl
           aria-label="Find your stay"
           className={`relative z-10 mx-auto ${withHero ? "-mt-[42px] md:-mt-[86px]" : ""} w-[calc(100%-40px)] max-w-[1180px] animate-fadeUp rounded-[24px] border border-[#e0dbd0] bg-[#fcfbf7] px-2.5 pb-1.5 pt-2.5 shadow-[0_18px_50px_#1a1a1a26] md:w-[min(1180px,calc(100%-64px))] md:rounded-[26px] md:px-3 md:pt-3`}
         >
-          <div className="grid grid-cols-2 items-stretch lg:grid-cols-[minmax(0,1.5fr)_repeat(3,minmax(0,1fr))_auto]">
+          <div className="grid grid-cols-2 items-stretch lg:grid-cols-[minmax(0,1.5fr)_repeat(4,minmax(0,1fr))]">
             {/* Search with live results */}
             <div ref={searchRef} className="relative col-span-2 lg:col-span-1">
               <Cell label="Search">
@@ -491,45 +534,45 @@ export default function PropertyBrowser({ withHero = true, syncUrl = false, titl
               )}
             </div>
 
-            <Cell label="Location" className="lg:before:absolute lg:before:left-0 lg:before:top-[22%] lg:before:h-[56%] lg:before:border-l lg:before:border-[#e0dbd0]">
-              <select value={filters.location} onChange={(e) => set("location", e.target.value)} className={`${cellInput} cursor-pointer appearance-none pr-5`}>
-                <option value="">All</option>
-                {ACTIVE_LOCATIONS.map((l) => <option key={l}>{l}</option>)}
+            <Cell as="div" label="Location" className="lg:before:absolute lg:before:left-0 lg:before:top-[22%] lg:before:h-[56%] lg:before:border-l lg:before:border-[#e0dbd0]">
+              <MultiSelectCombo
+                label="Location"
+                value={filters.location}
+                onChange={(v) => set("location", v)}
+                options={ACTIVE_LOCATIONS.map((l) => ({ value: l, count: counts.loc[l] || 0 }))}
+                searchPlaceholder="Search locations…"
+                buttonClassName="h-[26px] text-base font-medium leading-[26px] text-charcoal"
+              />
+            </Cell>
+
+            <Cell label="Bedrooms" className="lg:before:absolute lg:before:left-0 lg:before:top-[22%] lg:before:h-[56%] lg:before:border-l lg:before:border-[#e0dbd0]">
+              <select value={filters.bedrooms} onChange={(e) => set("bedrooms", e.target.value)} className={`${cellInput} cursor-pointer appearance-none pr-5`}>
+                <BedOptions />
               </select>
             </Cell>
 
-            <Cell label="Dates" className="order-last col-span-2 lg:order-none lg:col-span-1 lg:before:absolute lg:before:left-0 lg:before:top-[22%] lg:before:h-[56%] lg:before:border-l lg:before:border-[#e0dbd0]">
-              <span className="flex h-[26px] items-center gap-2 text-base font-medium">
-                <CalendarDays className="h-4 w-4 text-gold" /> 16 – 23 Jan 2027
-              </span>
-            </Cell>
-
-            <Cell label="Guests" className="lg:before:absolute lg:before:left-0 lg:before:top-[22%] lg:before:h-[56%] lg:before:border-l lg:before:border-[#e0dbd0]">
-              <select value={filters.guests} onChange={(e) => set("guests", e.target.value)} className={`${cellInput} cursor-pointer appearance-none pr-5`}>
+            <Cell label="Bathrooms" className="lg:before:absolute lg:before:left-0 lg:before:top-[22%] lg:before:h-[56%] lg:before:border-l lg:before:border-[#e0dbd0]">
+              <select value={filters.bathrooms} onChange={(e) => set("bathrooms", e.target.value)} className={`${cellInput} cursor-pointer appearance-none pr-5`}>
                 <option value="">Any</option>
                 {N25.map((n) => <option key={n} value={n}>{n}</option>)}
               </select>
             </Cell>
 
-            <button
-              type="submit"
-              className="order-last col-span-2 mt-2 inline-flex min-h-[54px] items-center justify-center gap-2.5 rounded-[18px] bg-gold px-[30px] text-[15px] font-bold text-charcoal transition hover:bg-[#c7a25c] lg:order-none lg:col-span-1 lg:mt-0 lg:min-h-[58px]"
-            >
-              <Search className="h-[19px] w-[19px]" strokeWidth={2.2} />
-              Search
-            </button>
+            <Cell as="div" label="Vendor" className="col-span-2 lg:col-span-1 lg:before:absolute lg:before:left-0 lg:before:top-[22%] lg:before:h-[56%] lg:before:border-l lg:before:border-[#e0dbd0]">
+              <MultiSelectCombo
+                label="Vendor"
+                value={filters.vendor}
+                onChange={(v) => set("vendor", v)}
+                options={counts.vendors.map(([v, n]) => ({ value: v, count: n }))}
+                searchPlaceholder="Search vendors…"
+                buttonClassName="h-[26px] text-base font-medium leading-[26px] text-charcoal"
+              />
+            </Cell>
+
           </div>
 
           <div className="mt-1 flex flex-wrap items-center justify-center gap-x-[26px] gap-y-0.5 px-0 pb-1 pt-0.5 md:mt-3 md:justify-start md:border-t md:border-[#e0dbd0] md:px-5 md:pt-1.5">
             <div className="hidden flex-wrap items-center gap-x-[26px] md:flex">
-              <Opt label="Bedrooms" value={filters.bedrooms} onChange={(v) => set("bedrooms", v)}>
-                <option value="">Any</option>
-                {N25.map((n) => <option key={n} value={n}>{n}</option>)}
-              </Opt>
-              <Opt label="Bathrooms" value={filters.bathrooms} onChange={(v) => set("bathrooms", v)}>
-                <option value="">Any</option>
-                {N25.map((n) => <option key={n} value={n}>{n}</option>)}
-              </Opt>
               <Opt label="Sort by" value={filters.sort} onChange={(v) => set("sort", v)}>
                 {sortOptions.map((o) => <option key={o.value} value={o.value}>{o.value === "latest" ? "Default" : o.label}</option>)}
               </Opt>

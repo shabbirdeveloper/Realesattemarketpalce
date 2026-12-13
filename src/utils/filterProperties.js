@@ -6,13 +6,15 @@ import { matchesLocation } from "../config/locations.js";
 
 export const defaultFilters = {
   keyword: "",
-  location: "",
+  location: "", // comma-separated list -> any match (multi-select)
+  vendor: "", // comma-separated vendor prefixes ("EW,STP") -> any match
   propertyType: "",
   minPrice: "",
   maxPrice: "",
   bedrooms: "",
   bathrooms: "",
   guests: "",
+  congressWalk: "", // max walking minutes to the Congress Centre ("" = any)
   minSize: "",
   status: "",
   furnished: "",
@@ -72,6 +74,12 @@ const splitCode = (s) => {
   return m ? { prefix: m[1], num: String(parseInt(m[2], 10)) } : null;
 };
 const codesOf = (p) => [p.vendorCode, p.propertyCode].filter(Boolean);
+
+/** Vendor prefix of a property ("EW-22" -> "EW"), same rule as the database. */
+export const vendorOf = (p) => String(p?.vendorCode || "").split("-")[0].trim().toUpperCase();
+
+/** "a,b" -> ["a","b"] (multi-select filter values). */
+export const listOf = (v) => String(v || "").split(",").map((x) => x.trim()).filter(Boolean);
 
 export function codeSearch(properties, keyword) {
   const q = normCode(keyword);
@@ -140,6 +148,23 @@ export function landmarkKm(property, keyword) {
   return num;
 }
 
+/**
+ * Walking minutes to the Congress Centre, same estimate the property cards
+ * show (≈12 min per km), from the recorded Congress distance or, failing
+ * that, the distance from the centre. null when nothing is recorded.
+ */
+export function congressWalkMin(property) {
+  const entry = (property.nearbyPlaces || []).find((n) =>
+    `${n.type || ""} ${n.name || ""}`.toLowerCase().includes("congress")
+  );
+  const s = String(entry?.distance || property.distanceFromCityCenter || "").toLowerCase().replace(",", ".");
+  const num = parseFloat(s);
+  if (!num || Number.isNaN(num)) return null;
+  if (/min/.test(s)) return num; // already given in minutes
+  const km = !s.includes("km") && /\d\s*m\b/.test(s) ? num / 1000 : num;
+  return Math.max(1, Math.round(km * 12));
+}
+
 /** Bedrooms-to-bathrooms ratio; zero/missing bathrooms handled safely. */
 export function bedBathRatio(property) {
   const beds = Number(property.bedrooms) || 0;
@@ -178,7 +203,13 @@ export function filterProperties(properties, filters) {
       if (!specs.words.every((w) => haystack.includes(w))) return false;
     }
     if (f.location) {
-      if (!matchesLocation(p, f.location)) return false;
+      // comma-separated list -> any match (multi-select)
+      const locs = listOf(f.location);
+      if (locs.length && !locs.some((l) => matchesLocation(p, l))) return false;
+    }
+    if (f.vendor) {
+      const vendors = listOf(f.vendor).map((v) => v.toUpperCase());
+      if (vendors.length && !vendors.includes(vendorOf(p))) return false;
     }
     if (f.propertyType) {
       // comma-separated list → any match (checkbox multi-select)
@@ -200,6 +231,10 @@ export function filterProperties(properties, filters) {
     if (f.bedrooms && !matchCount(f.bedrooms, p.bedrooms)) return false;
     if (f.bathrooms && !matchCount(f.bathrooms, p.bathrooms)) return false;
     if (f.guests && !matchCount(f.guests, p.maxGuests)) return false;
+    if (f.congressWalk) {
+      const w = congressWalkMin(p);
+      if (w == null || w > Number(f.congressWalk)) return false;
+    }
     if (f.minSize && p.numericSize < Number(f.minSize)) return false;
 
     if (f.parking === "yes" && !hasParking(p.parking)) return false;
@@ -254,7 +289,8 @@ export function getActiveFilterChips(filters) {
   const f = { ...defaultFilters, ...filters };
   const chips = [];
   if (f.keyword) chips.push({ key: "keyword", label: `“${f.keyword}”` });
-  if (f.location) chips.push({ key: "location", label: f.location });
+  if (f.location) chips.push({ key: "location", label: listOf(f.location).join(", ") });
+  if (f.vendor) chips.push({ key: "vendor", label: listOf(f.vendor).join(", ") });
   if (f.propertyType) chips.push({ key: "propertyType", label: f.propertyType });
   if (f.status) chips.push({ key: "status", label: f.status });
   if (f.furnished) chips.push({ key: "furnished", label: f.furnished });
@@ -263,6 +299,7 @@ export function getActiveFilterChips(filters) {
   if (f.bedrooms) chips.push({ key: "bedrooms", label: `${f.bedrooms} Beds` });
   if (f.bathrooms) chips.push({ key: "bathrooms", label: `${f.bathrooms} Washrooms` });
   if (f.guests) chips.push({ key: "guests", label: `${f.guests} Guests` });
+  if (f.congressWalk) chips.push({ key: "congressWalk", label: `≤ ${f.congressWalk} min walk to Congress` });
   if (f.minSize) chips.push({ key: "minSize", label: `${f.minSize}+ m²` });
   if (f.parking === "yes") chips.push({ key: "parking", label: "Parking" });
   if (f.parking === "no") chips.push({ key: "parking", label: "No Parking" });
