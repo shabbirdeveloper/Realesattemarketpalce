@@ -11,11 +11,14 @@ import {
   Pause,
   Play,
   ChevronRight,
+  ChevronDown,
+  Map as MapIcon,
 } from "lucide-react";
 import PropertyCard from "../components/PropertyCard.jsx";
 import PropertyCardSkeleton from "../components/PropertyCardSkeleton.jsx";
 import PriceRangeSlider from "../components/PriceRangeSlider.jsx";
 import MultiSelectCombo from "../components/MultiSelectCombo.jsx";
+import PropertyMap from "../components/PropertyMap.jsx";
 import { useProperties } from "../hooks/useProperties.js";
 import { useAuth } from "../context/AuthContext.jsx";
 import { useFullAccess } from "../components/AgentLock.jsx";
@@ -86,14 +89,18 @@ function Opt({ label, value, onChange, children }) {
 }
 
 /* ---------- sidebar / drawer filters ---------- */
+/** Filter section that opens and closes with the arrow (open by default). */
 const Fs = ({ title, children }) => (
-  <fieldset className="min-w-0 border-t border-charcoal/10 py-[18px]">
-    <legend className="float-left mb-2.5 w-full font-bold">{title}</legend>
-    <div className="clear-both">{children}</div>
-  </fieldset>
+  <details open className="group min-w-0 border-t border-charcoal/10 py-[18px]">
+    <summary className="flex min-h-[32px] cursor-pointer list-none items-center justify-between gap-3 font-bold [&::-webkit-details-marker]:hidden">
+      {title}
+      <ChevronDown className="h-5 w-5 shrink-0 text-charcoal/60 transition group-open:rotate-180" />
+    </summary>
+    <div className="mt-2.5">{children}</div>
+  </details>
 );
 
-function FilterPanel({ filters, set, toggleType, counts, full, sliderMax, clear, active, compact }) {
+function FilterPanel({ filters, set, toggleType, counts, full, sliderMax, clear, active, compact, onShowMap }) {
   const types = filters.propertyType ? filters.propertyType.split(",") : [];
   const locs = listOf(filters.location);
   const vendors = listOf(filters.vendor);
@@ -135,10 +142,9 @@ function FilterPanel({ filters, set, toggleType, counts, full, sliderMax, clear,
       )}
 
       {!compact && (
-        <a
-          href="https://www.google.com/maps/search/?api=1&query=Davos%2C%20Switzerland"
-          target="_blank"
-          rel="noopener noreferrer"
+        <button
+          type="button"
+          onClick={onShowMap}
           className="mb-5 grid h-[130px] w-full place-content-center justify-items-center gap-2 rounded-[20px] bg-mist"
           style={{
             background:
@@ -147,7 +153,7 @@ function FilterPanel({ filters, set, toggleType, counts, full, sliderMax, clear,
         >
           <MapPin className="h-7 w-7 fill-charcoal text-white" />
           <b className="rounded-full bg-charcoal px-[18px] py-[7px] text-sm text-white">Show on map</b>
-        </a>
+        </button>
       )}
 
       {!compact && <h3 className="mb-3.5 text-lg font-bold">Filter by</h3>}
@@ -631,6 +637,7 @@ export default function PropertyBrowser({ withHero = true, syncUrl = false, titl
             <FilterPanel
               filters={filters} set={set} toggleType={toggleType} counts={counts}
               full={full} sliderMax={sliderMax} clear={clear} active={active}
+              onShowMap={() => { switchView("map"); toStays(); }}
             />
           </aside>
 
@@ -656,8 +663,17 @@ export default function PropertyBrowser({ withHero = true, syncUrl = false, titl
                   {sortOptions.map((o) => <option key={o.value} value={o.value}>{o.value === "latest" ? "Default" : o.label}</option>)}
                 </select>
               </label>
+              <button
+                type="button"
+                onClick={() => switchView(view === "map" ? "grid" : "map")}
+                aria-pressed={view === "map"}
+                className="inline-flex min-h-[46px] flex-none items-center gap-2 rounded-full border border-[#b5ad9d] bg-[#fcfbf7] px-[15px] text-sm font-semibold hover:border-charcoal lg:hidden"
+              >
+                {view === "map" ? <LayoutGrid className="h-[18px] w-[18px]" /> : <MapIcon className="h-[18px] w-[18px]" />}
+                {view === "map" ? "List" : "Map"}
+              </button>
               <div className="ml-auto hidden rounded-full bg-mist p-1 lg:flex" role="group" aria-label="Layout">
-                {[["list", ListIcon, "List"], ["grid", LayoutGrid, "Grid"]].map(([v, Icon, t]) => (
+                {[["list", ListIcon, "List"], ["grid", LayoutGrid, "Grid"], ["map", MapIcon, "Map"]].map(([v, Icon, t]) => (
                   <button
                     key={v}
                     type="button"
@@ -693,6 +709,8 @@ export default function PropertyBrowser({ withHero = true, syncUrl = false, titl
                   Clear everything
                 </button>
               </div>
+            ) : view === "map" ? (
+              <PropertyMap properties={results} showPrice={full} />
             ) : view === "list" ? (
               <div className="space-y-5">
                 {results.slice(0, shown).map((p) => <PropertyCard key={p.id} property={p} variant="list" />)}
@@ -703,7 +721,7 @@ export default function PropertyBrowser({ withHero = true, syncUrl = false, titl
               </div>
             )}
 
-            {user && !loading && shown < results.length && (
+            {user && !loading && view !== "map" && shown < results.length && (
               <div ref={moreRef} className="flex justify-center py-8">
                 <button type="button" onClick={() => setShown((n) => n + PAGE)} className="btn-outline px-6 py-2.5 text-sm">
                   Show more ({results.length - shown})
