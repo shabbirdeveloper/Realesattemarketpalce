@@ -24,10 +24,10 @@ export default {
         mist: "#E7E3DA",
       },
       fontFamily: {
-        // Arcis-style single family across the whole UI: Montserrat
-        // (headings 500/600, body 400 — matches arcis.co.za exactly).
-        sans: ['"Montserrat"', "system-ui", "sans-serif"],
+        // v28 (Rebook preview 28): Figtree for text, Montserrat for headings.
+        sans: ['"Figtree"', '"Montserrat"', "system-ui", "sans-serif"],
         serif: ['"Montserrat"', "system-ui", "sans-serif"],
+        heading: ['"Montserrat"', "system-ui", "sans-serif"],
       },
       boxShadow: {
         soft: "0 10px 40px -12px rgba(26, 26, 26, 0.12)",

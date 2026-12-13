@@ -755,7 +755,7 @@ export default function PropertyBrowser({ withHero = true, syncUrl = false, titl
                 </Link>
               </div>
             ) : loading ? (
-              <div className="grid grid-cols-1 gap-x-6 gap-y-9 sm:grid-cols-2 xl:grid-cols-3">
+              <div className="grid grid-cols-1 gap-x-7 gap-y-10 sm:grid-cols-2 lg:gap-y-[52px] xl:grid-cols-3">
                 {Array.from({ length: 6 }).map((_, i) => <PropertyCardSkeleton key={i} />)}
               </div>
             ) : results.length === 0 ? (
@@ -772,7 +772,7 @@ export default function PropertyBrowser({ withHero = true, syncUrl = false, titl
                 {results.slice(0, shown).map((p) => <PropertyCard key={p.id} property={p} variant="list" />)}
               </div>
             ) : (
-              <div className="grid grid-cols-1 gap-x-6 gap-y-9 sm:grid-cols-2 xl:grid-cols-3">
+              <div className="grid grid-cols-1 gap-x-7 gap-y-10 sm:grid-cols-2 lg:gap-y-[52px] xl:grid-cols-3">
                 {results.slice(0, shown).map((p) => <PropertyCard key={p.id} property={p} />)}
               </div>
             )}

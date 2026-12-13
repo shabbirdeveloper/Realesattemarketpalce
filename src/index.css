@@ -57,14 +57,17 @@
   .btn-gold {
     @apply btn bg-gold text-white hover:bg-charcoal hover:shadow-soft;
   }
+  /* v28: soft gold "line" button */
   .btn-outline {
-    @apply btn border border-charcoal/15 bg-white text-charcoal hover:border-charcoal hover:bg-charcoal hover:text-white;
+    @apply btn border border-gold bg-[#f3ead7] text-charcoal hover:bg-[#ecdfc2];
   }
   .btn-ghost {
     @apply btn text-charcoal hover:text-gold;
   }
+  /* v28 card: warm surface, fine line, soft lift */
   .card-luxe {
-    @apply rounded-3xl border border-charcoal/[0.05] bg-[#FBF9F4] shadow-card transition-all duration-300;
+    @apply rounded-[28px] border border-[#e0dbd0] bg-[#fcfbf7] transition-all duration-300;
+    box-shadow: 0 1px 2px rgba(40, 30, 10, 0.04), 0 10px 26px -16px rgba(40, 30, 10, 0.22);
   }
   .field-luxe {
     @apply w-full rounded-xl border border-charcoal/10 bg-white px-4 py-3 text-sm text-charcoal outline-none transition focus:border-gold focus:ring-2 focus:ring-gold/20 placeholder:text-charcoal/40;

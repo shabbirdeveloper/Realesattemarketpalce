@@ -20,6 +20,9 @@ import {
   Phone,
   Mail,
   ShieldCheck,
+  ArrowUpDown,
+  ParkingSquare,
+  FileDown,
 } from "lucide-react";
 import { useAuth } from "../context/AuthContext.jsx";
 import PropertyCard from "../components/PropertyCard.jsx";
@@ -156,8 +159,19 @@ export default function PropertyDetailPage() {
   const [mapOn, setMapOn] = useState(false);
   const [shot, setShot] = useState(0);
   const trackRef = useRef(null);
+  const coverRef = useRef(null);
+  const [compact, setCompact] = useState(false); // v28: slim title bar once the cover scrolls away
 
   useEffect(() => { setMapOn(false); setShot(0); }, [slug]);
+  useEffect(() => {
+    const on = () => {
+      const el = coverRef.current;
+      setCompact(!!el && el.getBoundingClientRect().bottom < 120);
+    };
+    on();
+    window.addEventListener("scroll", on, { passive: true });
+    return () => window.removeEventListener("scroll", on);
+  }, [slug, loading]);
 
   if (loading) {
     return <div className="container-luxe py-32 text-center text-charcoal/50">Loading property…</div>;
@@ -232,8 +246,36 @@ export default function PropertyDetailPage() {
   return (
     <div className="-mt-[66px] pb-[150px] md:-mt-[92px] lg:pb-0">
       {pdfPicker}
+      {/* ================= COMPACT TITLE BAR (after scrolling, v28) ================= */}
+      <div
+        className={`fixed inset-x-0 top-[58px] z-30 border-b border-[#e0dbd0] bg-[#fcfbf7]/95 backdrop-blur transition duration-200 md:top-[84px] ${
+          compact ? "translate-y-0 opacity-100" : "pointer-events-none -translate-y-2 opacity-0"}`}
+        aria-hidden={!compact}
+      >
+        <div className="mx-auto flex max-w-[1288px] items-center gap-3 px-4 py-2 md:px-6">
+          {cover && <img src={imgUrl(cover, 200)} alt="" className="hidden h-10 w-10 shrink-0 rounded-lg object-cover sm:block" />}
+          <div className="min-w-0 flex-1">
+            <p className="truncate text-[15px] font-bold leading-tight text-charcoal md:text-base">{property.title}</p>
+            <p className="truncate text-xs font-medium text-charcoal/60">{subAddr}</p>
+          </div>
+          <AddToDelegationButton property={property} variant="icon"
+            className="!h-[42px] !w-[42px] !bg-[#1d5c4a] !text-white !shadow-none [&_img]:brightness-0 [&_img]:invert" />
+          {full && (
+            <button type="button" onClick={downloadPdf} aria-label="Download PDF" title="Download PDF"
+              className="grid h-[42px] w-[42px] place-items-center rounded-full border border-[#e0dbd0] bg-white text-[#b0432c] transition hover:border-[#b0432c]">
+              <FileDown className="h-5 w-5" />
+            </button>
+          )}
+          <button type="button" onClick={() => toggleSaved(property.id)} aria-pressed={saved}
+            aria-label={saved ? "Remove from wishlist" : "Save to wishlist"}
+            className="grid h-[42px] w-[42px] place-items-center rounded-full border border-[#e0dbd0] bg-white text-[#c8283c] transition hover:border-[#c8283c]">
+            <Heart className={`h-5 w-5 ${saved ? "fill-[#c8283c]" : ""}`} />
+          </button>
+        </div>
+      </div>
+
       {/* ================= COVER ================= */}
-      <section className="relative h-[56svh] min-h-[320px] overflow-hidden bg-charcoal text-white md:h-[min(78vh,740px)] md:min-h-[480px]">
+      <section ref={coverRef} className="relative h-[56svh] min-h-[320px] overflow-hidden bg-charcoal text-white md:h-[min(62vh,600px)] md:min-h-[430px]">
         {/* desktop: one big photo · phone: swipeable photos */}
         {cover && (
           <img src={imgUrl(cover, 2000)} alt={property.title} className="absolute inset-0 hidden h-full w-full cursor-zoom-in object-cover md:block" onClick={() => setLightbox(0)} />
@@ -271,22 +313,22 @@ export default function PropertyDetailPage() {
           <ReportPropertyButton property={property} variant="icon" className="!h-[46px] !w-[46px] !bg-[#fcfbf7] shadow-[0_2px_10px_#0003]" />
           <Tool onClick={handleShare} aria-label="Share"><Share2 className="h-5 w-5" /></Tool>
           <Tool onClick={() => toggleSaved(property.id)} aria-pressed={saved} aria-label={saved ? "Remove from wishlist" : "Save to wishlist"}>
-            <Heart className={`h-5 w-5 ${saved ? "fill-gold text-gold" : ""}`} />
+            <Heart className={`h-5 w-5 ${saved ? "fill-[#c8283c] text-[#c8283c]" : ""}`} />
           </Tool>
         </div>
 
         {/* title on the photo (desktop) */}
-        <div className="absolute inset-x-0 bottom-0 z-[2] hidden px-[max(24px,calc((100vw-1240px)/2))] pb-[52px] md:block">
+        <div className="absolute inset-x-0 bottom-0 z-[2] hidden px-[max(24px,calc((100vw-1240px)/2))] pb-[60px] md:block">
           <p className="mb-3 flex flex-wrap items-center gap-2 text-[15px] font-bold">
             <StageBadge stage={stage} />
             WEF rental{property.propertyType ? ` · ${property.propertyType}` : ""}
             {property.vendorCode ? ` · ${property.vendorCode}` : ""}
           </p>
-          <h1 className="max-w-[18ch] text-[clamp(44px,8vw,112px)] font-extrabold leading-[0.98] tracking-[-0.042em]">
+          <h1 className="max-w-[18ch] text-[clamp(44px,6.4vw,92px)] font-extrabold leading-[0.98] tracking-[-0.042em]">
             {property.title}
           </h1>
           <p className="mt-3.5 text-[clamp(16px,1.5vw,20px)] font-medium">{subAddr}</p>
-          <div className="mt-6 inline-block">
+          <div className="mt-5 inline-block">
             <AddToDelegationButton property={property} variant="button" requestBook className="px-11 py-4 text-base" />
           </div>
         </div>
@@ -302,18 +344,28 @@ export default function PropertyDetailPage() {
         {spec && <p className="font-medium text-charcoal/60">{spec}</p>}
       </section>
 
-      {/* ================= FACTS BAND ================= */}
-      <section className="hidden bg-charcoal text-white md:block">
-        <div className="mx-auto grid max-w-[1288px] grid-cols-4 gap-6 px-6 py-[34px]">
+      {/* ================= FACTS BAND (v28: deep green, 6 facts) ================= */}
+      <section className="bg-[#17392f] text-white">
+        <div className="mx-auto grid max-w-[1288px] grid-cols-3 gap-x-4 gap-y-5 px-5 py-[22px] md:grid-cols-6 md:gap-6 md:px-6 md:py-[26px]">
           {[
             [property.bedrooms ?? "–", "Bedrooms"],
             [property.bathrooms ?? "–", "Bathrooms"],
             [property.maxGuests ?? "–", "Guests"],
             [NIGHTS, `Nights, ${CHECK_IN.replace(" 2027", "")} – ${CHECK_OUT}`],
           ].map(([v, t]) => (
-            <div key={t}>
-              <b className="block text-[clamp(26px,3.2vw,42px)] font-extrabold leading-[1.1] tracking-[-0.04em]">{v}</b>
-              <span className="text-[15px] text-[#d8d2c5]">{t}</span>
+            <div key={t} className="min-w-0">
+              <b className="block text-[clamp(24px,3.2vw,40px)] font-extrabold leading-[1.1] tracking-[-0.04em] text-[#f1dcae]">{v}</b>
+              <span className="text-[13px] leading-snug text-[#dbe6e0] md:text-[15px]">{t}</span>
+            </div>
+          ))}
+          {[
+            [ArrowUpDown, liftText, "Lift"],
+            [ParkingSquare, parkingText, "Parking"],
+          ].map(([Icon, v, t]) => (
+            <div key={t} className="min-w-0">
+              <Icon className="mb-1.5 h-6 w-6 text-[#f1dcae]" strokeWidth={1.6} />
+              <b className="block truncate text-[17px] font-bold leading-tight text-[#f1dcae]">{v || "–"}</b>
+              <span className="text-[13px] text-[#dbe6e0] md:text-[15px]">{t}</span>
             </div>
           ))}
         </div>
@@ -473,7 +525,7 @@ export default function PropertyDetailPage() {
               </button>
             )}
             <button type="button" onClick={() => toggleSaved(property.id)} aria-pressed={saved} className="btn-outline w-full justify-center px-3 py-3 text-sm">
-              <Heart className={`h-4 w-4 ${saved ? "fill-gold text-gold" : ""}`} /> {saved ? "Saved" : "Save"}
+              <Heart className={`h-4 w-4 ${saved ? "fill-[#c8283c] text-[#c8283c]" : ""}`} /> {saved ? "Saved" : "Save"}
             </button>
             <button type="button" onClick={handleShare} className="btn-outline w-full justify-center px-3 py-3 text-sm">
               <Share2 className="h-4 w-4" /> Share

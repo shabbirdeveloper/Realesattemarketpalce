@@ -189,7 +189,7 @@ export default function PropertyCard({ property, variant = "grid", stage = null 
           title={saved ? "Remove from Wishlist" : "Add to Wishlist"}
           className="flex h-9 w-9 items-center justify-center rounded-full bg-white/95 text-charcoal shadow-soft transition hover:scale-110 hover:text-gold"
         >
-          <Heart className={`h-5 w-5 transition ${saved ? "fill-gold text-gold" : ""}`} />
+          <Heart className={`h-5 w-5 transition ${saved ? "fill-[#c8283c] text-[#c8283c]" : ""}`} />
         </button>
         <AddToDelegationButton property={property} />
         <ReportPropertyButton property={property} variant="icon" />
