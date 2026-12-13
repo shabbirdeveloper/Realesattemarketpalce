@@ -433,6 +433,13 @@ export default function PropertyDetailPage() {
 
         {/* Booking card */}
         <aside className="lg:sticky lg:top-[112px] lg:rounded-[18px] lg:border lg:border-[#e0dbd0] lg:bg-[#fcfbf7] lg:p-[26px] lg:shadow-[0_10px_34px_#1a1a1a1c] row-start-1 lg:row-start-auto">
+          {/* Property name stays in view while scrolling (the card is sticky) */}
+          <p className="mb-3 hidden border-b border-[#e0dbd0] pb-3 lg:block">
+            <b className="block truncate text-base font-extrabold tracking-[-0.01em]" title={property.title}>{property.title}</b>
+            <span className="block truncate text-[13px] text-charcoal/60">
+              {[property.vendorCode, property.location].filter(Boolean).join(" · ")}
+            </span>
+          </p>
           <small className="hidden text-sm text-charcoal/60 lg:block">WEF rental price</small>
           <p className="hidden text-[29px] font-extrabold leading-tight tracking-[-0.03em] lg:block">
             {full ? priceText : <span className="flex items-center gap-2"><Lock className="h-5 w-5 text-gold" /> Agents only</span>}
@@ -605,6 +612,7 @@ export default function PropertyDetailPage() {
         style={{ bottom: "calc(56px + env(safe-area-inset-bottom))" }}
       >
         <div className="grid min-w-0 justify-items-start gap-0.5">
+          <span className="max-w-full truncate text-[13px] font-bold text-charcoal">{property.title}</span>
           <span className="truncate text-lg font-extrabold leading-tight tracking-[-0.02em] underline underline-offset-[3px]">
             {full ? (isPOR(property.price) ? "On request" : property.price) : "Agents only"}
           </span>
