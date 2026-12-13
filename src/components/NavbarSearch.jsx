@@ -13,7 +13,7 @@ import ReportPropertyButton from "./ReportPropertyButton.jsx";
 import { usePdfFormat } from "./PdfFormatPicker.jsx";
 import { nearbyDistance } from "./SpecGrid.jsx";
 
-const isHidden = (p) => (p.visiblePublic === false && !p._forceVisible) || p.archivedAt;
+const isHidden = (p) => (p.visibleAgents === false && !p._forceVisible) || p.archivedAt;
 
 /** Same matching as the main search: vendor/code, "3bed 2bath", name, street, area, type. */
 export function findProperties(list, raw) {

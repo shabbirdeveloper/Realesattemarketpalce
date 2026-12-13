@@ -57,7 +57,7 @@ export default function SearchBar({ maxPrice = 100000, totalCount = 0 }) {
     if (q.length < 1) return [];
     // Vendor name ("EW") → that vendor's properties; full code ("EW-22") → just that one
     const byCode = codeSearch(
-      properties.filter((p) => !((p.visiblePublic === false && !p._forceVisible) || p.archivedAt)),
+      properties.filter((p) => !((p.visibleAgents === false && !p._forceVisible) || p.archivedAt)),
       q
     );
     if (byCode) return byCode;
@@ -66,7 +66,7 @@ export default function SearchBar({ maxPrice = 100000, totalCount = 0 }) {
     const words = specs.words;
     const scored = [];
     for (const p of properties) {
-      if ((p.visiblePublic === false && !p._forceVisible) || p.archivedAt) continue;
+      if ((p.visibleAgents === false && !p._forceVisible) || p.archivedAt) continue;
       if (!matchesSmartSpecs(p, specs)) continue;
       const hay = `${p.title} ${p.address || ""} ${p.location || ""} ${
         p.propertyType || ""} ${p.propertyCode || ""} ${p.vendorCode || ""} ${p.slug || ""} ${p.id || ""}`.toLowerCase();

@@ -53,7 +53,7 @@ const BedOptions = () => (
 /** Walking time to the Congress Centre, in minutes. */
 const WALK_OPTS = ["2", "5", "10", "15", "20"];
 const PAGE = 24;
-const isHidden = (p) => (p.visiblePublic === false && !p._forceVisible) || p.archivedAt;
+const isHidden = (p) => (p.visibleAgents === false && !p._forceVisible) || p.archivedAt;
 
 /* ---------- small building blocks ---------- */
 function Cell({ label, children, className = "", as: Tag = "label" }) {
