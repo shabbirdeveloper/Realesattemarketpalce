@@ -12,7 +12,7 @@
  *   3… Rooms        — landscape photo: one per page with a caption band;
  *                     upright photos: 2 or 3 side by side, each with its caption
  *   last. Location  — address + travel times left, map right
- * Footer on every page: confidentiality text · "n / total" · QR (Google Maps).
+ * Footer on every page: confidentiality text · vendor code · "n / total" · QR (Google Maps).
  *
  * Portrait (mobile) keeps the "Master Template Davos Properties Mobile" layout.
  */
@@ -276,11 +276,31 @@ function pageNo(pdf, n, total, mobile) {
   if (mobile) pdf.text(`${n} / ${total}`, 272, 527.2, { align: "right" });
   else pdf.text(`${n} / ${total}`, 769.1, 581.2, { align: "right" });
 }
-function footer(pdf, n, total, qr) {
+/**
+ * "VENDOR  EW-12" in the footer bar, so every page shows whose property it is.
+ * align "left": starts at x · align "right": ends at x. maxW cuts a very long code.
+ */
+function vendorTag(pdf, code, x, y, { label = 5.9, size = 8, maxW = 96, align = "left" } = {}) {
+  const c = String(code || "").trim();
+  if (!c) return;
+  font(pdf, "Rubik", "normal", label, C.footText);
+  const labelW = pdf.getTextWidth("VENDOR") + 1.2 * 5;
+  const gap = size * 0.6;
+  font(pdf, "Rubik", "bold", size, C.white);
+  const value = fit(pdf, c.toUpperCase(), maxW - labelW - gap, 0.4);
+  const valueW = pdf.getTextWidth(value) + 0.4 * Math.max(0, value.length - 1);
+  const left = align === "right" ? x - (labelW + gap + valueW) : x;
+  pdf.text(value, left + labelW + gap, y, { charSpace: 0.4 });
+  font(pdf, "Rubik", "normal", label, C.footText);
+  pdf.text("VENDOR", left, y, { charSpace: 1.2 });
+}
+function footer(pdf, n, total, qr, code) {
   pdf.setFillColor(...C.foot);
   pdf.rect(0, PH, W, H - PH, "F");
   font(pdf, "Rubik", "normal", 5.9, C.footText);
   pdf.text(FOOT_TEXT, 22.7, 580.5);
+  // between the confidentiality text (ends ≈ 607pt) and the page number (starts ≈ 728pt)
+  vendorTag(pdf, code, 624, 581);
   if (total) pageNo(pdf, n, total, false);
   if (qr) pdf.addImage(qr, "PNG", 780.8, 564.8, 26.6, 26.6, "qr-" + qr.length, "FAST");
 }
@@ -738,12 +758,14 @@ function mPageBg(pdf) {
   pdf.setFillColor(...C.page);
   pdf.rect(0, 0, MW, MH, "F");
 }
-function mFooter(pdf, n, total, qr) {
+function mFooter(pdf, n, total, qr, code) {
   pdf.setFillColor(...C.foot);
   pdf.rect(0, MPH, MW, MH - MPH, "F");
   if (qr) pdf.addImage(qr, "PNG", 23.2, 513.8, 22.6, 22.6, "qr-" + qr.length, "FAST");
   font(pdf, "Rubik", "normal", 4, C.footText);
   pdf.splitTextToSize(FOOT_TEXT_M, 192).slice(0, 3).forEach((ln, i) => pdf.text(ln, 53.2, 521.2 + i * 5.3));
+  // above the page number, right-aligned with it
+  vendorTag(pdf, code, 272, 515.5, { label: 4, size: 6, maxW: 70, align: "right" });
   if (total) pageNo(pdf, n, total, true);
 }
 
@@ -975,7 +997,7 @@ function drawProperty(pdf, p, ph, ctx, state, format) {
     if (state.n > 0) pdf.addPage(mobile ? [MW, MH] : [W, H], mobile ? "portrait" : "landscape");
     state.n++;
   };
-  const foot = () => (mobile ? mFooter : footer)(pdf, state.n, state.total, ph.qr);
+  const foot = () => (mobile ? mFooter : footer)(pdf, state.n, state.total, ph.qr, p.vendorCode);
   add(); (mobile ? mCoverPage : coverPage)(pdf, p, ph, ctx); foot();
   add(); (mobile ? mGlancePage : glancePage)(pdf, p, ph, ctx); foot();
   if (mobile) {
