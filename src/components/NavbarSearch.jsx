@@ -1,10 +1,11 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { useLocation, useNavigate } from "react-router-dom";
-import { Search, X, Download, ArrowRight, ChevronLeft, BedDouble, Bath, Users, MapPin, CalendarDays, SlidersHorizontal, Pencil, Camera } from "lucide-react";
+import { Search, X, Download, ArrowRight, ChevronLeft, BedDouble, Bath, Users, MapPin, SlidersHorizontal, Pencil, Camera } from "lucide-react";
 import { useProperties } from "../hooks/useProperties.js";
 import { useAuth } from "../context/AuthContext.jsx";
-import { parseSmartQuery, matchesSmartSpecs, codeSearch, filterProperties, defaultFilters } from "../utils/filterProperties.js";
+import { parseSmartQuery, matchesSmartSpecs, codeSearch, filterProperties, defaultFilters, vendorOf } from "../utils/filterProperties.js";
+import MultiSelectCombo from "./MultiSelectCombo.jsx";
 import { ACTIVE_LOCATIONS } from "../config/locations.js";
 import { imgUrl } from "../utils/media.js";
 import AddToDelegationButton from "./AddToDelegationButton.jsx";
@@ -35,12 +36,12 @@ export function findProperties(list, raw) {
 }
 
 const N25 = Array.from({ length: 25 }, (_, i) => String(i + 1));
-function Field({ label, children }) {
+function Field({ label, children, as: Tag = "label", className = "" }) {
   return (
-    <label className="block min-w-0 rounded-xl px-3 py-1.5">
+    <Tag className={`block min-w-0 rounded-xl px-3 py-1.5 ${className}`}>
       <span className="block text-[11px] font-bold text-charcoal/70">{label}</span>
       {children}
-    </label>
+    </Tag>
   );
 }
 
@@ -262,9 +263,19 @@ export default function NavbarSearch() {
 
   // Same filters as the home "Find your stay" card, shown right under the search box
   const [loc, setLoc] = useState("");
-  const [guests, setGuests] = useState("");
+  const [vendor, setVendor] = useState(""); // comma list, e.g. "EW,B"
   const [beds, setBeds] = useState("");
-  const hasFilters = !!(loc || guests || beds);
+  const hasFilters = !!(loc || vendor || beds);
+  // Vendor choices come from the properties themselves (EW-22 → EW)
+  const vendorOptions = useMemo(() => {
+    const n = {};
+    for (const p of properties) {
+      if (isHidden(p)) continue;
+      const v = vendorOf(p);
+      if (v) n[v] = (n[v] || 0) + 1;
+    }
+    return Object.entries(n).sort((a, b) => a[0].localeCompare(b[0])).map(([value, count]) => ({ value, count }));
+  }, [properties]);
   // Photo search: upload a picture → the properties that have this photo
   const [photo, setPhoto] = useState(null); // { name, preview, ids: [...], busy, error }
   const fileRef = useRef(null);
@@ -289,17 +300,17 @@ export default function NavbarSearch() {
 
   const results = useMemo(() => {
     const base = hasFilters
-      ? filterProperties(properties, { ...defaultFilters, location: loc, guests, bedrooms: beds })
+      ? filterProperties(properties, { ...defaultFilters, location: loc, vendor, bedrooms: beds })
       : properties;
     if (q.trim()) return findProperties(base, q);
     return hasFilters ? base.filter((p) => !isHidden(p)) : [];
-  }, [properties, q, loc, guests, beds, hasFilters]);
+  }, [properties, q, loc, vendor, beds, hasFilters]);
   const navigate = useNavigate();
   const toListings = () => {
     const ps = new URLSearchParams();
     if (q.trim()) ps.set("keyword", q.trim());
     if (loc) ps.set("location", loc);
-    if (guests) ps.set("guests", guests);
+    if (vendor) ps.set("vendor", vendor);
     if (beds) ps.set("bedrooms", beds);
     setOpen(false);
     navigate(`/listings${ps.toString() ? `?${ps}` : ""}`);
@@ -340,17 +351,11 @@ export default function NavbarSearch() {
       >
         {/* filters — same as the home "Find your stay" card */}
         <div className="shrink-0 rounded-[22px] border border-[#e0dbd0] bg-[#fcfbf7] p-2 shadow-[0_18px_50px_#1a1a1a26]">
-          <div className="grid grid-cols-2 gap-1 md:grid-cols-[1fr_1fr_1fr_1.1fr_auto] md:items-center">
+          <div className="grid grid-cols-2 gap-1 md:grid-cols-[1fr_1fr_1.1fr_auto] md:items-center">
             <Field label="Location">
               <select value={loc} onChange={(e) => setLoc(e.target.value)} className={sel}>
                 <option value="">All</option>
                 {ACTIVE_LOCATIONS.map((l) => <option key={l}>{l}</option>)}
-              </select>
-            </Field>
-            <Field label="Guests">
-              <select value={guests} onChange={(e) => setGuests(e.target.value)} className={sel}>
-                <option value="">Any</option>
-                {N25.map((n) => <option key={n} value={n}>{n}</option>)}
               </select>
             </Field>
             <Field label="Bedrooms">
@@ -359,10 +364,15 @@ export default function NavbarSearch() {
                 {N25.map((n) => <option key={n} value={n}>{n}</option>)}
               </select>
             </Field>
-            <Field label="Dates">
-              <span className="flex h-9 items-center gap-1.5 text-[15px] font-medium text-charcoal">
-                <CalendarDays className="h-4 w-4 text-gold" /> 16 – 23 Jan 2027
-              </span>
+            <Field as="div" label="Vendor" className="col-span-2 md:col-span-1">
+              <MultiSelectCombo
+                label="Vendor"
+                value={vendor}
+                onChange={setVendor}
+                options={vendorOptions}
+                searchPlaceholder="Search vendors…"
+                buttonClassName="h-9 text-[15px] font-medium text-charcoal"
+              />
             </Field>
             <div className="col-span-2 flex items-center gap-2 md:col-span-1">
               <button type="button" onClick={toListings}
@@ -401,7 +411,7 @@ export default function NavbarSearch() {
             ) : (
               <SearchResults
                 results={results}
-                q={q || [loc, beds && `${beds} bed`, guests && `${guests} guests`].filter(Boolean).join(" · ")}
+                q={q || [loc, beds && `${beds} bed`, vendor && `vendor ${vendor}`].filter(Boolean).join(" · ")}
                 onClose={close}
                 emptyText="No properties match these choices."
                 headerAction={results.length > 0 && (
