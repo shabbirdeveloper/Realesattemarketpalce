@@ -4,7 +4,7 @@ import { useLocation, useNavigate } from "react-router-dom";
 import { Search, X, Download, ArrowRight, ChevronLeft, BedDouble, Bath, Users, MapPin, Footprints, SlidersHorizontal, Pencil, Camera } from "lucide-react";
 import { useProperties } from "../hooks/useProperties.js";
 import { useAuth } from "../context/AuthContext.jsx";
-import { parseSmartQuery, matchesSmartSpecs, codeSearch, filterProperties, defaultFilters, vendorOf, congressWalkMin } from "../utils/filterProperties.js";
+import { parseSmartQuery, matchesSmartSpecs, codeSearch, filterProperties, defaultFilters, vendorOf, congressWalkMin, priceOf } from "../utils/filterProperties.js";
 import MultiSelectCombo from "./MultiSelectCombo.jsx";
 import { ACTIVE_LOCATIONS } from "../config/locations.js";
 import { imgUrl } from "../utils/media.js";
@@ -140,6 +140,43 @@ function Preview({ p, onOpen }) {
   );
 }
 
+/* ---------- v30 search list: sort chips, price, PDF per row ---------- */
+const NAT = new Intl.Collator("de", { numeric: true, sensitivity: "base" });
+const streetKey = (p) => {
+  const first = String(p.address || "").split(",")[0].trim();
+  return first && !/^\d{4}\b/.test(first) ? first : String(p.title || "");
+};
+const kmOf = (p) => {
+  const v = parseFloat(String(nearbyDistance(p.nearbyPlaces, "congress") || p.distanceFromCityCenter || "").replace(",", "."));
+  return Number.isFinite(v) ? v : null;
+};
+const rentOf = (p) => { const n = priceOf(p); return n > 0 ? n : null; };
+const SORTS = [["match", "Best match"], ["street", "Street A–Z"], ["low", "Price ↑"], ["high", "Price ↓"], ["near", "Nearest"]];
+function sortResults(list, by) {
+  const last = (x, y, f) => (x == null) - (y == null) || (x == null ? 0 : f());
+  const cmp = {
+    street: (a, b) => NAT.compare(streetKey(a), streetKey(b)),
+    low: (a, b) => last(rentOf(a), rentOf(b), () => rentOf(a) - rentOf(b)),
+    high: (a, b) => last(rentOf(a), rentOf(b), () => rentOf(b) - rentOf(a)),
+    near: (a, b) => last(kmOf(a), kmOf(b), () => kmOf(a) - kmOf(b)),
+  }[by];
+  return cmp ? [...list].sort((a, b) => cmp(a, b) || NAT.compare(streetKey(a), streetKey(b))) : list;
+}
+const chf = (n) => `CHF ${Math.round(n).toLocaleString("de-CH").replace(/[\u2019\u02bc]/g, "'")}`;
+/** Highlight the typed words in a title. */
+function Marked({ text, q }) {
+  const words = String(q || "").toLowerCase().split(/\s+/).filter((w) => w.length > 1 && !/^photo:/.test(w));
+  if (!words.length) return text;
+  const re = new RegExp(`(${words.map((w) => w.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")).join("|")})`, "ig");
+  return String(text).split(re).map((part, i) =>
+    i % 2 ? <mark key={i} className="rounded-[3px] bg-[#f1e2c2] text-inherit">{part}</mark> : part);
+}
+const PdfIcon = ({ className = "h-[17px] w-[17px]" }) => (
+  <svg viewBox="0 0 24 24" className={className} fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+    <path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z" /><path d="M14 3v5h5M12 11v6M9.5 14.5 12 17l2.5-2.5" />
+  </svg>
+);
+
 /**
  * The shared results box: list on the left, hover (or tap on a phone) →
  * preview on the right with Add to Delegation, PDF and View, plus
@@ -150,8 +187,10 @@ export function SearchResults({ results, q, onClose, footer = null, headerAction
   const { full } = useFullAccess(); // prices only for signed-in admins, approved agents and vendors
   const [activeId, setActiveId] = useState(null);
   const [mobilePreview, setMobilePreview] = useState(false);
+  const [sort, setSort] = useState("match");
   useEffect(() => { setActiveId(null); setMobilePreview(false); }, [q]);
-  const active = results.find((p) => p.id === activeId) || results[0] || null;
+  const sorted = useMemo(() => sortResults(results, sort), [results, sort]);
+  const active = sorted.find((p) => p.id === activeId) || sorted[0] || null;
 
   // One catalogue PDF of everything in the results (e.g. search "EW" → all EW properties)
   const { role } = useAuth();
@@ -167,7 +206,7 @@ export function SearchResults({ results, q, onClose, footer = null, headerAction
     setPdfBusy(`0/${results.length}`);
     try {
       const { downloadCatalogue } = await import("../utils/catalogPdf.js");
-      await downloadCatalogue(results, {
+      await downloadCatalogue(sorted, {
         title: label,
         filename: `rebook-${term.toLowerCase().replace(/[^a-z0-9]+/g, "-") || "catalogue"}.pdf`,
         format,
@@ -181,6 +220,13 @@ export function SearchResults({ results, q, onClose, footer = null, headerAction
     }
   };
 
+  const onePdf = async (p) => {
+    const fmt = await pickFormat(p.title);
+    if (!fmt) return;
+    onClose?.();
+    navigate(`/brochure/${p.slug}?download=1&format=${fmt}`);
+  };
+
   if (results.length === 0) {
     return <p className="px-5 py-6 text-sm text-charcoal/55">{emptyText || `No properties match “${q.trim()}”.`}</p>;
   }
@@ -190,70 +236,97 @@ export function SearchResults({ results, q, onClose, footer = null, headerAction
       <div className="grid min-h-0 flex-1 grid-cols-1 md:grid-cols-[minmax(0,1fr)_340px]">
         {/* results list */}
         <div className={`min-h-0 overflow-y-auto ${mobilePreview ? "hidden md:block" : ""}`}>
-          <div className="flex items-center justify-between gap-2 px-4 pt-3">
-            {/* count is already on the buttons → hidden on phones so both fit one line */}
-            <p className="hidden whitespace-nowrap text-xs font-semibold text-charcoal/45 sm:block">{results.length} result{results.length === 1 ? "" : "s"}</p>
-            <div className="flex flex-1 flex-nowrap items-center justify-end gap-2">
-            {headerAction}
-            {results.length > 1 && (
-              <button
-                type="button"
-                disabled={!!pdfBusy}
-                onClick={downloadAll}
-                className="flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full bg-red-500 px-3 py-1.5 text-xs font-bold text-white transition hover:bg-red-600 disabled:opacity-70"
-              >
-                <Download className="h-3.5 w-3.5" />
-                {pdfBusy ? `PDF… ${pdfBusy}` : (
-                  <>
-                    <span className="sm:hidden">PDF all {results.length}</span>
-                    <span className="hidden sm:inline">Download all {results.length} as PDF</span>
-                  </>
-                )}
-              </button>
-            )}
+          {/* header: count · View all · one PDF of every match */}
+          <div className="sticky top-0 z-[2] flex items-center justify-between gap-2 border-b border-[#e0dbd0] bg-[#fcfbf7] py-2.5 pl-4 pr-2.5 text-sm font-semibold text-[#3d3a34]">
+            <span className="whitespace-nowrap">{results.length} {results.length === 1 ? "match" : "matches"}</span>
+            <div className="flex flex-nowrap items-center justify-end gap-1.5">
+              {headerAction}
+              {results.length > 1 && (
+                <button
+                  type="button"
+                  disabled={!!pdfBusy}
+                  onClick={downloadAll}
+                  className="inline-flex min-h-[40px] shrink-0 items-center gap-[7px] whitespace-nowrap rounded-full bg-gold px-3 text-[13.5px] font-semibold text-charcoal transition hover:bg-[#c7a25c] disabled:opacity-70"
+                >
+                  <PdfIcon />
+                  {pdfBusy ? `PDF… ${pdfBusy}` : `One PDF of all ${results.length}`}
+                </button>
+              )}
             </div>
           </div>
-          {results.slice(0, 40).map((p) => (
-            <button
-              key={p.id}
-              type="button"
-              onMouseEnter={() => setActiveId(p.id)}
-              onFocus={() => setActiveId(p.id)}
-              onClick={() => {
-                // click / tap → open the property straight away
-                onClose?.();
-                navigate(`/property/${p.slug}`);
-              }}
-              className={`flex w-full items-center gap-3 px-4 py-2.5 text-left transition ${
-                active?.id === p.id ? "bg-gold/10" : "hover:bg-cloud"}`}
-            >
-              {p.gallery?.[0] ? (
-                <img loading="lazy" src={imgUrl(p.gallery[0], 200)} alt="" className="h-12 w-16 shrink-0 rounded-lg object-cover" />
-              ) : <span className="h-12 w-16 shrink-0 rounded-lg bg-mist" />}
-              <span className="min-w-0 flex-1">
-                <span className="block truncate text-sm font-bold text-charcoal">{p.title}</span>
-                <span className="block truncate text-xs text-charcoal/50">
-                  {p.location}{p.propertyType ? ` · ${p.propertyType}` : ""}
-                  {Number(p.bedrooms) > 0 ? ` · ${p.bedrooms} bed` : ""}
-                  {Number(p.bathrooms) > 0 ? ` · ${p.bathrooms} bath` : ""}
-                </span>
-                {congressLabel(p) && (
-                  <span className="mt-0.5 flex items-center gap-1 truncate text-xs font-semibold text-charcoal/70">
-                    <Footprints className="h-3.5 w-3.5 shrink-0 text-gold" />
-                    <span className="truncate">{congressLabel(p)} to Congress</span>
+          {/* sort chips */}
+          {results.length > 1 && (
+            <div role="group" aria-label="Sort matches"
+              className="sticky top-[61px] z-[2] flex gap-1.5 overflow-x-auto border-b border-[#e0dbd0] bg-[#fcfbf7] px-2.5 pb-2.5 pt-2 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+              {SORTS.filter(([k]) => full || (k !== "low" && k !== "high")).map(([k, t]) => (
+                <button key={k} type="button" aria-pressed={sort === k}
+                  onClick={(e) => { e.stopPropagation(); setSort(k); }}
+                  className={`h-[34px] flex-none whitespace-nowrap rounded-full border px-[13px] text-[13.5px] font-semibold transition ${
+                    sort === k ? "border-charcoal bg-charcoal text-white" : "border-[#b5ad9d] bg-white text-charcoal hover:border-charcoal"}`}>
+                  {t}
+                </button>
+              ))}
+            </div>
+          )}
+          <div className="p-1.5">
+          {sorted.slice(0, 40).map((p, idx) => {
+            const rent = full ? rentOf(p) : null;
+            const price = full ? (
+              rent != null ? (
+                <>
+                  <b className="whitespace-nowrap font-heading text-[13.5px] font-extrabold tracking-[-.01em] text-charcoal">{chf(rent)}</b>
+                  <small className="text-[11px] font-semibold text-[#8a8478]">per week</small>
+                </>
+              ) : <b className="whitespace-nowrap text-[13px] font-bold text-[#8a8478]">Price on request</b>
+            ) : null;
+            return (
+              <div key={p.id}
+                className={`flex items-center gap-1 rounded-[14px] transition ${idx ? "shadow-[0_-1px_0_#e0dbd0]" : ""} ${active?.id === p.id ? "bg-[#e7e2d7]/70" : "hover:bg-[#e7e2d7]/70"}`}>
+                <button
+                  type="button"
+                  onMouseEnter={() => setActiveId(p.id)}
+                  onFocus={() => setActiveId(p.id)}
+                  onClick={() => {
+                    // click / tap → open the property straight away
+                    onClose?.();
+                    navigate(`/property/${p.slug}`);
+                  }}
+                  className="flex min-h-[68px] min-w-0 flex-1 items-center gap-2.5 px-2 py-[9px] text-left"
+                >
+                  {p.gallery?.[0] ? (
+                    <img loading="lazy" src={imgUrl(p.gallery[0], 200)} alt="" className="h-[46px] w-[58px] shrink-0 rounded-[10px] bg-[#e7e2d7] object-cover sm:w-[66px]" />
+                  ) : <span className="h-[46px] w-[58px] shrink-0 rounded-[10px] bg-[#e7e2d7] sm:w-[66px]" />}
+                  <span className="min-w-0 flex-1">
+                    <span className="flex items-center gap-1.5">
+                      <b className="truncate text-[15px] font-semibold leading-[1.35] text-charcoal sm:text-base"><Marked text={p.title} q={q} /></b>
+                      {p.vendorCode && <span className="shrink-0 rounded bg-charcoal px-1.5 text-[10px] font-bold text-white">{p.vendorCode}</span>}
+                    </span>
+                    <small className="mt-px block truncate text-[13.5px] leading-[1.35] text-[#4b4740] sm:text-sm">
+                      {[p.location, p.propertyType, Number(p.bedrooms) > 0 && `${p.bedrooms} bed`, Number(p.bathrooms) > 0 && `${p.bathrooms} bath`,
+                        Number(p.maxGuests) > 0 && `${p.maxGuests} guest${Number(p.maxGuests) === 1 ? "" : "s"}`].filter(Boolean).join(" · ")}
+                    </small>
+                    {congressLabel(p) && (
+                      <span className="mt-0.5 flex items-center gap-1 truncate text-xs font-semibold text-charcoal/70">
+                        <Footprints className="h-3.5 w-3.5 shrink-0 text-gold" />
+                        <span className="truncate">{congressLabel(p)} to Congress</span>
+                      </span>
+                    )}
+                    {price && <span className="mt-0.5 flex items-baseline gap-[5px] sm:hidden">{price}</span>}
                   </span>
-                )}
-              </span>
-              <span className="flex shrink-0 flex-col items-end gap-1">
-                {full && (
-                  <span className={`whitespace-nowrap text-sm font-bold ${p.price ? "text-charcoal" : "text-[11px] font-semibold text-charcoal/45"}`}>
-                    {p.price || "On request"}
-                  </span>
-                )}
-                {p.vendorCode && <span className="rounded bg-charcoal px-1.5 text-[10px] font-bold text-white">{p.vendorCode}</span>}
-              </span>
-            </button>
-          ))}
+                  {price && <span className="ml-auto hidden shrink-0 justify-items-end pl-2 leading-[1.2] sm:grid">{price}</span>}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => onePdf(p)}
+                  aria-label={`PDF of ${p.title}`}
+                  className="mr-1 grid min-h-[52px] w-[52px] flex-none justify-items-center gap-px rounded-xl border border-[#ecd9d4] bg-[#fdf6f4] py-1.5 text-[11px] font-bold text-[#a3402e] transition hover:bg-[#f8e9e5]"
+                >
+                  <PdfIcon />PDF
+                </button>
+              </div>
+            );
+          })}
+          </div>
         </div>
 
         {/* preview (right on desktop, full panel on phones after a tap) */}
@@ -442,9 +515,9 @@ export default function NavbarSearch() {
                   <button
                     type="button"
                     onClick={toListings}
-                    className="shrink-0 whitespace-nowrap rounded-full bg-gold px-3 py-1.5 text-xs font-bold text-white transition hover:bg-charcoal"
+                    className="inline-flex min-h-[40px] shrink-0 items-center whitespace-nowrap rounded-full border border-[#b5ad9d] bg-white px-3 text-[13.5px] font-semibold text-charcoal transition hover:border-charcoal"
                   >
-                    View all {results.length}<span className="hidden sm:inline"> results</span>
+                    View all<span className="hidden sm:inline">&nbsp;{results.length}</span>
                   </button>
                 )}
               />

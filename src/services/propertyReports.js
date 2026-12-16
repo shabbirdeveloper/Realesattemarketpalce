@@ -27,6 +27,49 @@ export async function sendPropertyReport({ propertyId, message, reporterName, re
   }
 }
 
+/** Every photo of one property (url + label), in gallery order. */
+export async function getPropertyPhotos(propertyId) {
+  const { data, error } = await supabase
+    .from("property_images")
+    .select("url,label,sort_order")
+    .eq("property_id", propertyId)
+    .order("sort_order", { ascending: true })
+    .limit(200);
+  if (error) throw error;
+  return (data || []).map((r) => ({ url: r.url, label: r.label || "" }));
+}
+
+/** The signed-in user's own open reports about one property. */
+export async function getMyOpenReports(propertyId) {
+  const { data: { user } } = await supabase.auth.getUser();
+  if (!user) return [];
+  const { data, error } = await supabase
+    .from("property_reports")
+    .select("id,message,status")
+    .eq("property_id", propertyId)
+    .eq("reporter_id", user.id)
+    .in("status", ["open", "in_progress"])
+    .limit(20);
+  if (error) return [];
+  return data || [];
+}
+
+/** First photo of each property → { [propertyId]: url }. */
+export async function getCoverPhotos(ids) {
+  const out = {};
+  const list = [...new Set(ids.filter(Boolean))];
+  for (let i = 0; i < list.length; i += 20) {
+    const { data } = await supabase
+      .from("property_images")
+      .select("property_id,url,sort_order")
+      .in("property_id", list.slice(i, i + 20))
+      .order("sort_order", { ascending: true })
+      .limit(1000);
+    for (const r of data || []) if (!out[r.property_id]) out[r.property_id] = r.url;
+  }
+  return out;
+}
+
 /** Admin: every report, newest first, with its property. */
 export async function listPropertyReports() {
   const { data, error } = await supabase

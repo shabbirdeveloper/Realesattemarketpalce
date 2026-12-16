@@ -45,14 +45,21 @@ let geoCache = null;
 async function loadPoints(force = false) {
   if (geoCache && !force) return geoCache;
   if (!isSupabaseConfigured) return { ok: {}, tried: new Set() };
-  const { data, error } = await supabase
-    .from("property_geo")
-    .select("property_id,lat,lng,status")
-    .limit(5000);
-  if (error) throw error;
+  // the API returns at most 1000 rows per request → read page by page
+  const data = [];
+  for (let from = 0; from < 20000; from += 1000) {
+    const { data: rows, error } = await supabase
+      .from("property_geo")
+      .select("property_id,lat,lng,status")
+      .order("property_id", { ascending: true })
+      .range(from, from + 999);
+    if (error) throw error;
+    data.push(...(rows || []));
+    if (!rows || rows.length < 1000) break;
+  }
   const ok = {};
   const tried = new Set();
-  for (const r of data || []) {
+  for (const r of data) {
     tried.add(r.property_id);
     if (r.status === "ok" && r.lat != null && r.lng != null) ok[r.property_id] = [r.lat, r.lng];
   }
@@ -87,19 +94,38 @@ export default function PropertyMap({ properties, showPrice = false, className =
   const mapRef = useRef(null);
   const layerRef = useRef(null);
   const [error, setError] = useState("");
+  const [detail, setDetail] = useState(""); // the real reason, shown small under the message
   const points = geo?.ok || null;
 
   useEffect(() => {
     let off = false;
-    Promise.all([loadLeaflet(), loadPoints()])
-      .then(([, g]) => { if (!off) setGeo(g); })
-      .catch((e) => {
+    (async () => {
+      try {
+        await loadLeaflet();
+      } catch (e) {
         if (off) return;
+        setError("The map could not load. Please try again.");
+        setDetail(e?.message || "map library");
+        return;
+      }
+      // the pins: try twice, then still show the map (without pins) and say why
+      let g = null;
+      let err = null;
+      for (let t = 0; t < 2 && !g; t++) {
+        try { g = await loadPoints(); } catch (e) { err = e; await sleep(1200); }
+      }
+      if (off) return;
+      if (g) { setGeo(g); return; }
+      const msg = err?.message || "";
+      if (/property_geo|relation|schema cache/i.test(msg)) {
         // Missing table = the SQL for map points has not been run yet
-        setError(/property_geo|relation|schema cache/i.test(e?.message || "")
-          ? "Map points are not set up yet."
-          : "The map could not load. Please try again.");
-      });
+        setError("Map points are not set up yet.");
+        setDetail(msg);
+      } else {
+        setGeo({ ok: {}, tried: new Set(), failed: true });
+        setDetail(msg || "the map points could not be read");
+      }
+    })();
     return () => { off = true; };
   }, []);
 
@@ -217,7 +243,13 @@ export default function PropertyMap({ properties, showPrice = false, className =
       ) : (
         <div ref={boxRef} className="relative z-0 h-[min(640px,70vh)] min-h-[420px] overflow-hidden rounded-[20px] bg-mist" aria-label="Map of properties" />
       )}
-      {points && !error && missing > 0 && (
+      {error && detail && <p className="mt-2 break-words text-xs text-charcoal/45">Details: {detail}</p>}
+      {geo?.failed && (
+        <p className="mt-2 break-words text-sm text-charcoal/60">
+          The pins could not be loaded. Please reload the page. <span className="text-xs text-charcoal/45">Details: {detail}</span>
+        </p>
+      )}
+      {points && !error && !geo?.failed && missing > 0 && (
         <p className="mt-2 text-sm text-charcoal/50">
           {missing} of {properties.length} {properties.length === 1 ? "property has" : "properties have"} no map point yet.
         </p>
@@ -229,7 +261,7 @@ export default function PropertyMap({ properties, showPrice = false, className =
         </p>
       )}
 
-      {isAdmin && geo && !error && (untried.length > 0 || run) && (
+      {isAdmin && geo && !geo.failed && !error && (untried.length > 0 || run) && (
         <div className="mt-3 rounded-[14px] border border-[#e0dbd0] bg-[#fcfbf7] px-4 py-3 text-sm">
           {!run && (
             <div className="flex flex-wrap items-center justify-between gap-3">
@@ -244,7 +276,7 @@ export default function PropertyMap({ properties, showPrice = false, className =
         </div>
       )}
 
-      {isAdmin && geo && !error && notFound.length > 0 && (
+      {isAdmin && geo && !geo.failed && !error && notFound.length > 0 && (
         <details className="mt-2 text-sm text-charcoal/60">
           <summary className="cursor-pointer">{notFound.length} {notFound.length === 1 ? "address" : "addresses"} could not be placed</summary>
           <ul className="mt-1 list-disc pl-5">
