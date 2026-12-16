@@ -57,6 +57,7 @@ const AdminReport = lazy(() => import("./pages/admin/AdminReport.jsx"));
 const AdminProposals = lazy(() => import("./pages/admin/AdminProposals.jsx"));
 const DelegationDocsPage = lazy(() => import("./pages/DelegationDocsPage.jsx"));
 const AdminPropertyReports = lazy(() => import("./pages/admin/AdminPropertyReports.jsx"));
+const AdminStatuses = lazy(() => import("./pages/admin/AdminStatuses.jsx"));
 
 const CustomerLogin = lazy(() => import("./pages/customer/CustomerLogin.jsx"));
 const CustomerSignup = lazy(() => import("./pages/customer/CustomerSignup.jsx"));
@@ -191,6 +192,7 @@ export default function App() {
                 <Route path="report" element={<AdminReport />} />
                 <Route path="proposals" element={<AdminProposals />} />
                 <Route path="property-reports" element={<AdminPropertyReports />} />
+                <Route path="statuses" element={<AdminStatuses />} />
               </Route>
 
               {/* Vendor portal — each vendor sees only its own properties */}

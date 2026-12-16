@@ -6,6 +6,7 @@ import {
   getHighDemandIds,
   getPropertyStages,
 } from "../services/properties.js";
+import { getPropertyFlags } from "../services/propertyFlags.js";
 
 /** Module-level cache: the list is fetched once and shared everywhere. */
 let _cache = null;
@@ -14,8 +15,16 @@ let _hotCache = null;
 let _hotPromise = null;
 let _stageCache = null;
 let _stagePromise = null;
+let _flagCache = null;
+let _flagPromise = null;
+const _flagListeners = new Set();
 /** Call after a delegation / proposal / payment change so badges refresh. */
 export function refreshPropertyStages() { _stageCache = null; _stagePromise = null; }
+/** Admin changed a status / Rare find → every screen shows it at once. */
+export function updatePropertyFlag(id, flag) {
+  _flagCache = { ...(_flagCache || {}), [id]: flag };
+  _flagListeners.forEach((f) => f(_flagCache));
+}
 
 /* The list depends on WHO is signed in (database rules), so the cache is per user.
    It is also kept in the browser, so the next visit shows properties instantly
@@ -79,14 +88,37 @@ export function useProperties() {
     return () => { active = false; };
   }, [user]);
 
+  // Status set by the admin (Offered / Reserved / Sold out / Book for next year) + Rare find
+  const [flags, setFlags] = useState(_flagCache);
+  useEffect(() => {
+    if (!user) return;
+    let active = true;
+    const on = (m) => active && setFlags(m);
+    _flagListeners.add(on);
+    if (!_flagCache) {
+      _flagPromise = _flagPromise || getPropertyFlags().then((m) => (_flagCache = { ...m, ...(_flagCache || {}) }));
+      _flagPromise.then(on).catch(() => { _flagPromise = null; });
+    }
+    return () => { active = false; _flagListeners.delete(on); };
+  }, [user]);
+
   const visible = useMemo(() => {
     // Catalog is for signed-in users only — guests see nothing.
     if (!user) return [];
-    const mark = (p) => ({
-      ...p,
-      stage: (stages && stages[p.id]) || "available",
-      highDemand: !!(hot && hot.has(p.id)),
-    });
+    const mark = (p) => {
+      const f = flags && flags[p.id];
+      const sale = f?.status || "available";
+      // the admin's status wins; otherwise the live one (High Demand / Offered / Booked)
+      const stage = sale !== "available" ? sale : (stages && stages[p.id]) || "available";
+      return {
+        ...p,
+        stage,
+        saleStatus: sale,
+        rareFind: !!f?.rare && stage !== "reserved" && stage !== "sold" && stage !== "booked",
+        rareOn: !!f?.rare, // the admin's switch, even while it is not shown
+        highDemand: !!(hot && hot.has(p.id)),
+      };
+    };
     if (agent?.restricted && Array.isArray(agent.allowedPropertyIds)) {
       const ok = new Set(agent.allowedPropertyIds);
       // _forceVisible: even if admin hid these from the public catalog,
@@ -96,7 +128,7 @@ export function useProperties() {
         .map((p) => mark({ ...p, _forceVisible: true }));
     }
     return properties.map(mark);
-  }, [properties, user, agent, hot, stages]);
+  }, [properties, user, agent, hot, stages, flags]);
 
   return { properties: visible, loading, error };
 }

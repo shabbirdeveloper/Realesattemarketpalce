@@ -32,7 +32,8 @@ import AddToDelegationButton from "../components/AddToDelegationButton.jsx";
 import ReportPropertyButton from "../components/ReportPropertyButton.jsx";
 import { usePdfFormat } from "../components/PdfFormatPicker.jsx";
 import AgentLock, { useFullAccess } from "../components/AgentLock.jsx";
-import StageBadge, { STAGE } from "../components/StageBadge.jsx";
+import StageBadge, { STAGE, Gem, RARE_TEXT } from "../components/StageBadge.jsx";
+import { NEXT_WEF } from "../services/propertyFlags.js";
 import { nearbyDistance, congressTravel } from "../components/SpecGrid.jsx";
 import { displayAddress, addressExtra } from "../utils/address.js";
 import { imgUrl, imgLabel } from "../utils/media.js";
@@ -47,12 +48,17 @@ import { imgUrl, imgLabel } from "../utils/media.js";
 const CHECK_IN = "16 Jan 2027";
 const CHECK_OUT = "23 Jan 2027";
 const NIGHTS = 7;
-const STEPS = ["available", "high_demand", "offered", "booked"];
+// v30 sequence: 1 Available → 2 Offered → 3 Reserved → 4 Sold out
+const STEPS = ["available", "offered", "reserved", "sold"];
+const STEP_OF = { high_demand: "available", booked: "sold" }; // live statuses → their step
 const STEP_TEXT = {
-  available: "Free — no agent has it in a delegation yet.",
+  available: "Free. No offer sent yet.",
   high_demand: "In demand — at least one agent has added it to a delegation.",
-  offered: "Offered — a client has accepted the proposal. Payment still pending.",
+  offered: "Offered to a client, not yet Reserved.",
+  reserved: "A client has committed. Payment pending.",
+  sold: "Fully sold. Payment received.",
   booked: "Booked — payment received. This property is taken.",
+  next: `Open for booking for the ${NEXT_WEF} WEF.`,
 };
 const isPOR = (price) => !price || /on request/i.test(price);
 
@@ -201,7 +207,9 @@ export default function PropertyDetailPage() {
   }
 
   const saved = isSaved(property.id);
-  const stage = allProperties.find((p) => p.id === property.id)?.stage || "available";
+  const listed = allProperties.find((p) => p.id === property.id);
+  const stage = listed?.stage || "available";
+  const rare = !!listed?.rareFind;
   const photos = full ? property.gallery : property.gallery.slice(0, 1);
   const cover = photos[0];
   const addr = displayAddress(property.address, role === "admin");
@@ -409,15 +417,20 @@ export default function PropertyDetailPage() {
 
       {/* ================= STATUS STEPS ================= */}
       <section className="mx-auto max-w-[1288px] px-5 pt-[26px] md:px-6 md:pt-12">
-        <p className="mb-3.5 font-medium md:mb-[18px]">{STEP_TEXT[stage]}</p>
+        {rare && (
+          <p className="mb-3.5 rounded-[10px] bg-[#f3ead7] px-3 py-[9px] text-center text-sm font-semibold leading-snug">
+            <Gem className="mr-2 inline h-[17px] w-[17px] align-[-3px]" />{RARE_TEXT}
+          </p>
+        )}
+        <p className="mb-3.5 font-medium md:mb-[18px]">{STEP_TEXT[stage] || STEP_TEXT.available}</p>
         <ol className="grid grid-cols-4 overflow-hidden rounded-[20px] border border-[#e0dbd0]" aria-label="Status sequence">
           {STEPS.map((k, i) => (
             <li
               key={k}
-              aria-current={k === stage ? "step" : undefined}
+              aria-current={k === (STEP_OF[stage] || stage) ? "step" : undefined}
               className={`px-1 py-2.5 text-center text-[12.5px] font-semibold leading-tight md:px-2 md:py-[13px] md:text-[13.5px] ${
                 i ? "border-l border-[#e0dbd0]" : ""
-              } ${k === stage ? "bg-charcoal text-white" : "bg-mist text-charcoal/60"}`}
+              } ${k === (STEP_OF[stage] || stage) ? "bg-charcoal text-white" : "bg-mist text-charcoal/60"} ${stage === "next" ? "opacity-50" : ""}`}
             >
               <b className="block text-[17px]">{i + 1}</b>
               {STAGE[k].label}

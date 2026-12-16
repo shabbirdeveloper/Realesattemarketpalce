@@ -1,6 +1,7 @@
 import { NavLink, Outlet, useNavigate } from "react-router-dom";
 import {
   LayoutDashboard,
+  ListChecks,
   PlusCircle,
   Users,
   Inbox,
@@ -23,6 +24,7 @@ import { useAuth } from "../../context/AuthContext.jsx";
 
 const links = [
   { to: "/admin", label: "Listings", icon: LayoutDashboard, end: true },
+  { to: "/admin/statuses", label: "Statuses", icon: ListChecks },
   { to: "/admin/new", label: "Add Property", icon: PlusCircle },
   { to: "/admin/agents", label: "Agents", icon: Users },
   { to: "/admin/requests", label: "Requests", icon: Inbox },

@@ -12,7 +12,7 @@ const fmt = (d) =>
   d ? new Date(d).toLocaleString("en-GB", { day: "2-digit", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" }) : "";
 
 /** One report, like the v30 design: photo · name · reason chip · details · date · Fixed / Nothing wrong. */
-function ReportRow({ r, cover, onChange, onDelete }) {
+export function ReportRow({ r, cover, onChange, onDelete }) {
   const [busy, setBusy] = useState("");
   const set = async (status) => {
     setBusy(status);

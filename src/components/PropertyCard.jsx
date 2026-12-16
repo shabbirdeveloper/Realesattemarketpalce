@@ -6,7 +6,7 @@ import { useSaved } from "../context/SavedContext.jsx";
 import { imgUrl } from "../utils/media.js";
 import { addressExtra } from "../utils/address.js";
 import AddToDelegationButton from "./AddToDelegationButton.jsx";
-import StageBadge from "./StageBadge.jsx";
+import StageBadge, { Gem } from "./StageBadge.jsx";
 import ReportPropertyButton from "./ReportPropertyButton.jsx";
 import { useFullAccess } from "./AgentLock.jsx";
 
@@ -179,7 +179,15 @@ export default function PropertyCard({ property, variant = "grid", stage = null 
       </Link>
 
       {/* Live status — photo top-left corner */}
-      {property.stage && <StageBadge stage={property.stage} className="absolute left-3 top-3" />}
+      <div className="absolute left-3 top-3 flex flex-col items-start gap-1.5">
+        {property.stage && <StageBadge stage={property.stage} />}
+        {property.rareFind && (
+          <span title="Rare find! This place is usually booked"
+            className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-full bg-[#fcfbf7]/95 px-2.5 py-1 text-[12px] font-bold text-[#5f4717] shadow-soft">
+            <Gem className="h-[15px] w-[15px]" /> Rare find
+          </span>
+        )}
+      </div>
 
       {/* Top-right stack: Save → Add to delegation */}
       <div className="absolute right-3 top-3 flex flex-col items-end gap-2">

@@ -36,6 +36,8 @@ export default function VendorDashboard() {
     ["High Demand", counts.high_demand, Flame, "bg-gold text-white"],
     ["Offered", counts.offered, Handshake, "bg-charcoal text-white"],
     ["Booked", counts.booked, BadgeCheck, "bg-emerald-600 text-white"],
+    ["Reserved", counts.reserved || 0, Handshake, "bg-[#57524a] text-white"],
+    ["Sold out", counts.sold || 0, BadgeCheck, "bg-charcoal text-white"],
   ];
 
   return (
@@ -50,7 +52,7 @@ export default function VendorDashboard() {
         </h1>
         <p className="mt-2 text-charcoal/60">Only your own properties are shown here, with their live status.</p>
 
-        <div className="mt-6 grid grid-cols-2 gap-3 sm:grid-cols-5">
+        <div className="mt-6 grid grid-cols-2 gap-3 sm:grid-cols-4 lg:grid-cols-7">
           {stats.map(([t, n, Icon, cls]) => (
             <div key={t} className="rounded-[20px] border border-[#e0dbd0] bg-[#fcfbf7] p-4">
               <span className={`inline-grid h-9 w-9 place-items-center rounded-full ${cls}`}><Icon className="h-4 w-4" /></span>
