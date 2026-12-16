@@ -1,10 +1,10 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { useLocation, useNavigate } from "react-router-dom";
-import { Search, X, Download, ArrowRight, ChevronLeft, BedDouble, Bath, Users, MapPin, SlidersHorizontal, Pencil, Camera } from "lucide-react";
+import { Search, X, Download, ArrowRight, ChevronLeft, BedDouble, Bath, Users, MapPin, Footprints, SlidersHorizontal, Pencil, Camera } from "lucide-react";
 import { useProperties } from "../hooks/useProperties.js";
 import { useAuth } from "../context/AuthContext.jsx";
-import { parseSmartQuery, matchesSmartSpecs, codeSearch, filterProperties, defaultFilters, vendorOf } from "../utils/filterProperties.js";
+import { parseSmartQuery, matchesSmartSpecs, codeSearch, filterProperties, defaultFilters, vendorOf, congressWalkMin } from "../utils/filterProperties.js";
 import MultiSelectCombo from "./MultiSelectCombo.jsx";
 import { ACTIVE_LOCATIONS } from "../config/locations.js";
 import { imgUrl } from "../utils/media.js";
@@ -12,6 +12,7 @@ import AddToDelegationButton from "./AddToDelegationButton.jsx";
 import StageBadge from "./StageBadge.jsx";
 import ReportPropertyButton from "./ReportPropertyButton.jsx";
 import { usePdfFormat } from "./PdfFormatPicker.jsx";
+import { useFullAccess } from "./AgentLock.jsx";
 import { nearbyDistance } from "./SpecGrid.jsx";
 
 const isHidden = (p) => (p.visibleAgents === false && !p._forceVisible) || p.archivedAt;
@@ -45,6 +46,15 @@ function Field({ label, children, as: Tag = "label", className = "" }) {
   );
 }
 
+/** "1.2 km · 14 min walk" to the Congress Centre, from the property's nearby places. */
+function congressLabel(p) {
+  const raw = nearbyDistance(p.nearbyPlaces, "congress") || p.distanceFromCityCenter;
+  if (!raw) return "";
+  const dist = String(raw).replace(/≈\s*/g, "~").trim();
+  const min = congressWalkMin(p);
+  return min && !/min/i.test(dist) ? `${dist} · ${min} min walk` : dist;
+}
+
 /** Open the navbar search (full screen) from anywhere, e.g. the hero search box. */
 export function openSiteSearch(q = "") {
   window.dispatchEvent(new CustomEvent("rb:open-search", { detail: { q } }));
@@ -53,6 +63,7 @@ export function openSiteSearch(q = "") {
 /* ---------- preview of the hovered / tapped property ---------- */
 function Preview({ p, onOpen }) {
   const navigate = useNavigate();
+  const { full } = useFullAccess();
   const { role } = useAuth();
   const [pickFormat, pdfPicker] = usePdfFormat();
   const [i, setI] = useState(0);
@@ -90,6 +101,9 @@ function Preview({ p, onOpen }) {
         <span className="flex items-center gap-1 rounded-full bg-cloud px-2.5 py-1"><Bath className="h-3.5 w-3.5 text-gold" />{p.bathrooms ?? "–"} Baths</span>
         <span className="flex items-center gap-1 rounded-full bg-cloud px-2.5 py-1"><Users className="h-3.5 w-3.5 text-gold" />{p.maxGuests ?? "–"} Guests</span>
       </div>
+      {full && (
+        <p className="mt-2 text-base font-bold text-charcoal">{p.price || <span className="text-sm font-semibold text-charcoal/50">Price on request</span>}</p>
+      )}
 
       <div className="mt-auto grid grid-cols-2 gap-2 pt-4">
         <AddToDelegationButton property={p} variant="button" className="col-span-2 w-full justify-center py-2.5 text-sm" />
@@ -133,6 +147,7 @@ function Preview({ p, onOpen }) {
  */
 export function SearchResults({ results, q, onClose, footer = null, headerAction = null, emptyText }) {
   const navigate = useNavigate();
+  const { full } = useFullAccess(); // prices only for signed-in admins, approved agents and vendors
   const [activeId, setActiveId] = useState(null);
   const [mobilePreview, setMobilePreview] = useState(false);
   useEffect(() => { setActiveId(null); setMobilePreview(false); }, [q]);
@@ -221,13 +236,22 @@ export function SearchResults({ results, q, onClose, footer = null, headerAction
                   {p.location}{p.propertyType ? ` · ${p.propertyType}` : ""}
                   {Number(p.bedrooms) > 0 ? ` · ${p.bedrooms} bed` : ""}
                   {Number(p.bathrooms) > 0 ? ` · ${p.bathrooms} bath` : ""}
-                  {(() => {
-                    const km = nearbyDistance(p.nearbyPlaces, "congress") || p.distanceFromCityCenter;
-                    return km ? ` · ${String(km).replace(/≈\s*/g, "~")} to Congress` : "";
-                  })()}
                 </span>
+                {congressLabel(p) && (
+                  <span className="mt-0.5 flex items-center gap-1 truncate text-xs font-semibold text-charcoal/70">
+                    <Footprints className="h-3.5 w-3.5 shrink-0 text-gold" />
+                    <span className="truncate">{congressLabel(p)} to Congress</span>
+                  </span>
+                )}
               </span>
-              {p.vendorCode && <span className="shrink-0 rounded bg-charcoal px-1.5 text-[10px] font-bold text-white">{p.vendorCode}</span>}
+              <span className="flex shrink-0 flex-col items-end gap-1">
+                {full && (
+                  <span className={`whitespace-nowrap text-sm font-bold ${p.price ? "text-charcoal" : "text-[11px] font-semibold text-charcoal/45"}`}>
+                    {p.price || "On request"}
+                  </span>
+                )}
+                {p.vendorCode && <span className="rounded bg-charcoal px-1.5 text-[10px] font-bold text-white">{p.vendorCode}</span>}
+              </span>
             </button>
           ))}
         </div>
