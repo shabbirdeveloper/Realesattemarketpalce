@@ -2,45 +2,112 @@ import { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
 import { X, Trash2, Link2, Copy, Check, Loader2, Mail, Share2 } from "lucide-react";
 import { useProperties } from "../hooks/useProperties.js";
+import { useAuth } from "../context/AuthContext.jsx";
+import { supabase } from "../lib/supabase.js";
+import { listDelegations } from "../services/booking.js";
 import { imgUrl } from "../utils/media.js";
 import { useSelected, removeSelected, clearSelected, createSelectionLink } from "../utils/selection.js";
 
-/** Sheet with the "Selected" properties → one share link (copy / WhatsApp / e-mail). */
+const WaIcon = () => (
+  <svg viewBox="0 0 24 24" className="h-4 w-4" fill="currentColor" aria-hidden="true">
+    <path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2zm0 18.2a8.2 8.2 0 0 1-4.2-1.2l-.3-.2-3 .8.8-2.9-.2-.3A8.2 8.2 0 1 1 12 20.2zm4.5-6.1c-.2-.1-1.5-.7-1.7-.8s-.4-.1-.6.1-.7.8-.8 1-.3.2-.5.1a6.7 6.7 0 0 1-3.3-2.9c-.3-.4.3-.4.7-1.3.1-.2 0-.3 0-.4l-.8-1.8c-.2-.5-.4-.4-.6-.4h-.5a1 1 0 0 0-.7.3 3 3 0 0 0-.9 2.2 5.2 5.2 0 0 0 1.1 2.7 11.8 11.8 0 0 0 4.5 4c1.7.7 2.3.8 3.2.6a2.7 2.7 0 0 0 1.8-1.2 2.2 2.2 0 0 0 .1-1.3c0-.1-.2-.2-.4-.3z" />
+  </svg>
+);
+const isEmail = (v) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(String(v || "").trim());
+const phoneDigits = (v) => {
+  const d = String(v || "").replace(/[^\d+]/g, "").replace(/^00/, "+");
+  const n = d.replace(/\D/g, "");
+  return n.length >= 8 && n.length <= 15 ? n : "";
+};
+
+/** The delegations this user may pick: an agent's own, or (admin) everyone's. */
+async function loadDelegations(role, agent) {
+  if (role === "admin") {
+    const { data } = await supabase
+      .from("delegations")
+      .select("id,name,client_name,client_contact,status")
+      .neq("status", "Cancelled")
+      .order("created_at", { ascending: false })
+      .limit(300);
+    return data || [];
+  }
+  if (agent?.id) return (await listDelegations(agent.id)).filter((d) => d.status !== "Cancelled");
+  return [];
+}
+
+/** Sheet with the "Selected" properties → one share link (copy / WhatsApp / Gmail). */
 export default function SelectedPanel({ onClose }) {
   const ids = useSelected();
   const { properties } = useProperties();
   const byId = Object.fromEntries(properties.map((p) => [p.id, p]));
   const list = ids.map((id) => byId[id]).filter(Boolean);
-  const [title, setTitle] = useState("");
+  const { role, agent } = useAuth();
+  const [mode, setMode] = useState("client"); // client | delegation
+  const [client, setClient] = useState("");
+  const [dels, setDels] = useState(null);
+  const [delId, setDelId] = useState("");
+  const [to, setTo] = useState(""); // WhatsApp number or e-mail (optional)
+  const del = (dels || []).find((d) => d.id === delId);
+  const title = mode === "delegation"
+    ? (del ? [del.name, del.client_name].filter(Boolean).join(" · ").slice(0, 80) : "")
+    : client;
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState("");
   const [link, setLink] = useState("");
   const [copied, setCopied] = useState(false);
 
-  useEffect(() => { setLink(""); setCopied(false); }, [ids.length]); // list changed → old link no longer matches
+  useEffect(() => { setLink(""); setCopied(false); }, [ids.length, title]); // list or name changed → old link no longer matches
+  useEffect(() => {
+    if (mode !== "delegation" || dels) return;
+    loadDelegations(role, agent).then(setDels).catch(() => setDels([]));
+  }, [mode, dels, role, agent]);
+  // picking a delegation fills "Send to" with its client contact
+  useEffect(() => { if (del?.client_contact) setTo(del.client_contact); }, [delId]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => {
     const k = (e) => { if (e.key === "Escape") onClose(); };
     document.addEventListener("keydown", k);
     return () => document.removeEventListener("keydown", k);
   }, [onClose]);
 
+  /** Make the link (once). Returns the URL, or "" on error. */
   const make = async () => {
-    if (!list.length || busy) return;
+    if (link) return link;
+    if (!list.length || busy) return "";
     setBusy(true);
     setErr("");
     try {
-      setLink(await createSelectionLink(list.map((p) => p.id), title.trim()));
+      const url = await createSelectionLink(list.map((p) => p.id), title.trim());
+      setLink(url);
+      return url;
     } catch (e) {
       setErr(e.message || "Could not make the link.");
+      return "";
     } finally {
       setBusy(false);
     }
+  };
+  const subject = title.trim() || "Properties in Davos";
+  const message = (url) =>
+    `${title.trim() ? `${title.trim()}: ` : ""}${list.length} ${list.length === 1 ? "property" : "properties"} in Davos for WEF 2027\n${url}`;
+  const waUrl = (url) => {
+    const n = phoneDigits(to);
+    return `https://wa.me/${n}?text=${encodeURIComponent(message(url))}`;
+  };
+  const gmailUrl = (url) =>
+    `https://mail.google.com/mail/?view=cm&fs=1${isEmail(to) ? `&to=${encodeURIComponent(to.trim())}` : ""}&su=${encodeURIComponent(subject)}&body=${encodeURIComponent(message(url))}`;
+  /** WhatsApp / Gmail straight away: opens the tab first (so it is not blocked), then fills it once the link exists. */
+  const sendVia = async (kind) => {
+    const w = link ? null : window.open("about:blank", "_blank");
+    const url = await make();
+    if (!url) { w?.close(); return; }
+    const target = kind === "wa" ? waUrl(url) : gmailUrl(url);
+    if (w) { w.opener = null; w.location.href = target; }
+    else window.open(target, "_blank", "noopener,noreferrer");
   };
   const copy = async () => {
     try { await navigator.clipboard.writeText(link); setCopied(true); setTimeout(() => setCopied(false), 2200); }
     catch { window.prompt("Copy this link:", link); }
   };
-  const text = `${title.trim() || `${list.length} ${list.length === 1 ? "property" : "properties"} in Davos`} — ${link}`;
 
   return createPortal(
     <div
@@ -93,11 +160,43 @@ export default function SelectedPanel({ onClose }) {
           <div className="border-t border-[#e0dbd0] px-5 pb-[max(20px,env(safe-area-inset-bottom))] pt-4 sm:px-7 sm:pb-7">
             {!link ? (
               <>
-                <label htmlFor="selFor" className="mb-1.5 block text-sm font-bold">Prepared for <small className="font-medium text-[#8a8478]">(optional)</small></label>
-                <input id="selFor" value={title} onChange={(e) => setTitle(e.target.value.slice(0, 80))} placeholder="Client or company name"
+                <div className="mb-1.5 flex items-center justify-between gap-2">
+                  <span className="text-sm font-bold">Prepared for <small className="font-medium text-[#8a8478]">(optional)</small></span>
+                  <div className="flex rounded-full border border-[#b5ad9d] p-0.5 text-[13px] font-semibold" role="group" aria-label="Prepared for">
+                    {[["client", "Client"], ["delegation", "Delegation"]].map(([k, t]) => (
+                      <button key={k} type="button" aria-pressed={mode === k} onClick={() => setMode(k)}
+                        className={`rounded-full px-3 py-1 transition ${mode === k ? "bg-charcoal text-white" : "text-charcoal"}`}>{t}</button>
+                    ))}
+                  </div>
+                </div>
+                {mode === "client" ? (
+                  <input id="selFor" value={client} onChange={(e) => setClient(e.target.value.slice(0, 80))} placeholder="Client or company name"
+                    className="h-11 w-full rounded-xl border border-[#b5ad9d] bg-white px-3 text-[15px] outline-none focus:outline focus:outline-2 focus:outline-gold" />
+                ) : (
+                  <select value={delId} onChange={(e) => setDelId(e.target.value)} aria-label="Delegation"
+                    className="h-11 w-full cursor-pointer rounded-xl border border-[#b5ad9d] bg-white px-3 text-[15px] outline-none focus:outline focus:outline-2 focus:outline-gold">
+                    <option value="">{dels === null ? "Loading delegations…" : dels.length ? "Choose a delegation" : "No delegations yet"}</option>
+                    {(dels || []).map((d) => (
+                      <option key={d.id} value={d.id}>{d.name}{d.client_name ? ` · ${d.client_name}` : ""}</option>
+                    ))}
+                  </select>
+                )}
+                <label htmlFor="selTo" className="mb-1.5 mt-3 block text-sm font-bold">Send to <small className="font-medium text-[#8a8478]">(optional — WhatsApp number or e-mail)</small></label>
+                <input id="selTo" value={to} onChange={(e) => setTo(e.target.value.slice(0, 120))} placeholder="+41 79 123 45 67 or name@company.com"
+                  inputMode="email" autoComplete="off"
                   className="h-11 w-full rounded-xl border border-[#b5ad9d] bg-white px-3 text-[15px] outline-none focus:outline focus:outline-2 focus:outline-gold" />
                 {err && <p className="mt-2 text-sm font-semibold text-[#b42318]" role="alert">{err}</p>}
-                <div className="mt-4 flex items-center gap-2.5">
+                <div className="mt-4 grid grid-cols-2 gap-2.5">
+                  <button type="button" onClick={() => sendVia("wa")} disabled={busy}
+                    className="inline-flex min-h-[46px] items-center justify-center gap-2 rounded-full bg-[#1f7a4f] px-4 text-[15px] font-bold text-white transition hover:bg-[#186641] disabled:opacity-60">
+                    <WaIcon /> WhatsApp
+                  </button>
+                  <button type="button" onClick={() => sendVia("gmail")} disabled={busy}
+                    className="inline-flex min-h-[46px] items-center justify-center gap-2 rounded-full border border-[#b5ad9d] bg-white px-4 text-[15px] font-bold text-charcoal transition hover:border-charcoal disabled:opacity-60">
+                    <Mail className="h-4 w-4 text-[#c5221f]" /> Gmail
+                  </button>
+                </div>
+                <div className="mt-2.5 flex items-center gap-2.5">
                   <button type="button" onClick={() => { if (window.confirm("Remove all properties from Selected?")) clearSelected(); }}
                     className="inline-flex min-h-[46px] items-center gap-1.5 rounded-full border border-[#b5ad9d] px-4 text-sm font-semibold hover:border-charcoal">
                     <Trash2 className="h-4 w-4" /> Clear
@@ -120,12 +219,12 @@ export default function SelectedPanel({ onClose }) {
                   </button>
                 </div>
                 <div className="mt-3 grid grid-cols-3 gap-2">
-                  <a href={`https://wa.me/?text=${encodeURIComponent(text)}`} target="_blank" rel="noreferrer noopener"
-                    className="inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-full bg-[#1f7a4f] px-3 text-sm font-bold text-white">WhatsApp</a>
-                  <a href={`mailto:?subject=${encodeURIComponent(title.trim() || "Properties in Davos")}&body=${encodeURIComponent(text)}`}
-                    className="inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-full border border-[#b5ad9d] px-3 text-sm font-semibold"><Mail className="h-4 w-4" /> E-mail</a>
+                  <a href={waUrl(link)} target="_blank" rel="noreferrer noopener"
+                    className="inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-full bg-[#1f7a4f] px-3 text-sm font-bold text-white"><WaIcon /> WhatsApp</a>
+                  <a href={gmailUrl(link)} target="_blank" rel="noreferrer noopener"
+                    className="inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-full border border-[#b5ad9d] px-3 text-sm font-semibold"><Mail className="h-4 w-4 text-[#c5221f]" /> Gmail</a>
                   <button type="button"
-                    onClick={() => (navigator.share ? navigator.share({ title: title.trim() || "Properties in Davos", url: link }).catch(() => {}) : copy())}
+                    onClick={() => (navigator.share ? navigator.share({ title: subject, text: message(""), url: link }).catch(() => {}) : copy())}
                     className="inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-full border border-[#b5ad9d] px-3 text-sm font-semibold"><Share2 className="h-4 w-4" /> Share</button>
                 </div>
                 <button type="button" onClick={() => setLink("")} className="mt-3 text-sm font-semibold text-[#765920] underline underline-offset-2">Make another link</button>
