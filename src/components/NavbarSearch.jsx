@@ -14,6 +14,8 @@ import ReportPropertyButton from "./ReportPropertyButton.jsx";
 import { usePdfFormat } from "./PdfFormatPicker.jsx";
 import { useFullAccess } from "./AgentLock.jsx";
 import { nearbyDistance } from "./SpecGrid.jsx";
+import SelectedPanel from "./SelectedPanel.jsx";
+import { useSelected, addSelected, removeSelected, MAX_SELECTED } from "../utils/selection.js";
 
 const isHidden = (p) => (p.visibleAgents === false && !p._forceVisible) || p.archivedAt;
 
@@ -150,8 +152,9 @@ const kmOf = (p) => {
   const v = parseFloat(String(nearbyDistance(p.nearbyPlaces, "congress") || p.distanceFromCityCenter || "").replace(",", "."));
   return Number.isFinite(v) ? v : null;
 };
+const timeOf = (p) => { const t = Date.parse(p.updatedAt || p.createdAt || ""); return Number.isFinite(t) ? t : null; };
 const rentOf = (p) => { const n = priceOf(p); return n > 0 ? n : null; };
-const SORTS = [["match", "Best match"], ["street", "Street A–Z"], ["low", "Price ↑"], ["high", "Price ↓"], ["near", "Nearest"]];
+const SORTS = [["match", "Best match"], ["street", "Street A–Z"], ["low", "Price ↑"], ["high", "Price ↓"], ["near", "Nearest"], ["latest", "Latest"]];
 function sortResults(list, by) {
   const last = (x, y, f) => (x == null) - (y == null) || (x == null ? 0 : f());
   const cmp = {
@@ -159,6 +162,8 @@ function sortResults(list, by) {
     low: (a, b) => last(rentOf(a), rentOf(b), () => rentOf(a) - rentOf(b)),
     high: (a, b) => last(rentOf(a), rentOf(b), () => rentOf(b) - rentOf(a)),
     near: (a, b) => last(kmOf(a), kmOf(b), () => kmOf(a) - kmOf(b)),
+    // last updated or uploaded first
+    latest: (a, b) => last(timeOf(a), timeOf(b), () => timeOf(b) - timeOf(a)),
   }[by];
   return cmp ? [...list].sort((a, b) => cmp(a, b) || NAT.compare(streetKey(a), streetKey(b))) : list;
 }
@@ -188,6 +193,20 @@ export function SearchResults({ results, q, onClose, footer = null, headerAction
   const [activeId, setActiveId] = useState(null);
   const [mobilePreview, setMobilePreview] = useState(false);
   const [sort, setSort] = useState("match");
+  // tick → "Add to Selected" → one share link for all of them
+  const selected = useSelected();
+  const [ticked, setTicked] = useState([]);
+  const [showSel, setShowSel] = useState(false);
+  const inSel = useMemo(() => new Set(selected), [selected]);
+  const tick = (id) => {
+    if (inSel.has(id)) { removeSelected(id); return; }
+    setTicked((t) => (t.includes(id) ? t.filter((x) => x !== id) : [...t, id]));
+  };
+  const addTicked = () => {
+    const room = MAX_SELECTED - selected.length;
+    addSelected(ticked.slice(0, Math.max(0, room)));
+    setTicked([]);
+  };
   useEffect(() => { setActiveId(null); setMobilePreview(false); }, [q]);
   const sorted = useMemo(() => sortResults(results, sort), [results, sort]);
   const active = sorted.find((p) => p.id === activeId) || sorted[0] || null;
@@ -282,6 +301,21 @@ export function SearchResults({ results, q, onClose, footer = null, headerAction
             return (
               <div key={p.id}
                 className={`flex items-center gap-1 rounded-[14px] transition ${idx ? "shadow-[0_-1px_0_#e0dbd0]" : ""} ${active?.id === p.id ? "bg-[#e7e2d7]/70" : "hover:bg-[#e7e2d7]/70"}`}>
+                {(() => {
+                  const on = inSel.has(p.id) || ticked.includes(p.id);
+                  return (
+                    <button type="button" role="checkbox" aria-checked={on}
+                      aria-label={inSel.has(p.id) ? `${p.title} is in Selected — remove` : `Tick ${p.title}`}
+                      title={inSel.has(p.id) ? "In Selected — tap to remove" : "Tick to share"}
+                      onClick={(e) => { e.stopPropagation(); tick(p.id); }}
+                      className="grid h-11 w-8 flex-none place-items-center pl-1.5">
+                      <span className={`grid h-[22px] w-[22px] place-items-center rounded-md border-2 transition ${
+                        inSel.has(p.id) ? "border-gold bg-gold text-charcoal" : on ? "border-charcoal bg-charcoal text-white" : "border-[#b5ad9d] bg-white"}`}>
+                        {on && <svg viewBox="0 0 24 24" className="h-3.5 w-3.5" fill="none" stroke="currentColor" strokeWidth="3.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5" /></svg>}
+                      </span>
+                    </button>
+                  );
+                })()}
                 <button
                   type="button"
                   onMouseEnter={() => setActiveId(p.id)}
@@ -291,7 +325,7 @@ export function SearchResults({ results, q, onClose, footer = null, headerAction
                     onClose?.();
                     navigate(`/property/${p.slug}`);
                   }}
-                  className="flex min-h-[68px] min-w-0 flex-1 items-center gap-2.5 px-2 py-[9px] text-left"
+                  className="flex min-h-[68px] min-w-0 flex-1 items-center gap-2.5 py-[9px] pl-1 pr-2 text-left"
                 >
                   {p.gallery?.[0] ? (
                     <img loading="lazy" src={imgUrl(p.gallery[0], 200)} alt="" className="h-[46px] w-[58px] shrink-0 rounded-[10px] bg-[#e7e2d7] object-cover sm:w-[66px]" />
@@ -327,6 +361,27 @@ export function SearchResults({ results, q, onClose, footer = null, headerAction
             );
           })}
           </div>
+          {/* ticked → Add to Selected · Selected (n) → share link */}
+          {(ticked.length > 0 || selected.length > 0) && (
+            <div className="sticky bottom-0 z-[2] flex flex-wrap items-center gap-2 border-t border-[#e0dbd0] bg-[#fcfbf7] px-3 py-2.5">
+              {ticked.length > 0 ? (
+                <>
+                  <span className="whitespace-nowrap text-sm font-semibold">{ticked.length} ticked</span>
+                  <button type="button" onClick={() => setTicked([])} className="text-sm font-semibold text-[#765920] underline underline-offset-2">Clear</button>
+                  <button type="button" onClick={addTicked}
+                    className="ml-auto inline-flex min-h-[40px] items-center gap-1.5 whitespace-nowrap rounded-full bg-charcoal px-4 text-[13.5px] font-semibold text-white">
+                    Add to Selected
+                  </button>
+                </>
+              ) : <span className="text-sm text-[#625d54]">Tick more, or make the link</span>}
+              {selected.length > 0 && (
+                <button type="button" onClick={() => setShowSel(true)}
+                  className={`${ticked.length ? "" : "ml-auto"} inline-flex min-h-[40px] items-center gap-1.5 whitespace-nowrap rounded-full bg-gold px-4 text-[13.5px] font-bold text-charcoal transition hover:bg-[#c7a25c]`}>
+                  Selected ({selected.length})<span className="hidden sm:inline">&nbsp;· Link</span>
+                </button>
+              )}
+            </div>
+          )}
         </div>
 
         {/* preview (right on desktop, full panel on phones after a tap) */}
@@ -340,6 +395,7 @@ export function SearchResults({ results, q, onClose, footer = null, headerAction
         )}
       </div>
       {footer}
+      {showSel && <SelectedPanel onClose={() => setShowSel(false)} />}
     </>
   );
 }

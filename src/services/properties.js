@@ -68,6 +68,8 @@ function normalize(row) {
     vendorCode: row.vendor_code || null,
     amenities: row.amenities || [],
     highlights: row.highlights || [],
+    createdAt: row.created_at || null,
+    updatedAt: row.updated_at || row.created_at || null,
     gallery: images.map((i) => ({ url: i.url, label: i.label || "" })),
     nearbyPlaces: nearby.map((n) => ({
       type: n.type,
@@ -137,7 +139,7 @@ const LIST_SELECT = `
   numeric_size,distance_from_city_center,numeric_distance,parking,furnished,
   featured,year_built,floor,total_floors,heating,agent_id,map_image,
   visible_public,visible_agents,price_public,booking_mode,archived_at,
-  property_code,vendor_code,amenities,highlights,created_at,
+  property_code,vendor_code,amenities,highlights,created_at,updated_at,
   agent:agents!properties_agent_id_fkey(id,name,designation,phone,whatsapp,email,avatar,rating,reviews),
   images:property_images(url,label,sort_order),
   nearby:nearby_places(type,name,distance,sort_order)

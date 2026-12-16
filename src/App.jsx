@@ -50,6 +50,7 @@ const AdminDelegations = lazy(() => import("./pages/admin/AdminDelegations.jsx")
 const ProposalPage = lazy(() => import("./pages/ProposalPage.jsx"));
 const ProposalPropertyPage = lazy(() => import("./pages/ProposalPropertyPage.jsx"));
 const SharedPropertyPage = lazy(() => import("./pages/SharedPropertyPage.jsx"));
+const SharedSelectionPage = lazy(() => import("./pages/SharedSelectionPage.jsx"));
 const AllocationListPage = lazy(() => import("./pages/AllocationListPage.jsx"));
 const AdminDirectory = lazy(() => import("./pages/admin/AdminDirectory.jsx"));
 const AdminCalendar = lazy(() => import("./pages/admin/AdminCalendar.jsx"));
@@ -104,6 +105,7 @@ export default function App() {
     pathname.startsWith("/proposal") ||
     pathname.startsWith("/quotation") ||
     pathname.startsWith("/p/") ||
+    pathname.startsWith("/s/") ||
     pathname.startsWith("/allocation-list") ||
     pathname.startsWith("/brochure") ||
     pathname.startsWith("/delegation-docs");
@@ -238,6 +240,7 @@ export default function App() {
               <Route path="/proposal/:token" element={<ProposalPage />} />
               <Route path="/proposal/:token/property/:pid" element={<ProposalPropertyPage />} />
               <Route path="/p/:token" element={<SharedPropertyPage />} />
+              <Route path="/s/:token" element={<SharedSelectionPage />} />
               <Route path="/allocation-list" element={<AllocationListPage />} />
 
               <Route path="*" element={<NotFoundPage />} />
