@@ -30,6 +30,7 @@ import { useProperty, useProperties } from "../hooks/useProperties.js";
 import { useSaved } from "../context/SavedContext.jsx";
 import AddToDelegationButton from "../components/AddToDelegationButton.jsx";
 import ReportPropertyButton from "../components/ReportPropertyButton.jsx";
+import CheckAvailabilityButton from "../components/CheckAvailabilityButton.jsx";
 import { usePdfFormat } from "../components/PdfFormatPicker.jsx";
 import AgentLock, { useFullAccess } from "../components/AgentLock.jsx";
 import StageBadge, { STAGE, Gem, RARE_TEXT } from "../components/StageBadge.jsx";
@@ -539,6 +540,9 @@ export default function PropertyDetailPage() {
             <AddToDelegationButton property={property} variant="button" requestBook className="w-full justify-center py-[15px] text-[15px]" />
           </div>
           <p className="mt-2 hidden text-center text-sm text-charcoal/60 lg:block">You won’t be charged yet</p>
+
+          {/* e-mails the vendor from our Gmail (server side) */}
+          <CheckAvailabilityButton property={property} className="mt-3.5" />
 
           <div className="mt-3.5 grid grid-cols-2 gap-2">
             <AddToDelegationButton property={property} variant="button" className="w-full justify-center whitespace-nowrap px-3 py-3 text-sm" />

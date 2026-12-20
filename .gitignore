@@ -11,3 +11,4 @@ dist-ssr
 # installers / downloads — never commit
 *.msi
 *.exe
+!.env.example
