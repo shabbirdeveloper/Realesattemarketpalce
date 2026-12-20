@@ -108,6 +108,16 @@ test("SMTP authentication failure → 502 with the generic message, reason only 
   assert.doesNotMatch(JSON.stringify(r.body), /535|password|EAUTH/i);
   const fin = sb.calls.rpc.find(([f]) => f === "finish_availability_request")[1];
   assert.equal(fin.p_ok, false); assert.match(fin.p_reason, /EAUTH/); assert.doesNotMatch(fin.p_reason, /abcd|efgh/);
+  assert.equal(r.body.detail, undefined); // agents never see the technical reason
+});
+
+test("admin sees the technical reason of a failed send (no password in it); quoted env values work", async () => {
+  const s = await smtp({ rejectAuth: true });
+  const env = { ...ENV, GMAIL_USER: '"Office.Rebook@gmail.com"', GMAIL_APP_PASSWORD: "'abcd efgh ijkl mnop'", VENDOR_EMAIL: '"vendor.test@gmail.com"' };
+  const r = await handleAvailabilityRequest(req(), { env, createSupabase: () => fakeSb({ role: "admin" }), createTransport: s.createTransport, log: quiet });
+  await s.close();
+  assert.equal(r.status, 502); assert.equal(r.body.error, MESSAGES.failed);
+  assert.match(r.body.detail, /EAUTH 535/); assert.doesNotMatch(r.body.detail, /abcd|efgh/);
 });
 
 test("missing config / no token / bad token / wrong method / other site / not JSON", async () => {

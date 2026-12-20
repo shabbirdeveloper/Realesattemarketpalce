@@ -78,11 +78,17 @@ begin
     raise exception 'DUPLICATE';
   end if;
 
+  -- e-mails actually sent (or being sent): 5 per 10 minutes, 30 per day.
+  -- Failed tries (e.g. wrong Gmail password while setting up) only count
+  -- toward a higher cap: 20 per 10 minutes.
   if (select count(*) from public.availability_requests r
-      where r.requester_id = v_uid and r.created_at > now() - interval '10 minutes') >= 5
+      where r.requester_id = v_uid and r.status <> 'failed' and r.created_at > now() - interval '10 minutes') >= 5
      or
      (select count(*) from public.availability_requests r
-      where r.requester_id = v_uid and r.created_at > now() - interval '24 hours') >= 30 then
+      where r.requester_id = v_uid and r.status <> 'failed' and r.created_at > now() - interval '24 hours') >= 30
+     or
+     (select count(*) from public.availability_requests r
+      where r.requester_id = v_uid and r.created_at > now() - interval '10 minutes') >= 20 then
     raise exception 'RATE_LIMITED';
   end if;
 

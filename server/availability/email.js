@@ -68,6 +68,6 @@ export async function resolveVendorEmail(property, env, lookupVendorEmail = null
     const own = await lookupVendorEmail(property).catch(() => null);
     if (isEmail(own)) return own;
   }
-  const fallback = String(env.VENDOR_EMAIL || "").trim();
+  const fallback = String(env.VENDOR_EMAIL || "").trim().replace(/^(["'])(.*)\1$/, "$2").trim();
   return isEmail(fallback) ? fallback : null;
 }

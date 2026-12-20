@@ -12,6 +12,7 @@ export default function CheckAvailabilityButton({ property, className = "" }) {
   const { user, role, agent } = useAuth();
   const [state, setState] = useState("idle"); // idle | sending | sent | failed
   const [message, setMessage] = useState("");
+  const [detail, setDetail] = useState(""); // admins only: the technical reason
 
   const allowed = !!user && (role === "admin" || role === "customer" || (role === "agent" && agent?.approved && !agent?.suspended_at));
   if (!allowed || !property?.id) return null;
@@ -20,9 +21,11 @@ export default function CheckAvailabilityButton({ property, className = "" }) {
     if (state === "sending" || state === "sent") return; // no double sends
     setState("sending");
     setMessage("");
+    setDetail("");
     const r = await sendAvailabilityRequest(property.id);
     setState(r.ok ? "sent" : "failed");
     setMessage(r.message);
+    setDetail(r.detail || "");
   };
 
   return (
@@ -44,7 +47,10 @@ export default function CheckAvailabilityButton({ property, className = "" }) {
             state === "sent" ? "bg-[#e6f2ec] text-[#14573a]" : "bg-red-50 text-red-700"}`}
         >
           {state === "sent" ? <CheckCircle2 className="mt-0.5 h-4 w-4 flex-none" /> : <AlertCircle className="mt-0.5 h-4 w-4 flex-none" />}
-          {message}
+          <span>
+            {message}
+            {detail && <small className="mt-1 block break-words font-medium text-red-700/80">Admin: {detail}</small>}
+          </span>
         </p>
       )}
     </div>

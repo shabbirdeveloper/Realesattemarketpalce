@@ -80,6 +80,17 @@ test("rate limit: more than 5 in 10 minutes → RATE_LIMITED", async () => {
   assert.match(res[5].error, /RATE_LIMITED/);
 });
 
+test("failed tries (wrong Gmail password) do not use up the 5-per-10-minutes limit", async () => {
+  const U = "44444444-4444-4444-8444-444444444444";
+  await db.exec(`insert into auth.users values ('${U}'); insert into public.profiles values ('${U}', 'agent'); insert into public.agents values ('${U}', true, null);`);
+  await as(U);
+  for (let i = 0; i < 8; i++) {
+    const b = await call(`select public.begin_availability_request('${P1}') as r`);
+    assert.ok(!b.error, `try ${i + 1}: ${b.error}`);
+    await call(`select public.finish_availability_request('${b.rows[0].r.id}', false, 'v@x.com', null, 'EAUTH 535')`);
+  }
+});
+
 test("users get no direct insert/update rights on the log", async () => {
   const g = (await call(`select privilege_type from information_schema.role_table_grants where table_name='availability_requests' and grantee='authenticated'`)).rows.map((r) => r.privilege_type);
   assert.deepEqual(g, ["SELECT"]);

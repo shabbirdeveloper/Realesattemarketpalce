@@ -41,17 +41,20 @@ const out = (status, body) => ({ status, body });
 const fail = (status, message = MESSAGES.failed) => out(status, { ok: false, error: message });
 
 /** Read the configuration once per call; never returns secrets to the caller. */
+/** "value", 'value' or value → value (people often paste the quotes into Vercel). */
+const unquote = (v) => String(v ?? "").trim().replace(/^(["'])([\s\S]*)\1$/, "$2").trim();
+
 export function readConfig(env) {
-  const gmailUser = String(env.GMAIL_USER || "").trim();
-  const appPassword = String(env.GMAIL_APP_PASSWORD || "").replace(/\s+/g, ""); // Google shows it in groups of 4
-  const senderName = String(env.EMAIL_SENDER_NAME || "").trim();
+  const gmailUser = unquote(env.GMAIL_USER).toLowerCase();
+  const appPassword = unquote(env.GMAIL_APP_PASSWORD).replace(/\s+/g, ""); // Google shows it in groups of 4
+  const senderName = unquote(env.EMAIL_SENDER_NAME);
   const supabaseUrl = String(env.SUPABASE_URL || env.VITE_SUPABASE_URL || "").trim();
   const supabaseKey = String(env.SUPABASE_ANON_KEY || env.VITE_SUPABASE_ANON_KEY || "").trim();
   const problems = [];
   if (!isEmail(gmailUser)) problems.push("GMAIL_USER");
   if (appPassword.length < 16) problems.push("GMAIL_APP_PASSWORD");
   if (!senderName) problems.push("EMAIL_SENDER_NAME");
-  if (!isEmail(String(env.VENDOR_EMAIL || "").trim())) problems.push("VENDOR_EMAIL");
+  if (!isEmail(unquote(env.VENDOR_EMAIL))) problems.push("VENDOR_EMAIL");
   if (!/^https:\/\/[a-z0-9.-]+$/i.test(supabaseUrl.replace(/\/+$/, ""))) problems.push("SUPABASE_URL");
   if (!supabaseKey) problems.push("SUPABASE_ANON_KEY");
   return { gmailUser, appPassword, senderName, supabaseUrl, supabaseKey, problems };
@@ -118,6 +121,10 @@ export async function handleAvailabilityRequest(req, deps) {
   const { data: userData, error: userErr } = await sb.auth.getUser(token);
   if (userErr || !userData?.user?.id) return fail(401, MESSAGES.auth);
   const userId = userData.user.id;
+  const { data: me } = await sb.from("profiles").select("role").eq("id", userId).maybeSingle();
+  const isAdmin = me?.role === "admin";
+  /** Failure reply; an admin also gets the technical reason (never a password) to fix the setup. */
+  const failFor = (status, reason) => (isAdmin && reason ? out(status, { ok: false, error: MESSAGES.failed, detail: String(reason).slice(0, 240) }) : fail(status));
 
   // ---- the property, read with the user's own rights (parameterised by the client library)
   const { data: property, error: propErr } = await sb
@@ -130,11 +137,8 @@ export async function handleAvailabilityRequest(req, deps) {
     return fail(500);
   }
   if (!property || property.archived_at) return fail(404, MESSAGES.notFound);
-  if (property.visible_agents === false) {
-    // hidden from agents → only the admin may ask about it
-    const { data: me } = await sb.from("profiles").select("role").eq("id", userId).maybeSingle();
-    if (me?.role !== "admin") return fail(404, MESSAGES.notFound);
-  }
+  // hidden from agents → only the admin may ask about it
+  if (property.visible_agents === false && !isAdmin) return fail(404, MESSAGES.notFound);
 
   // ---- role, duplicate and rate checks + log row (in the database, shared by every server instance)
   const { data: started, error: beginErr } = await sb.rpc("begin_availability_request", { p_property: propertyId });
@@ -175,8 +179,9 @@ export async function handleAvailabilityRequest(req, deps) {
     });
     const accepted = Array.isArray(info?.accepted) && info.accepted.length > 0;
     if (!accepted) {
-      await finish(false, recipient, info?.messageId, `Rejected by SMTP: ${String(info?.response || "").slice(0, 200)}`);
-      return fail(502);
+      const why = `Rejected by SMTP: ${String(info?.response || "").slice(0, 200)}`;
+      await finish(false, recipient, info?.messageId, why);
+      return failFor(502, why);
     }
     await finish(true, recipient, info.messageId, null);
     log.info?.(`[availability] sent request ${requestId} for property ${propertyId} by ${userId}`);
@@ -186,6 +191,6 @@ export async function handleAvailabilityRequest(req, deps) {
     const reason = `${e?.code || "ERROR"} ${e?.responseCode || ""} ${String(e?.response || e?.message || "").slice(0, 200)}`.trim();
     await finish(false, recipient, null, reason);
     log.error("[availability] send failed:", e?.code || "", e?.responseCode || "");
-    return fail(502);
+    return failFor(502, reason);
   }
 }
