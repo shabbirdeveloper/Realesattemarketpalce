@@ -5,6 +5,10 @@ import { useProperties } from "../hooks/useProperties.js";
 import { useAuth } from "../context/AuthContext.jsx";
 import { supabase } from "../lib/supabase.js";
 import { listDelegations } from "../services/booking.js";
+import { priceOf } from "../utils/filterProperties.js";
+import { useFullAccess } from "./AgentLock.jsx";
+
+const chf = (n) => `CHF ${Math.round(n).toLocaleString("de-CH").replace(/[\u2019\u02bc]/g, "'")}`;
 import { imgUrl } from "../utils/media.js";
 import { useSelected, removeSelected, clearSelected, createSelectionLink } from "../utils/selection.js";
 
@@ -42,6 +46,7 @@ export default function SelectedPanel({ onClose }) {
   const byId = Object.fromEntries(properties.map((p) => [p.id, p]));
   const list = ids.map((id) => byId[id]).filter(Boolean);
   const { role, agent } = useAuth();
+  const { full } = useFullAccess(); // prices only for those who already see them
   const [mode, setMode] = useState("client"); // client | delegation
   const [client, setClient] = useState("");
   const [dels, setDels] = useState(null);
@@ -123,6 +128,9 @@ export default function SelectedPanel({ onClose }) {
             <h2 id="selTitle" className="font-heading text-[26px] font-bold leading-tight tracking-[-.025em]">Selected</h2>
             <p className="mt-0.5 text-[14.5px] text-[#625d54]">
               {list.length ? `${list.length} ${list.length === 1 ? "property" : "properties"} · one link for all of them` : "Nothing selected yet."}
+              {full && list.some((p) => priceOf(p) > 0) && (
+                <> · <b className="font-semibold text-charcoal">{chf(list.reduce((t, p) => t + (priceOf(p) > 0 ? priceOf(p) : 0), 0))}</b> total{list.some((p) => !(priceOf(p) > 0)) ? " (some on request)" : ""}</>
+              )}
             </p>
           </div>
           <button type="button" onClick={onClose} aria-label="Close" className="grid h-11 w-11 flex-none place-items-center rounded-full bg-[#e7e2d7]"><X className="h-5 w-5" /></button>
@@ -146,6 +154,14 @@ export default function SelectedPanel({ onClose }) {
                       {[p.location, Number(p.bedrooms) > 0 && `${p.bedrooms} bed`, Number(p.bathrooms) > 0 && `${p.bathrooms} bath`, p.vendorCode].filter(Boolean).join(" · ")}
                     </small>
                   </span>
+                  {full && (priceOf(p) > 0 ? (
+                    <span className="grid flex-none justify-items-end leading-[1.2]">
+                      <b className="whitespace-nowrap font-heading text-[13.5px] font-extrabold tracking-[-.01em]">{chf(priceOf(p))}</b>
+                      <small className="text-[11px] font-semibold text-[#8a8478]">per week</small>
+                    </span>
+                  ) : (
+                    <b className="flex-none whitespace-nowrap text-[13px] font-bold text-[#8a8478]">Price on request</b>
+                  ))}
                   <button type="button" onClick={() => removeSelected(p.id)} aria-label={`Remove ${p.title}`}
                     className="grid h-9 w-9 flex-none place-items-center rounded-full text-[#8a8478] transition hover:bg-[#fbe3dc] hover:text-[#9a3412]">
                     <X className="h-4 w-4" />

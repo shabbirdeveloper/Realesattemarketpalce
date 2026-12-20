@@ -46,8 +46,8 @@ import { SearchResults, findProperties } from "../components/NavbarSearch.jsx";
 
 const HERO = "https://images.unsplash.com/photo-1483728642387-6c3bdd6c93e5?auto=format&fit=crop&q=75&w=2200";
 const N25 = Array.from({ length: 25 }, (_, i) => String(i + 1));
-/** Bedrooms choices: Studio (0), 1, 2, 3 or more. */
-const BED_OPTS = [["0", "Studio"], ["1", "1"], ["2", "2"], ["3+", "3+"]];
+/** Bedrooms choices: Studio (0), then 1 to 20. */
+const BED_OPTS = [["0", "Studio"], ...Array.from({ length: 20 }, (_, i) => [String(i + 1), String(i + 1)])];
 const BedOptions = () => (
   <>
     <option value="">Any</option>
