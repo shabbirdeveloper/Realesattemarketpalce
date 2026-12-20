@@ -31,12 +31,37 @@ export async function sendPropertyReport({ propertyId, message, reporterName, re
 export async function getPropertyPhotos(propertyId) {
   const { data, error } = await supabase
     .from("property_images")
-    .select("url,label,sort_order")
+    .select("id,url,label,sort_order")
     .eq("property_id", propertyId)
     .order("sort_order", { ascending: true })
     .limit(200);
   if (error) throw error;
-  return (data || []).map((r) => ({ url: r.url, label: r.label || "" }));
+  return (data || []).map((r) => ({ id: r.id, url: r.url, label: r.label || "" }));
+}
+
+/* ---- admin: fix photos straight from the report sheet ---- */
+const touch = (propertyId) =>
+  supabase.from("properties").update({ updated_at: new Date().toISOString() }).eq("id", propertyId).then(() => {}, () => {});
+
+/** Admin: delete these photos (by row id). */
+export async function deletePropertyPhotos(propertyId, ids) {
+  if (!ids.length) return;
+  const { error } = await supabase.from("property_images").delete().eq("property_id", propertyId).in("id", ids);
+  if (error) throw error;
+  await touch(propertyId);
+}
+
+/** Admin: put a new picture in place of one photo (same place in the gallery, same label). */
+export async function replacePropertyPhoto(propertyId, imageId, file) {
+  const { uploadToCloudinary } = await import("../config/cloudinary.js");
+  const url = await uploadToCloudinary(file);
+  const { error } = await supabase.from("property_images").update({ url }).eq("id", imageId).eq("property_id", propertyId);
+  if (error) throw error;
+  // photo search: forget the old fingerprint, make the new one (ignored if photo search is not set up)
+  await supabase.from("property_images").update({ phash: null }).eq("id", imageId).then(() => {}, () => {});
+  import("../utils/photoHash.js").then((m) => m.fillMissingHashes({ propertyId })).catch(() => {});
+  await touch(propertyId);
+  return url;
 }
 
 /** The signed-in user's own open reports about one property. */

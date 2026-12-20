@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { Flag, X, Loader2 } from "lucide-react";
 import { useAuth } from "../context/AuthContext.jsx";
@@ -6,7 +6,8 @@ import { displayLogin } from "../utils/username.js";
 import { displayAddress } from "../utils/address.js";
 import { imgUrl } from "../utils/media.js";
 import { nearbyDistance } from "./SpecGrid.jsx";
-import { sendPropertyReport, getPropertyPhotos, getMyOpenReports } from "../services/propertyReports.js";
+import { sendPropertyReport, getPropertyPhotos, getMyOpenReports, deletePropertyPhotos, replacePropertyPhoto } from "../services/propertyReports.js";
+import { refreshProperties } from "../hooks/useProperties.js";
 import { REASONS, ReasonIcon, plural, buildReportMessage, parseReport } from "../utils/reports.jsx";
 
 /* Report sheet — copied from "Rebook preview 30": pick what is wrong, answer the one
@@ -158,6 +159,48 @@ function ReportSheet({ property: p, isAdmin, reporter, onClose }) {
   const [busy, setBusy] = useState(false);
   const [done, setDone] = useState(null); // { reason, summary }
   const [mine, setMine] = useState([]);
+  // admin: fix the photos right here
+  const [fixBusy, setFixBusy] = useState("");
+  const [fixMsg, setFixMsg] = useState("");
+  const fileRef = useRef(null);
+  const removePicked = async () => {
+    const list = picked.map((i) => photos[i]).filter((ph) => ph?.id);
+    if (!list.length || fixBusy) return;
+    if (!window.confirm(`Delete ${list.length} photo${list.length === 1 ? "" : "s"} from ${p.title || "this property"}? This cannot be undone.`)) return;
+    setFixBusy("delete");
+    setFixMsg("");
+    try {
+      await deletePropertyPhotos(p.id, list.map((ph) => ph.id));
+      const gone = new Set(list.map((ph) => ph.id));
+      setPhotos((all) => all.filter((ph) => !gone.has(ph.id)));
+      setPicked([]);
+      refreshProperties();
+      setFixMsg(`${list.length} photo${list.length === 1 ? "" : "s"} deleted.`);
+    } catch (e) {
+      setFixMsg(e.message || "Could not delete.");
+    } finally {
+      setFixBusy("");
+    }
+  };
+  const replacePicked = async (file) => {
+    const i = picked[0];
+    const ph = photos?.[i];
+    if (!file || !ph?.id || fixBusy) return;
+    if (!/^image\//.test(file.type)) { setFixMsg("Please choose a photo."); return; }
+    setFixBusy("replace");
+    setFixMsg("");
+    try {
+      const url = await replacePropertyPhoto(p.id, ph.id, file);
+      setPhotos((all) => all.map((x) => (x.id === ph.id ? { ...x, url } : x)));
+      setPicked([]);
+      refreshProperties();
+      setFixMsg(`Photo ${i + 1} replaced.`);
+    } catch (e) {
+      setFixMsg(e.message || "Could not replace the photo.");
+    } finally {
+      setFixBusy("");
+    }
+  };
 
   // close on Esc, lock page scroll
   useEffect(() => {
@@ -328,6 +371,28 @@ function ReportSheet({ property: p, isAdmin, reporter, onClose }) {
                                     </button>
                                   );
                                 })}
+                              </div>
+                            )}
+                            {isAdmin && photos && photos.length > 0 && (
+                              <div className="mt-1 rounded-xl bg-[#f3ead7] p-2.5">
+                                <p className="mb-2 text-[13px] font-semibold text-[#5f4717]">
+                                  Admin: tap photos, then fix them here{picked.length ? ` · ${picked.length} picked` : ""}
+                                </p>
+                                <div className="flex flex-wrap gap-2">
+                                  <input ref={fileRef} type="file" accept="image/*" className="hidden"
+                                    onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ""; replacePicked(f); }} />
+                                  <button type="button" disabled={picked.length !== 1 || !!fixBusy}
+                                    title={picked.length === 1 ? "" : "Pick one photo to replace"}
+                                    onClick={() => fileRef.current?.click()}
+                                    className="inline-flex min-h-[40px] items-center gap-1.5 rounded-full bg-charcoal px-4 text-[13.5px] font-semibold text-white disabled:opacity-40">
+                                    {fixBusy === "replace" && <Loader2 className="h-4 w-4 animate-spin" />}Replace photo
+                                  </button>
+                                  <button type="button" disabled={!picked.length || !!fixBusy} onClick={removePicked}
+                                    className="inline-flex min-h-[40px] items-center gap-1.5 rounded-full border border-[#c2410c] bg-white px-4 text-[13.5px] font-semibold text-[#c2410c] disabled:opacity-40">
+                                    {fixBusy === "delete" && <Loader2 className="h-4 w-4 animate-spin" />}Delete{picked.length > 1 ? ` ${picked.length} photos` : " photo"}
+                                  </button>
+                                </div>
+                                {fixMsg && <p className="mt-2 text-[13px] font-semibold text-[#24563a]" role="status">{fixMsg}</p>}
                               </div>
                             )}
                           </>
