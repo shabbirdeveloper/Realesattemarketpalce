@@ -25,7 +25,7 @@ const word = (n, one) => `${n} ${one}${n === 1 ? "" : "s"}`;
 
 /**
  * Subject:  Availability: [Property Name], [Bedrooms] Bedrooms, [Bathrooms] Bathrooms
- * Body:     the client-approved text.
+ * Body:     the client-approved text, first in German (Swiss spelling), then in English.
  */
 export function buildAvailabilityEmail(property, senderName) {
   const name = cleanLine(property?.title) || "Property";
@@ -35,6 +35,23 @@ export function buildAvailabilityEmail(property, senderName) {
 
   const subject = `Availability: ${name}, ${word(beds, "Bedroom")}, ${word(baths, "Bathroom")}`;
   const text = [
+    // ---- Deutsch
+    "Sehr geehrte Damen und Herren",
+    "",
+    "Gerne möchten wir prüfen, ob die folgende Unterkunft während des WEF verfügbar ist.",
+    "",
+    `Objekt: ${name}`,
+    `Schlafzimmer: ${beds}`,
+    `Badezimmer: ${baths}`,
+    "",
+    "Für eine kurze Rückmeldung zur Verfügbarkeit sowie Fotos und Preisangaben für unseren Kunden wären wir Ihnen dankbar.",
+    "",
+    "Freundliche Grüsse",
+    sender,
+    "",
+    "----------------------------------------",
+    "",
+    // ---- English
     "Dear Ladies and Gentlemen,",
     "",
     "We would like to check whether the following property is available for the WEF period.",

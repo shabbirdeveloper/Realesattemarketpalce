@@ -69,6 +69,12 @@ test("success: plain-text Gmail-style message with correct subject, body, sender
   assert.doesNotMatch(head, /X-Mailer|multipart|text\/html|List-Unsubscribe/i);
   assert.doesNotMatch(m.raw, /https?:|www\.|rebooksp|vercel|<img|<a /i);
   assert.match(bodyTxt, /Dear Ladies and Gentlemen,/);
+  // German first, then English (body is quoted-printable → decode before checking umlauts)
+  const plain = bodyTxt.replace(/=\r?\n/g, "").replace(/=([0-9A-F]{2})/g, (_, h) => String.fromCharCode(parseInt(h, 16)));
+  const de = Buffer.from(plain, "latin1").toString("utf8");
+  assert.ok(de.indexOf("Sehr geehrte Damen und Herren") < de.indexOf("Dear Ladies and Gentlemen"));
+  assert.match(de, /Objekt: Davos Luxury Apartment\r?\nSchlafzimmer: 3\r?\nBadezimmer: 2/);
+  assert.match(de, /Freundliche Grüsse\r?\nRebook Team/);
   assert.match(bodyTxt, /Property: Davos Luxury Apartment\r?\nBedrooms: 3\r?\nBathrooms: 2/);
   assert.match(bodyTxt, /Best regards,\r?\nRebook Team/);
   const fin = sb.calls.rpc.find(([f]) => f === "finish_availability_request")[1];
