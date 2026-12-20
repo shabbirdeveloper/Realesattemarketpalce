@@ -62,21 +62,22 @@ test("success: plain-text Gmail-style message with correct subject, body, sender
   const m = s.got[0];
   assert.equal(m.from, "office.rebook@gmail.com"); assert.deepEqual(m.to, ["vendor.test@gmail.com"]);
   const [head, ...rest] = m.raw.split(/\r\n\r\n/); const bodyTxt = rest.join("\r\n\r\n");
-  assert.match(head, /^Subject: Availability: Davos Luxury Apartment, 3 Bedrooms, 2 Bathrooms$/m);
+  // subject has "ü" → encoded word; decode it
+  const subj = (head.match(/^Subject: (.+(?:\r?\n[ \t].+)*)/m) || [])[1].replace(/\r?\n[ \t]/g, "")
+    .replace(/=\?utf-8\?([QB])\?(.*?)\?=\s*/gi, (_, e, t) => e.toUpperCase() === "B" ? Buffer.from(t, "base64").toString("utf8")
+      : Buffer.from(t.replace(/_/g, " ").replace(/=([0-9A-F]{2})/gi, (_, h) => String.fromCharCode(parseInt(h, 16))), "latin1").toString("utf8"));
+  assert.equal(subj, "Verfügbarkeit: Davos Luxury Apartment, 3 Schlafzimmer, 2 Badezimmer");
   assert.match(head, /^From: Rebook Team <office\.rebook@gmail\.com>$/m);
   assert.match(head, /^To: vendor\.test@gmail\.com$/m);
   assert.match(head, /^Content-Type: text\/plain; charset=utf-8$/mi);
   assert.doesNotMatch(head, /X-Mailer|multipart|text\/html|List-Unsubscribe/i);
   assert.doesNotMatch(m.raw, /https?:|www\.|rebooksp|vercel|<img|<a /i);
-  assert.match(bodyTxt, /Dear Ladies and Gentlemen,/);
-  // German first, then English (body is quoted-printable → decode before checking umlauts)
   const plain = bodyTxt.replace(/=\r?\n/g, "").replace(/=([0-9A-F]{2})/g, (_, h) => String.fromCharCode(parseInt(h, 16)));
   const de = Buffer.from(plain, "latin1").toString("utf8");
-  assert.ok(de.indexOf("Sehr geehrte Damen und Herren") < de.indexOf("Dear Ladies and Gentlemen"));
+  assert.match(de, /^Sehr geehrte Damen und Herren/);
   assert.match(de, /Objekt: Davos Luxury Apartment\r?\nSchlafzimmer: 3\r?\nBadezimmer: 2/);
   assert.match(de, /Freundliche Grüsse\r?\nRebook Team/);
-  assert.match(bodyTxt, /Property: Davos Luxury Apartment\r?\nBedrooms: 3\r?\nBathrooms: 2/);
-  assert.match(bodyTxt, /Best regards,\r?\nRebook Team/);
+  assert.doesNotMatch(de, /Dear Ladies|Best regards/); // German only
   const fin = sb.calls.rpc.find(([f]) => f === "finish_availability_request")[1];
   assert.equal(fin.p_ok, true); assert.equal(fin.p_recipient, "vendor.test@gmail.com"); assert.match(fin.p_message_id, /^<.+@.+>$/);
   console.log("---- raw message received by the test SMTP server ----\n" + m.raw);
@@ -146,7 +147,7 @@ test("browser cannot choose the recipient or the text", async () => {
 test("header injection and links in a property name are neutralised", () => {
   const e = buildAvailabilityEmail({ title: "Nice Flat\r\nBcc: victim@x.com https://evil.com", bedrooms: 1, bathrooms: 1 }, "Team\nBcc: y@z.com");
   assert.doesNotMatch(e.subject, /[\r\n]/); assert.doesNotMatch(e.subject, /https?:/);
-  assert.equal(e.subject, "Availability: Nice Flat Bcc: victim@x.com, 1 Bedroom, 1 Bathroom");
+  assert.equal(e.subject, "Verfügbarkeit: Nice Flat Bcc: victim@x.com, 1 Schlafzimmer, 1 Badezimmer");
   assert.equal(cleanLine("a\u0000b\u2028c"), "a b c");
   assert.equal(isEmail("a@b.com\r\nBcc: x@y.com"), false); assert.equal(isEmail("Name <a@b.com>"), false);
 });

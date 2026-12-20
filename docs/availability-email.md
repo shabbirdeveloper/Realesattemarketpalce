@@ -51,8 +51,8 @@ Body: `{ "propertyId": "<uuid>" }` — any other field is ignored (the browser c
 
 ## E-mail
 
-Subject: `Availability: <Property Name>, <n> Bedrooms, <n> Bathrooms` (singular for 1: "1 Bedroom").
-Body: German (Swiss spelling) first, then a line, then the client-approved English text; property name / bedrooms / bathrooms from the database, signed with `EMAIL_SENDER_NAME`.
+Subject: `Verfügbarkeit: <Objekt>, <n> Schlafzimmer, <n> Badezimmer`.
+Body: the client-approved text in German only (Swiss spelling); property name / bedrooms / bathrooms from the database, signed with `EMAIL_SENDER_NAME`.
 Plain text only (`text/plain; charset=utf-8`), no HTML part, no links, no site name, no logo, no tracking, no footer, no `X-Mailer` header.
 
 ## Environment variables (Vercel → Project → Settings → Environment Variables)

@@ -21,21 +21,20 @@ const count = (v) => {
   const n = Number(v);
   return Number.isFinite(n) && n >= 0 && n < 1000 ? Math.floor(n) : 0;
 };
-const word = (n, one) => `${n} ${one}${n === 1 ? "" : "s"}`;
 
 /**
- * Subject:  Availability: [Property Name], [Bedrooms] Bedrooms, [Bathrooms] Bathrooms
- * Body:     the client-approved text, first in German (Swiss spelling), then in English.
+ * Subject:  Verfügbarkeit: [Objekt], [n] Schlafzimmer, [n] Badezimmer
+ * Body:     the client-approved text, in German only (Swiss spelling: "Grüsse").
  */
 export function buildAvailabilityEmail(property, senderName) {
-  const name = cleanLine(property?.title) || "Property";
+  const name = cleanLine(property?.title) || "Objekt";
   const beds = count(property?.bedrooms);
   const baths = count(property?.bathrooms);
   const sender = cleanLine(senderName, 80);
 
-  const subject = `Availability: ${name}, ${word(beds, "Bedroom")}, ${word(baths, "Bathroom")}`;
+  // "Schlafzimmer" / "Badezimmer" are the same for 1 and for more
+  const subject = `Verfügbarkeit: ${name}, ${beds} Schlafzimmer, ${baths} Badezimmer`;
   const text = [
-    // ---- Deutsch
     "Sehr geehrte Damen und Herren",
     "",
     "Gerne möchten wir prüfen, ob die folgende Unterkunft während des WEF verfügbar ist.",
@@ -47,22 +46,6 @@ export function buildAvailabilityEmail(property, senderName) {
     "Für eine kurze Rückmeldung zur Verfügbarkeit sowie Fotos und Preisangaben für unseren Kunden wären wir Ihnen dankbar.",
     "",
     "Freundliche Grüsse",
-    sender,
-    "",
-    "----------------------------------------",
-    "",
-    // ---- English
-    "Dear Ladies and Gentlemen,",
-    "",
-    "We would like to check whether the following property is available for the WEF period.",
-    "",
-    `Property: ${name}`,
-    `Bedrooms: ${beds}`,
-    `Bathrooms: ${baths}`,
-    "",
-    "We would appreciate a short response confirming availability, along with property photos and pricing for our client.",
-    "",
-    "Best regards,",
     sender,
   ].join("\n");
 
