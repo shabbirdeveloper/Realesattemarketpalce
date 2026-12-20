@@ -11,7 +11,8 @@ import { handleAvailabilityRequest } from "../server/availability/handler.js";
 
 let cached = null; // one SMTP connection setup per warm instance
 function createTransport(cfg) {
-  if (cached && cached.user === cfg.gmailUser) return cached.transport;
+  const key = `${cfg.gmailUser}:${cfg.appPassword.length}:${cfg.appPassword.slice(-2)}`; // new password → new connection
+  if (cached && cached.key === key) return cached.transport;
   const transport = nodemailer.createTransport({
     host: "smtp.gmail.com",
     port: 465,
@@ -23,7 +24,7 @@ function createTransport(cfg) {
     disableFileAccess: true,
     disableUrlAccess: true,
   });
-  cached = { user: cfg.gmailUser, transport };
+  cached = { key, transport };
   return transport;
 }
 

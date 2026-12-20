@@ -124,7 +124,11 @@ export async function handleAvailabilityRequest(req, deps) {
   const { data: me } = await sb.from("profiles").select("role").eq("id", userId).maybeSingle();
   const isAdmin = me?.role === "admin";
   /** Failure reply; an admin also gets the technical reason (never a password) to fix the setup. */
-  const failFor = (status, reason) => (isAdmin && reason ? out(status, { ok: false, error: MESSAGES.failed, detail: String(reason).slice(0, 240) }) : fail(status));
+  // which account was tried, masked (r•••s@gmail.com) + password length — never the password itself
+  const mask = (e) => { const [a, d] = String(e).split("@"); return `${a.slice(0, 1)}•••${a.length > 1 ? a.slice(-1) : ""}@${d}`; };
+  const setup = `Tried as ${mask(cfg.gmailUser)}, app password ${cfg.appPassword.length} characters.`;
+  const failFor = (status, reason) =>
+    (isAdmin && reason ? out(status, { ok: false, error: MESSAGES.failed, detail: `${String(reason).slice(0, 200)} — ${setup}` }) : fail(status));
 
   // ---- the property, read with the user's own rights (parameterised by the client library)
   const { data: property, error: propErr } = await sb
