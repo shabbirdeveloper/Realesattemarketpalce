@@ -62,7 +62,7 @@ test("success: plain-text Gmail-style message with correct subject, body, sender
   const m = s.got[0];
   assert.equal(m.from, "office.rebook@gmail.com"); assert.deepEqual(m.to, ["vendor.test@gmail.com"]);
   const [head, ...rest] = m.raw.split(/\r\n\r\n/); const bodyTxt = rest.join("\r\n\r\n");
-  assert.match(head, /^Subject: Vendor: Davos Luxury Apartment, 3 Bedrooms, 2 Bathrooms$/m);
+  assert.match(head, /^Subject: Availability: Davos Luxury Apartment, 3 Bedrooms, 2 Bathrooms$/m);
   assert.match(head, /^From: Rebook Team <office\.rebook@gmail\.com>$/m);
   assert.match(head, /^To: vendor\.test@gmail\.com$/m);
   assert.match(head, /^Content-Type: text\/plain; charset=utf-8$/mi);
@@ -140,7 +140,7 @@ test("browser cannot choose the recipient or the text", async () => {
 test("header injection and links in a property name are neutralised", () => {
   const e = buildAvailabilityEmail({ title: "Nice Flat\r\nBcc: victim@x.com https://evil.com", bedrooms: 1, bathrooms: 1 }, "Team\nBcc: y@z.com");
   assert.doesNotMatch(e.subject, /[\r\n]/); assert.doesNotMatch(e.subject, /https?:/);
-  assert.equal(e.subject, "Vendor: Nice Flat Bcc: victim@x.com, 1 Bedroom, 1 Bathroom");
+  assert.equal(e.subject, "Availability: Nice Flat Bcc: victim@x.com, 1 Bedroom, 1 Bathroom");
   assert.equal(cleanLine("a\u0000b\u2028c"), "a b c");
   assert.equal(isEmail("a@b.com\r\nBcc: x@y.com"), false); assert.equal(isEmail("Name <a@b.com>"), false);
 });

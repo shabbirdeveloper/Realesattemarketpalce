@@ -24,7 +24,7 @@ const count = (v) => {
 const word = (n, one) => `${n} ${one}${n === 1 ? "" : "s"}`;
 
 /**
- * Subject:  Vendor: [Property Name], [Bedrooms] Bedrooms, [Bathrooms] Bathrooms
+ * Subject:  Availability: [Property Name], [Bedrooms] Bedrooms, [Bathrooms] Bathrooms
  * Body:     the client-approved text.
  */
 export function buildAvailabilityEmail(property, senderName) {
@@ -33,7 +33,7 @@ export function buildAvailabilityEmail(property, senderName) {
   const baths = count(property?.bathrooms);
   const sender = cleanLine(senderName, 80);
 
-  const subject = `Vendor: ${name}, ${word(beds, "Bedroom")}, ${word(baths, "Bathroom")}`;
+  const subject = `Availability: ${name}, ${word(beds, "Bedroom")}, ${word(baths, "Bathroom")}`;
   const text = [
     "Dear Ladies and Gentlemen,",
     "",

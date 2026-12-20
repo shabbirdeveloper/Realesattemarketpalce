@@ -51,7 +51,7 @@ Body: `{ "propertyId": "<uuid>" }` — any other field is ignored (the browser c
 
 ## E-mail
 
-Subject: `Vendor: <Property Name>, <n> Bedrooms, <n> Bathrooms` (singular for 1: "1 Bedroom").
+Subject: `Availability: <Property Name>, <n> Bedrooms, <n> Bathrooms` (singular for 1: "1 Bedroom").
 Body: the client-approved text, property name / bedrooms / bathrooms from the database, signed with `EMAIL_SENDER_NAME`.
 Plain text only (`text/plain; charset=utf-8`), no HTML part, no links, no site name, no logo, no tracking, no footer, no `X-Mailer` header.
 
