@@ -17,6 +17,7 @@ export const defaultFilters = {
   congressWalk: "", // max walking minutes to the Congress Centre ("" = any)
   minSize: "",
   status: "",
+  stage: "", // comma list of available,offered,reserved,sold,next (v30 "Status" filter)
   furnished: "",
   parking: "", // "" | "yes" | "no"
   featuredOnly: false,
@@ -182,6 +183,10 @@ const sortByValue = (arr, fn, ascending = true) =>
     return x > y ? -1 : 1;
   });
 
+/** Live / admin status → the 5 groups of the v30 Status filter. */
+export const stageGroup = (stage) =>
+  ({ high_demand: "available", booked: "sold" }[stage] || stage || "available");
+
 export function filterProperties(properties, filters) {
   const f = { ...defaultFilters, ...filters };
 
@@ -217,6 +222,10 @@ export function filterProperties(properties, filters) {
       if (want.length && !want.includes(p.propertyType)) return false;
     }
     if (f.status && p.status !== f.status) return false;
+    if (f.stage) {
+      const want = listOf(f.stage);
+      if (want.length && !want.includes(stageGroup(p.stage))) return false;
+    }
     if (f.furnished && p.furnished !== f.furnished) return false;
 
     // Price range: only properties with a real price inside the range

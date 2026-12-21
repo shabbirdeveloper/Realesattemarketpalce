@@ -23,6 +23,7 @@ import {
   ArrowUpDown,
   ParkingSquare,
   FileDown,
+  Users,
 } from "lucide-react";
 import { useAuth } from "../context/AuthContext.jsx";
 import PropertyCard from "../components/PropertyCard.jsx";
@@ -390,10 +391,40 @@ export default function PropertyDetailPage() {
         </div>
       </section>
 
+      {/* ================= ACTION BAR (v30) ================= */}
+      <div className="mx-auto max-w-[1288px] px-5 pt-6 md:px-6 md:pt-7">
+        <div className="flex gap-2.5 overflow-x-auto pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+          {!["reserved", "sold", "booked"].includes(stage) && (
+            <AddToDelegationButton property={property} variant="custom" requestBook label="Request booking"
+              className="inline-flex min-h-[48px] flex-none items-center gap-2 rounded-full bg-gold px-[26px] text-[15px] font-bold text-charcoal transition hover:bg-[#c7a25c]">
+              Request booking
+            </AddToDelegationButton>
+          )}
+          <AddToDelegationButton property={property} variant="custom" label="Add to delegation"
+            className="inline-flex min-h-[48px] flex-none items-center gap-2 rounded-full border border-[#bfdccd] bg-[#e6f2ec] px-5 text-[15px] font-semibold text-charcoal transition hover:border-[#1d5c4a]">
+            <Users className="h-[18px] w-[18px] text-[#1d5c4a]" /> Add to delegation
+          </AddToDelegationButton>
+          {full && (
+            <button type="button" onClick={downloadPdf}
+              className="inline-flex min-h-[48px] flex-none items-center gap-2 rounded-full border border-[#e0dbd0] bg-[#fcfbf7] px-5 text-[15px] font-semibold text-charcoal transition hover:border-charcoal">
+              <Download className="h-[18px] w-[18px] text-[#a3402e]" /> Download PDF
+            </button>
+          )}
+          <button type="button" onClick={() => toggleSaved(property.id)} aria-pressed={saved}
+            className="inline-flex min-h-[48px] flex-none items-center gap-2 rounded-full border border-[#e0dbd0] bg-[#fcfbf7] px-5 text-[15px] font-semibold text-charcoal transition hover:border-charcoal">
+            <Heart className={`h-[18px] w-[18px] ${saved ? "fill-[#c8283c] text-[#c8283c]" : "text-[#c8283c]"}`} /> {saved ? "Saved" : "Wishlist"}
+          </button>
+          <button type="button" onClick={handleShare}
+            className="inline-flex min-h-[48px] flex-none items-center gap-2 rounded-full border border-[#e0dbd0] bg-[#fcfbf7] px-5 text-[15px] font-semibold text-charcoal transition hover:border-charcoal">
+            <Share2 className="h-[18px] w-[18px]" /> Share
+          </button>
+        </div>
+      </div>
+
       {/* ================= PHOTO GRID (desktop) ================= */}
       {photos.length > 1 && (
         <div className="mx-auto hidden max-w-[1288px] px-6 md:block">
-          <div className={`relative grid grid-rows-[250px_250px] gap-2.5 pt-14 ${photos.length < 5 ? "grid-cols-[2fr_1fr]" : "grid-cols-[2fr_1fr_1fr]"}`}>
+          <div className={`relative grid grid-rows-[250px_250px] gap-2.5 pt-10 ${photos.length < 5 ? "grid-cols-[2fr_1fr]" : "grid-cols-[2fr_1fr_1fr]"}`}>
             {photos.slice(0, photos.length < 5 ? 3 : 5).map((g, i) => (
               <button
                 key={i}
@@ -447,6 +478,28 @@ export default function PropertyDetailPage() {
             <AgentLock />
           ) : (
             <>
+              {/* v30: walking and driving time first */}
+              {(congress || promenade) && (
+                <Block title="Distances">
+                  <div className="grid max-w-[560px] gap-4">
+                    {[["Congress Centre", congress], ["Promenade", promenade]].filter(([, km]) => km).map(([name, km]) => {
+                      const t = congressTravel(km);
+                      return (
+                        <div key={name} className="grid grid-cols-[minmax(0,1fr)_auto_auto] items-center gap-x-6">
+                          <span><b className="block text-[15px] font-semibold">{name}</b><small className="text-sm text-[#4b4740]">{String(km).replace(/≈\s*/g, "")}</small></span>
+                          {t ? (
+                            <>
+                              <span className="flex items-center gap-2"><Footprints className="h-5 w-5 text-[#765920]" /><span className="leading-tight"><b className="block text-[15px]">{t.walk.replace("≈", "")}</b><small className="text-[13px] text-[#4b4740]">Walking</small></span></span>
+                              <span className="flex items-center gap-2"><Car className="h-5 w-5 text-[#765920]" /><span className="leading-tight"><b className="block text-[15px]">{t.drive.replace("≈", "")}</b><small className="text-[13px] text-[#4b4740]">By car</small></span></span>
+                            </>
+                          ) : <span className="col-span-2" />}
+                        </div>
+                      );
+                    })}
+                    <p className="text-[13px] text-[#8a8478]">Approximate times.</p>
+                  </div>
+                </Block>
+              )}
               <Block title={`About this ${(property.propertyType || "property").toLowerCase()}`}>
                 {property.shortDescription && (
                   <p className="max-w-[62ch] text-[clamp(18px,1.7vw,21px)]">{property.shortDescription}</p>

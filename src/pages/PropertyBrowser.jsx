@@ -14,6 +14,7 @@ import {
   ChevronDown,
   Map as MapIcon,
   Camera,
+  ArrowUpDown,
 } from "lucide-react";
 import PropertyCard from "../components/PropertyCard.jsx";
 import PropertyCardSkeleton from "../components/PropertyCardSkeleton.jsx";
@@ -33,7 +34,9 @@ import {
   priceOf,
   vendorOf,
   listOf,
+  stageGroup,
 } from "../utils/filterProperties.js";
+import { NEXT_WEF } from "../services/propertyFlags.js";
 import { ACTIVE_LOCATIONS, matchesLocation } from "../config/locations.js";
 import { imgUrl } from "../utils/media.js";
 import { SearchResults, findProperties } from "../components/NavbarSearch.jsx";
@@ -105,6 +108,7 @@ function FilterPanel({ filters, set, toggleType, counts, full, sliderMax, clear,
   const types = filters.propertyType ? filters.propertyType.split(",") : [];
   const locs = listOf(filters.location);
   const vendors = listOf(filters.vendor);
+  const stages = listOf(filters.stage);
   const toggleIn = (key, list, v) =>
     set(key, (list.includes(v) ? list.filter((x) => x !== v) : [...list, v]).join(","));
   const box = "h-5 w-5 shrink-0 cursor-pointer accent-[#1a1a1a]";
@@ -158,6 +162,17 @@ function FilterPanel({ filters, set, toggleType, counts, full, sliderMax, clear,
       )}
 
       {!compact && <h3 className="mb-3.5 text-lg font-bold">Filter by</h3>}
+
+      {/* v30: Status (admin status / live status) */}
+      <Fs title="Status">
+        {[["available", "Available"], ["offered", "Offered"], ["reserved", "Reserved"], ["sold", "Sold out"], ["next", `Book for ${NEXT_WEF}`]].map(([k, t]) => (
+          <label key={k} className={row}>
+            <input type="checkbox" checked={stages.includes(k)} onChange={() => toggleIn("stage", stages, k)} className={box} />
+            <span className="min-w-0 flex-1">{t}</span>
+            <small className="text-[13px] text-charcoal/50">{counts.stages?.[k] || 0}</small>
+          </label>
+        ))}
+      </Fs>
 
       <Fs title="Location">
         <label className={row}>
@@ -324,7 +339,10 @@ export default function PropertyBrowser({ withHero = true, syncUrl = false, titl
     const loc = {};
     const types = {};
     const vendors = {};
+    const stages = {};
     for (const p of visible) {
+      const g = stageGroup(p.stage);
+      stages[g] = (stages[g] || 0) + 1;
       const v = vendorOf(p);
       if (v) vendors[v] = (vendors[v] || 0) + 1;
       for (const l of ACTIVE_LOCATIONS) {
@@ -338,6 +356,7 @@ export default function PropertyBrowser({ withHero = true, syncUrl = false, titl
       loc,
       types: Object.entries(types).sort((a, b) => b[1] - a[1]),
       vendors: Object.entries(vendors).sort((a, b) => a[0].localeCompare(b[0])),
+      stages,
     };
   }, [visible]);
 
@@ -429,17 +448,17 @@ export default function PropertyBrowser({ withHero = true, syncUrl = false, titl
             />
           </div>
 
-          <div className="relative grid grid-cols-1 items-end justify-items-center gap-6 px-5 pb-16 pt-8 text-center md:gap-8 md:px-[clamp(22px,4.6vw,76px)] md:pb-32 md:pt-14">
-            <div className="flex animate-fadeUp flex-col items-center">
+          <div className="relative grid grid-cols-1 items-end gap-6 px-5 pb-16 pt-8 text-left md:grid-cols-[minmax(0,1fr)_auto] md:gap-8 md:px-[clamp(22px,4.6vw,76px)] md:pb-32 md:pt-14">
+            <div className="flex animate-fadeUp flex-col items-start">
               <h1 className="text-[clamp(40px,12.4vw,56px)] font-extrabold leading-[0.98] tracking-[-0.04em] md:text-[clamp(44px,7.2vw,108px)]">
                 Find your stay.
               </h1>
-              <p className="mx-auto mt-2.5 max-w-[34ch] text-base font-medium md:mt-[18px] md:text-[clamp(16px,1.4vw,20px)]">
+              <p className="mt-2.5 max-w-[30ch] text-base font-medium md:mt-[18px] md:text-[clamp(16px,1.4vw,20px)]">
                 Homes, apartments, chalets and stays across Switzerland.
               </p>
               {/* Visitors: register (admin approves) or sign in */}
               {!user && (
-                <div className="mt-6 flex flex-wrap justify-center gap-3">
+                <div className="mt-6 flex flex-wrap justify-start gap-3">
                   <Link
                     to="/agent/signup"
                     className="inline-flex min-h-[50px] items-center rounded-full bg-gold px-8 text-[15px] font-bold text-charcoal transition hover:bg-[#c7a25c]"
@@ -457,7 +476,7 @@ export default function PropertyBrowser({ withHero = true, syncUrl = false, titl
             </div>
 
             {featured.length > 0 && (
-              <div className="grid min-w-0 justify-items-center gap-3.5">
+              <div className="grid min-w-0 justify-items-start gap-3.5 md:justify-items-end">
                 <div className="flex min-h-[44px] items-center gap-2.5">
                   {current && (
                     <Link
@@ -514,7 +533,7 @@ export default function PropertyBrowser({ withHero = true, syncUrl = false, titl
           aria-label="Find your stay"
           className={`relative z-10 mx-auto ${withHero ? "-mt-[42px] md:-mt-[86px]" : ""} w-[calc(100%-40px)] max-w-[1180px] animate-fadeUp rounded-[24px] border border-[#e0dbd0] bg-[#fcfbf7] px-2.5 pb-1.5 pt-2.5 shadow-[0_18px_50px_#1a1a1a26] md:w-[min(1180px,calc(100%-64px))] md:rounded-[26px] md:px-3 md:pt-3`}
         >
-          <div className="grid grid-cols-2 items-stretch lg:grid-cols-[minmax(0,1.5fr)_repeat(5,minmax(0,1fr))]">
+          <div className="grid grid-cols-2 items-stretch lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)_minmax(0,1fr)_auto]">
             {/* Search with live results */}
             <div ref={searchRef} className="relative col-span-2 lg:col-span-1">
               <Cell label="Search">
@@ -613,38 +632,43 @@ export default function PropertyBrowser({ withHero = true, syncUrl = false, titl
               </select>
             </Cell>
 
-            <Cell label="Bathrooms" className="lg:before:absolute lg:before:left-0 lg:before:top-[22%] lg:before:h-[56%] lg:before:border-l lg:before:border-[#e0dbd0]">
-              <select value={filters.bathrooms} onChange={(e) => set("bathrooms", e.target.value)} className={`${cellInput} cursor-pointer appearance-none pr-5`}>
-                <option value="">Any</option>
-                {N25.map((n) => <option key={n} value={n}>{n}</option>)}
-              </select>
-            </Cell>
-
-            <Cell as="div" label="Vendor" className="lg:before:absolute lg:before:left-0 lg:before:top-[22%] lg:before:h-[56%] lg:before:border-l lg:before:border-[#e0dbd0]">
-              <MultiSelectCombo
-                label="Vendor"
-                value={filters.vendor}
-                onChange={(v) => set("vendor", v)}
-                options={counts.vendors.map(([v, n]) => ({ value: v, count: n }))}
-                searchPlaceholder="Search vendors…"
-                buttonClassName="h-[26px] text-base font-medium leading-[26px] text-charcoal"
-              />
-            </Cell>
-
-            <Cell label="Walk to Congress" className="lg:before:absolute lg:before:left-0 lg:before:top-[22%] lg:before:h-[56%] lg:before:border-l lg:before:border-[#e0dbd0]">
-              <select value={filters.congressWalk} onChange={(e) => set("congressWalk", e.target.value)} className={`${cellInput} cursor-pointer appearance-none pr-5`}>
-                <option value="">Any</option>
-                {WALK_OPTS.map((m) => <option key={m} value={m}>{`≤ ${m} min`}</option>)}
-              </select>
-            </Cell>
-
+            {/* v30: one gold Search button at the end of the first row */}
+            <div className="col-span-2 flex items-center p-1 lg:col-span-1 lg:p-0">
+              <button type="submit"
+                className="inline-flex h-[52px] w-full items-center justify-center gap-2.5 rounded-[18px] bg-gold px-[30px] text-[15px] font-bold text-charcoal transition hover:bg-[#c7a25c] lg:h-[68px] lg:w-auto">
+                <Search className="h-[18px] w-[18px]" /> Search
+              </button>
+            </div>
           </div>
 
           <div className="mt-1 flex flex-wrap items-center justify-center gap-x-[26px] gap-y-0.5 px-0 pb-1 pt-0.5 md:mt-3 md:justify-start md:border-t md:border-[#e0dbd0] md:px-5 md:pt-1.5">
             <div className="hidden flex-wrap items-center gap-x-[26px] md:flex">
-              <Opt label="Sort by" value={filters.sort} onChange={(v) => set("sort", v)}>
-                {sortOptions.map((o) => <option key={o.value} value={o.value}>{o.value === "latest" ? "Default" : o.label}</option>)}
+              <Opt label="Bathrooms" value={filters.bathrooms} onChange={(v) => set("bathrooms", v)}>
+                <option value="">Any</option>
+                {N25.map((n) => <option key={n} value={n}>{n}</option>)}
               </Opt>
+              <div className="flex min-h-[44px] items-center gap-2 text-sm">
+                <span className="whitespace-nowrap text-charcoal/60">Vendor</span>
+                <MultiSelectCombo
+                  label="Vendor"
+                  value={filters.vendor}
+                  onChange={(v) => set("vendor", v)}
+                  options={counts.vendors.map(([v, n]) => ({ value: v, count: n }))}
+                  searchPlaceholder="Search vendors…"
+                  buttonClassName="h-[22px] max-w-[160px] text-sm font-semibold leading-[22px] text-charcoal"
+                />
+              </div>
+              <Opt label="Walk to Congress" value={filters.congressWalk} onChange={(v) => set("congressWalk", v)}>
+                <option value="">Any</option>
+                {WALK_OPTS.map((m) => <option key={m} value={m}>{`≤ ${m} min`}</option>)}
+              </Opt>
+              <label className="flex min-h-[38px] items-center gap-2 rounded-full border border-[#e0dbd0] px-3.5 text-sm">
+                <ArrowUpDown className="h-4 w-4 text-charcoal/60" />
+                <select value={filters.sort} onChange={(e) => set("sort", e.target.value)} aria-label="Sort by"
+                  className="max-w-[190px] cursor-pointer border-0 bg-transparent py-0 pl-0 pr-6 text-sm font-semibold text-charcoal outline-none focus:ring-0 focus-visible:!ring-0 focus-visible:!ring-offset-0">
+                  {sortOptions.map((o) => <option key={o.value} value={o.value}>{o.value === "latest" ? "Best match" : o.label}</option>)}
+                </select>
+              </label>
             </div>
             <button
               type="button"
@@ -755,7 +779,7 @@ export default function PropertyBrowser({ withHero = true, syncUrl = false, titl
                 </Link>
               </div>
             ) : loading ? (
-              <div className="grid grid-cols-1 gap-x-7 gap-y-10 sm:grid-cols-2 lg:gap-y-[52px] xl:grid-cols-3">
+              <div className="grid grid-cols-1 gap-x-9 gap-y-10 sm:grid-cols-2 lg:gap-y-16">
                 {Array.from({ length: 6 }).map((_, i) => <PropertyCardSkeleton key={i} />)}
               </div>
             ) : results.length === 0 ? (
@@ -772,7 +796,7 @@ export default function PropertyBrowser({ withHero = true, syncUrl = false, titl
                 {results.slice(0, shown).map((p) => <PropertyCard key={p.id} property={p} variant="list" />)}
               </div>
             ) : (
-              <div className="grid grid-cols-1 gap-x-7 gap-y-10 sm:grid-cols-2 lg:gap-y-[52px] xl:grid-cols-3">
+              <div className="grid grid-cols-1 gap-x-9 gap-y-10 sm:grid-cols-2 lg:gap-y-16">
                 {results.slice(0, shown).map((p) => <PropertyCard key={p.id} property={p} />)}
               </div>
             )}

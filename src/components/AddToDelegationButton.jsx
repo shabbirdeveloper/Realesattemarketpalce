@@ -17,7 +17,7 @@ import {
  *  - Pending agent     → awaiting-approval notice
  *  - Approved agent    → pick (or create) a delegation and add the property
  */
-export default function AddToDelegationButton({ property, variant = "icon", className = "", requestBook = false }) {
+export default function AddToDelegationButton({ property, variant = "icon", className = "", requestBook = false, children = null, label = "" }) {
   const { user, role, agent } = useAuth();
   const [open, setOpen] = useState(false);
   const [done, setDone] = useState(false);
@@ -40,7 +40,12 @@ export default function AddToDelegationButton({ property, variant = "icon", clas
 
   return (
     <>
-      {variant === "icon" ? (
+      {variant === "custom" ? (
+        /* caller decides the look (v30 card buttons) */
+        <button type="button" onClick={onClick} aria-label={label || (requestBook ? "Request booking" : "Add to delegation")} title={label || undefined} className={className}>
+          {children}
+        </button>
+      ) : variant === "icon" ? (
         <button onClick={onClick} aria-label="Add to delegation"
           className={`flex h-10 w-10 items-center justify-center rounded-full bg-white/95 text-charcoal shadow-soft transition hover:scale-110 hover:text-gold ${className}`}>
           <img loading="lazy" src="/delegation-icon2.png" alt="" className="h-5 w-5 object-contain" />
