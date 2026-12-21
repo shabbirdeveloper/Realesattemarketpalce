@@ -131,7 +131,7 @@ export default function AdminPropertyForm({
   const handleUpload = async (i, file) => {
     if (!file) return;
     try {
-      const url = await uploadImage(file);
+      const url = await uploadImage(file, form.id ? `properties/${form.id}` : "properties/new");
       updateImage(i, "url", url);
     } catch (e) {
       alert(e.message || "Upload failed");

@@ -1,38 +1,29 @@
 /**
- * Cloudinary delivery + upload config.
- * Images are served from Cloudinary (auto-optimized) to keep
- * Supabase egress near zero. Only PUBLIC values live here.
+ * Image delivery helper.
+ * New images live on Supabase Storage (see services/imageStorage.js) in two
+ * sizes; older ones may still be on Cloudinary until they are moved.
+ * cdn(url, width) picks the right file for both and returns any other URL
+ * unchanged, so every stored link keeps working. Only PUBLIC values live here.
  */
 export const CLOUD_NAME = "lwxckorb";
-export const UPLOAD_PRESET = "swisproperty"; // unsigned preset
+
+const SMALL_MAX = 800; // keep in step with SMALL_MAX in services/imageStorage.js
+const V2 = /\.v2\.(webp|jpg)(?=$|[?#])/;
 
 /**
- * Add automatic optimization (and optional width) to a Cloudinary URL.
- * Non-Cloudinary URLs are returned unchanged, so old Supabase links
- * keep working during/after migration.
+ * Supabase file from the new uploader → its small copy for widths ≤ 800.
+ * Cloudinary URL → automatic optimization (and optional width), as before.
  */
 export function cdn(url, width) {
   if (!url || typeof url !== "string") return url || "";
+
+  if (url.includes("/storage/v1/object/public/") && V2.test(url)) {
+    return width && width <= SMALL_MAX ? url.replace(V2, ".v2.sm.$1") : url;
+  }
+
   const marker = "/upload/";
   if (!url.includes("res.cloudinary.com") || !url.includes(marker)) return url;
   if (/\/upload\/[^/]*(f_auto|q_auto)/.test(url)) return url; // already transformed
   const t = width ? `f_auto,q_auto,w_${width},c_limit` : "f_auto,q_auto";
   return url.replace(marker, `${marker}${t}/`);
-}
-
-/** Upload a file straight to Cloudinary (unsigned preset) and return its URL. */
-export async function uploadToCloudinary(file) {
-  const fd = new FormData();
-  fd.append("file", file);
-  fd.append("upload_preset", UPLOAD_PRESET);
-  fd.append("folder", "swissproperty");
-  const res = await fetch(
-    `https://api.cloudinary.com/v1_1/${CLOUD_NAME}/image/upload`,
-    { method: "POST", body: fd }
-  );
-  const json = await res.json();
-  if (!res.ok || !json.secure_url) {
-    throw new Error(json?.error?.message || "Image upload failed");
-  }
-  return json.secure_url;
 }

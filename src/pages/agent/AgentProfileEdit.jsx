@@ -47,7 +47,7 @@ export default function AgentProfileEdit() {
   const handleUpload = async (file) => {
     if (!file) return;
     try {
-      const url = await uploadImage(file);
+      const url = await uploadImage(file, "agents");
       setForm((f) => ({ ...f, avatar: url }));
     } catch (e) {
       alert(e.message || "Upload failed");

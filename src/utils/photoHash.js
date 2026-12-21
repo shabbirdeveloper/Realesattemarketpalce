@@ -7,7 +7,7 @@ import { supabase, isSupabaseConfigured } from "../lib/supabase.js";
 import { cdn } from "../config/cloudinary.js";
 
 /** 9×8 greyscale → 64 bits (is each pixel brighter than its right neighbour?) → signed 64-bit string. */
-function hashFromSource(src, w, h) {
+export function hashFromSource(src, w, h) {
   // step 1: 36×32 (smooth, so big and small copies give the same result);
   // trim 3% each side so small borders / crops matter less
   const m = document.createElement("canvas");
@@ -33,13 +33,21 @@ function hashFromSource(src, w, h) {
   return BigInt.asIntN(64, v).toString(); // Postgres bigint
 }
 
+/** How many of the 64 bits differ between two fingerprints (0 = same picture). */
+export function hashDistance(a, b) {
+  let x = BigInt.asUintN(64, BigInt(a) ^ BigInt(b));
+  let n = 0;
+  while (x) { n += Number(x & 1n); x >>= 1n; }
+  return n;
+}
+
 /** Fingerprint of a picture file the user picked. */
 export async function hashFile(file) {
   const bmp = await createImageBitmap(file);
   try { return hashFromSource(bmp, bmp.width, bmp.height); } finally { bmp.close?.(); }
 }
 
-/** Fingerprint of a photo on the site (loads a small 256px copy from Cloudinary). */
+/** Fingerprint of a photo on the site (loads a small copy). */
 export function hashUrl(url) {
   return new Promise((resolve) => {
     const img = new Image();
