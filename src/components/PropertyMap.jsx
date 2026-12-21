@@ -18,7 +18,7 @@ const LEAFLET_JS_SRI = "sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=";
 const DAVOS = [46.7955, 9.83];
 
 let leafletPromise = null;
-function loadLeaflet() {
+export function loadLeaflet() {
   if (window.L) return Promise.resolve(window.L);
   if (leafletPromise) return leafletPromise;
   leafletPromise = new Promise((resolve, reject) => {
@@ -71,7 +71,7 @@ async function loadPoints(force = false) {
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 // Davos / Prättigau area: keeps results near the listings
 const VIEWBOX = "9.55,46.95,10.05,46.60";
-async function geocode(q) {
+export async function geocode(q) {
   const u = `https://nominatim.openstreetmap.org/search?format=json&limit=1&countrycodes=ch&viewbox=${VIEWBOX}&bounded=1&q=${encodeURIComponent(q)}`;
   const r = await fetch(u, { headers: { Accept: "application/json" } });
   if (!r.ok) return null;

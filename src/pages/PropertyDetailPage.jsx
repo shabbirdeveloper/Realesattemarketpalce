@@ -32,6 +32,7 @@ import { useSaved } from "../context/SavedContext.jsx";
 import AddToDelegationButton from "../components/AddToDelegationButton.jsx";
 import ReportPropertyButton from "../components/ReportPropertyButton.jsx";
 import CheckAvailabilityButton from "../components/CheckAvailabilityButton.jsx";
+import PropertyLocationMap from "../components/PropertyLocationMap.jsx";
 import { usePdfFormat } from "../components/PdfFormatPicker.jsx";
 import AgentLock, { useFullAccess } from "../components/AgentLock.jsx";
 import StageBadge, { STAGE, Gem, RARE_TEXT } from "../components/StageBadge.jsx";
@@ -651,16 +652,8 @@ export default function PropertyDetailPage() {
         <section className="mx-auto max-w-[1288px] px-5 py-10 md:px-6 md:py-[52px]">
           <h2 className="mb-3.5 text-[clamp(24px,2.6vw,34px)] font-bold tracking-[-0.025em]">Where you’ll be</h2>
           <p className="font-medium text-charcoal/60">{mapQuery}</p>
-          <div className="mt-[18px] h-[300px] overflow-hidden rounded-[20px] bg-mist md:h-[420px]">
-            {/* Map loads by itself (lazy: only when you scroll near it) */}
-            <iframe
-              title={`Map of ${mapQuery}`}
-              className="h-full w-full border-0"
-              loading="lazy"
-              referrerPolicy="no-referrer"
-              src={`https://maps.google.com/maps?q=${encodeURIComponent(mapQuery)}&z=16&output=embed`}
-            />
-          </div>
+          {/* v30-style map: the property pin + choose another place to see how far it is */}
+          <PropertyLocationMap property={property} mapQuery={mapQuery} />
           <a
             href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(mapQuery)}`}
             target="_blank"

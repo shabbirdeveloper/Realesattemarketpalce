@@ -52,7 +52,7 @@ const DATES_L = "16-23 January 2027"; // written like the landscape reference
 const RH = 447.8; // room photos fill the top 447.8pt, the caption band sits below
 const COVER_H = 351.8; // cover photo height
 const GAP = 2.25; // dark line between photos that share a page
-const CONGRESS = [46.7966, 9.8243]; // Davos Congress Centre (lat, lng)
+const CONGRESS = [46.8006, 9.8316]; // Davos Congress Centre, Talstrasse 49a (lat, lng, OpenStreetMap)
 
 /* ---------------- fonts (public/fonts, embedded into the PDF) ---------------- */
 const FONT_FILES = [
