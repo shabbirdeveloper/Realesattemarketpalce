@@ -507,13 +507,13 @@ export default function NavbarSearch() {
           <div className="grid grid-cols-2 gap-1 md:grid-cols-[1fr_1fr_1.1fr_auto] md:items-center">
             <Field label="Location">
               <select value={loc} onChange={(e) => setLoc(e.target.value)} className={sel}>
-                <option value="">All</option>
+                <option value="" hidden={!loc}>All</option>
                 {ACTIVE_LOCATIONS.map((l) => <option key={l}>{l}</option>)}
               </select>
             </Field>
             <Field label="Bedrooms">
               <select value={beds} onChange={(e) => setBeds(e.target.value)} className={sel}>
-                <option value="">Any</option>
+                <option value="" hidden={!beds}>Any</option>
                 {N25.map((n) => <option key={n} value={n}>{n}</option>)}
               </select>
             </Field>

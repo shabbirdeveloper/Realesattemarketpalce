@@ -51,9 +51,9 @@ const HERO = "https://images.unsplash.com/photo-1483728642387-6c3bdd6c93e5?auto=
 const N25 = Array.from({ length: 25 }, (_, i) => String(i + 1));
 /** Bedrooms choices: Studio (0), then 1 to 20. */
 const BED_OPTS = [["0", "Studio"], ...Array.from({ length: 20 }, (_, i) => [String(i + 1), String(i + 1)])];
-const BedOptions = () => (
+const BedOptions = ({ value = "" }) => (
   <>
-    <option value="">Any</option>
+    <option value="" hidden={!value}>Any</option>
     {BED_OPTS.map(([v, t]) => <option key={v} value={v}>{t}</option>)}
   </>
 );
@@ -121,9 +121,9 @@ function FilterPanel({ filters, set, toggleType, counts, full, sliderMax, clear,
             <label key={k} className="flex items-center justify-between gap-3 py-1.5 text-[15px]">
               {t}
               <select value={filters[k]} onChange={(e) => set(k, e.target.value)} className="field-luxe w-28 py-2">
-                {k === "bedrooms" ? <BedOptions /> : (
+                {k === "bedrooms" ? <BedOptions value={filters[k]} /> : (
                   <>
-                    <option value="">Any</option>
+                    <option value="" hidden={!filters[k]}>Any</option>
                     {N25.map((n) => <option key={n} value={n}>{n}</option>)}
                   </>
                 )}
@@ -133,7 +133,7 @@ function FilterPanel({ filters, set, toggleType, counts, full, sliderMax, clear,
           <label className="flex items-center justify-between gap-3 py-1.5 text-[15px]">
             Walk to Congress
             <select value={filters.congressWalk} onChange={(e) => set("congressWalk", e.target.value)} className="field-luxe w-28 py-2">
-              <option value="">Any</option>
+              <option value="" hidden={!filters.congressWalk}>Any</option>
               {WALK_OPTS.map((m) => <option key={m} value={m}>{`≤ ${m} min`}</option>)}
             </select>
           </label>
@@ -628,7 +628,7 @@ export default function PropertyBrowser({ withHero = true, syncUrl = false, titl
 
             <Cell label="Bedrooms" className="lg:before:absolute lg:before:left-0 lg:before:top-[22%] lg:before:h-[56%] lg:before:border-l lg:before:border-[#e0dbd0]">
               <select value={filters.bedrooms} onChange={(e) => set("bedrooms", e.target.value)} className={`${cellInput} cursor-pointer appearance-none pr-5`}>
-                <BedOptions />
+                <BedOptions value={filters.bedrooms} />
               </select>
             </Cell>
 
@@ -644,7 +644,7 @@ export default function PropertyBrowser({ withHero = true, syncUrl = false, titl
           <div className="mt-1 flex flex-wrap items-center justify-center gap-x-[26px] gap-y-0.5 px-0 pb-1 pt-0.5 md:mt-3 md:justify-start md:border-t md:border-[#e0dbd0] md:px-5 md:pt-1.5">
             <div className="hidden flex-wrap items-center gap-x-[26px] md:flex">
               <Opt label="Bathrooms" value={filters.bathrooms} onChange={(v) => set("bathrooms", v)}>
-                <option value="">Any</option>
+                <option value="" hidden={!filters.bathrooms}>Any</option>
                 {N25.map((n) => <option key={n} value={n}>{n}</option>)}
               </Opt>
               <div className="flex min-h-[44px] items-center gap-2 text-sm">
@@ -659,7 +659,7 @@ export default function PropertyBrowser({ withHero = true, syncUrl = false, titl
                 />
               </div>
               <Opt label="Walk to Congress" value={filters.congressWalk} onChange={(v) => set("congressWalk", v)}>
-                <option value="">Any</option>
+                <option value="" hidden={!filters.congressWalk}>Any</option>
                 {WALK_OPTS.map((m) => <option key={m} value={m}>{`≤ ${m} min`}</option>)}
               </Opt>
               <label className="flex min-h-[38px] items-center gap-2 rounded-full border border-[#e0dbd0] px-3.5 text-sm">
