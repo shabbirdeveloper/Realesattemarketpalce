@@ -632,6 +632,24 @@ export default function PropertyBrowser({ withHero = true, syncUrl = false, titl
               </select>
             </Cell>
 
+            {/* phones: Bathrooms + Vendor here (on wider screens they sit in the second row) */}
+            <Cell label="Bathrooms" className="md:hidden">
+              <select value={filters.bathrooms} onChange={(e) => set("bathrooms", e.target.value)} className={`${cellInput} cursor-pointer appearance-none pr-5`}>
+                <option value="" hidden={!filters.bathrooms}>Any</option>
+                {N25.map((n) => <option key={n} value={n}>{n}</option>)}
+              </select>
+            </Cell>
+            <Cell as="div" label="Vendor" className="md:hidden">
+              <MultiSelectCombo
+                label="Vendor"
+                value={filters.vendor}
+                onChange={(v) => set("vendor", v)}
+                options={counts.vendors.map(([v, n]) => ({ value: v, count: n }))}
+                searchable={false}
+                buttonClassName="h-[26px] text-base font-medium leading-[26px] text-charcoal"
+              />
+            </Cell>
+
             {/* v30: one gold Search button at the end of the first row */}
             <div className="col-span-2 flex items-center p-1 lg:col-span-1 lg:p-0">
               <button type="submit"
