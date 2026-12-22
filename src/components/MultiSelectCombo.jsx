@@ -22,6 +22,8 @@ export default function MultiSelectCombo({
   const [q, setQ] = useState("");
   const rootRef = useRef(null);
   const searchRef = useRef(null);
+  // where the list opens: below or above the field, shifted so it stays on screen (phones)
+  const [place, setPlace] = useState({ up: false, x: 0, maxH: 300, w: 300 });
 
   const selected = useMemo(
     () => String(value || "").split(",").map((x) => x.trim()).filter(Boolean),
@@ -38,7 +40,8 @@ export default function MultiSelectCombo({
     document.addEventListener("mousedown", off);
     document.addEventListener("touchstart", off);
     document.addEventListener("keydown", esc);
-    setTimeout(() => searchRef.current?.focus(), 20);
+    // on phones the keyboard would cover the list → only focus the search box with a mouse
+    if (!window.matchMedia?.("(pointer: coarse)").matches) setTimeout(() => searchRef.current?.focus(), 20);
     return () => {
       document.removeEventListener("mousedown", off);
       document.removeEventListener("touchstart", off);
@@ -46,6 +49,20 @@ export default function MultiSelectCombo({
     };
   }, [open]);
   useEffect(() => { if (!open) setQ(""); }, [open]);
+
+  const openList = () => {
+    const r = rootRef.current?.getBoundingClientRect();
+    if (r) {
+      const vw = window.innerWidth, vh = window.visualViewport?.height || window.innerHeight;
+      const w = Math.min(300, vw - 24);
+      const below = vh - r.bottom - 12, above = r.top - 12;
+      const up = below < 380 && above > below;
+      const room = (up ? above : below) - 140; // search box + buttons
+      const left = Math.min(Math.max(12, r.left), vw - 12 - w);
+      setPlace({ up, x: left - r.left, maxH: Math.max(150, Math.min(300, room)), w });
+    }
+    setOpen(true);
+  };
 
   const toggle = (v) => {
     const next = selected.includes(v) ? selected.filter((x) => x !== v) : [...selected, v];
@@ -70,7 +87,7 @@ export default function MultiSelectCombo({
         aria-haspopup="listbox"
         aria-expanded={open}
         aria-label={label}
-        onClick={() => setOpen((o) => !o)}
+        onClick={() => (open ? setOpen(false) : openList())}
         className={`flex w-full min-w-0 items-center justify-between gap-2 text-left ${buttonClassName}`}
       >
         <span className="min-w-0 truncate">{summary}</span>
@@ -78,7 +95,8 @@ export default function MultiSelectCombo({
       </button>
 
       {open && (
-        <div className="absolute left-0 top-full z-40 mt-2 w-[min(300px,calc(100vw-48px))] overflow-hidden rounded-[18px] border border-[#e0dbd0] bg-[#fcfbf7] text-left shadow-[0_18px_50px_#1a1a1a33]">
+        <div style={{ left: place.x, width: place.w }}
+          className={`absolute z-40 ${place.up ? "bottom-full mb-2" : "top-full mt-2"} overflow-hidden rounded-[18px] border border-[#e0dbd0] bg-[#fcfbf7] text-left shadow-[0_18px_50px_#1a1a1a33]`}>
           {options.length > 6 && (
             <div className="relative border-b border-[#e0dbd0] p-2">
               <Search className="pointer-events-none absolute left-5 top-1/2 h-4 w-4 -translate-y-1/2 text-charcoal/40" />
@@ -91,7 +109,7 @@ export default function MultiSelectCombo({
               />
             </div>
           )}
-          <ul role="listbox" aria-multiselectable="true" className="max-h-[300px] overflow-y-auto py-1.5">
+          <ul role="listbox" aria-multiselectable="true" style={{ maxHeight: place.maxH }} className="overflow-y-auto py-1.5">
             {shown.length === 0 && <li className="px-4 py-3 text-sm text-charcoal/50">No matches</li>}
             {shown.map((o) => {
               const on = selected.includes(o.value);
