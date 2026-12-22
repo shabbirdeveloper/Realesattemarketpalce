@@ -294,10 +294,10 @@ export async function deleteProperty(id) {
   if (error) throw error;
 }
 
-/** Upload a property photo to Cloudinary and return its URL. */
-export async function uploadImage(file) {
-  const { uploadToCloudinary } = await import("../config/cloudinary.js");
-  return uploadToCloudinary(file);
+/** Upload a photo to Supabase Storage (three sizes) and return its URL. */
+export async function uploadImage(file, folder = "props") {
+  const { uploadImageSet } = await import("../utils/imageStore.js");
+  return uploadImageSet(file, folder);
 }
 
 // Re-export sample agents shape for fallback consumers.

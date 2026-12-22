@@ -12,3 +12,4 @@ dist-ssr
 *.msi
 *.exe
 !.env.example
+scripts/migrate-images-failed.txt

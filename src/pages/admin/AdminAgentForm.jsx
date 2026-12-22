@@ -54,7 +54,7 @@ export default function AdminAgentForm() {
   const handleUpload = async (file) => {
     if (!file) return;
     try {
-      const url = await uploadImage(file);
+      const url = await uploadImage(file, "avatars");
       set("avatar", url);
     } catch (e) {
       alert(e.message || "Upload failed");

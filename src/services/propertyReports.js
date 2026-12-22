@@ -53,8 +53,8 @@ export async function deletePropertyPhotos(propertyId, ids) {
 
 /** Admin: put a new picture in place of one photo (same place in the gallery, same label). */
 export async function replacePropertyPhoto(propertyId, imageId, file) {
-  const { uploadToCloudinary } = await import("../config/cloudinary.js");
-  const url = await uploadToCloudinary(file);
+  const { uploadImageSet } = await import("../utils/imageStore.js");
+  const url = await uploadImageSet(file, "props");
   const { error } = await supabase.from("property_images").update({ url }).eq("id", imageId).eq("property_id", propertyId);
   if (error) throw error;
   // photo search: forget the old fingerprint, make the new one (ignored if photo search is not set up)

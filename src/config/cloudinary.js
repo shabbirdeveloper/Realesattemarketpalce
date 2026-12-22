@@ -11,8 +11,16 @@ export const UPLOAD_PRESET = "swisproperty"; // unsigned preset
  * Non-Cloudinary URLs are returned unchanged, so old Supabase links
  * keep working during/after migration.
  */
+/* Photos saved in Supabase Storage in three sizes: <id>-1600 / -800 / -300 (utils/imageStore.js). */
+const SB_SIZED = /(\/storage\/v1\/object\/public\/property-images\/.+-)(1600|800|300)(\.(?:webp|jpg))$/;
+
 export function cdn(url, width) {
   if (!url || typeof url !== "string") return url || "";
+  const sized = url.match(SB_SIZED);
+  if (sized) {
+    const want = !width ? 1600 : width <= 300 ? 300 : width <= 800 ? 800 : 1600;
+    return url.replace(SB_SIZED, `$1${want}$3`);
+  }
   const marker = "/upload/";
   if (!url.includes("res.cloudinary.com") || !url.includes(marker)) return url;
   if (/\/upload\/[^/]*(f_auto|q_auto)/.test(url)) return url; // already transformed

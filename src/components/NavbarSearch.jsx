@@ -418,7 +418,8 @@ export default function NavbarSearch() {
   const [loc, setLoc] = useState("");
   const [vendor, setVendor] = useState(""); // comma list, e.g. "EW,B"
   const [beds, setBeds] = useState("");
-  const hasFilters = !!(loc || vendor || beds);
+  const [baths, setBaths] = useState("");
+  const hasFilters = !!(loc || vendor || beds || baths);
   // Vendor choices come from the properties themselves (EW-22 → EW)
   const vendorOptions = useMemo(() => {
     const n = {};
@@ -453,11 +454,11 @@ export default function NavbarSearch() {
 
   const results = useMemo(() => {
     const base = hasFilters
-      ? filterProperties(properties, { ...defaultFilters, location: loc, vendor, bedrooms: beds })
+      ? filterProperties(properties, { ...defaultFilters, location: loc, vendor, bedrooms: beds, bathrooms: baths })
       : properties;
     if (q.trim()) return findProperties(base, q);
     return hasFilters ? base.filter((p) => !isHidden(p)) : [];
-  }, [properties, q, loc, vendor, beds, hasFilters]);
+  }, [properties, q, loc, vendor, beds, baths, hasFilters]);
   const navigate = useNavigate();
   const toListings = () => {
     const ps = new URLSearchParams();
@@ -465,6 +466,7 @@ export default function NavbarSearch() {
     if (loc) ps.set("location", loc);
     if (vendor) ps.set("vendor", vendor);
     if (beds) ps.set("bedrooms", beds);
+    if (baths) ps.set("bathrooms", baths);
     setOpen(false);
     navigate(`/listings${ps.toString() ? `?${ps}` : ""}`);
   };
@@ -504,7 +506,7 @@ export default function NavbarSearch() {
       >
         {/* filters — same as the home "Find your stay" card */}
         <div className="shrink-0 rounded-[22px] border border-[#e0dbd0] bg-[#fcfbf7] p-2 shadow-[0_18px_50px_#1a1a1a26]">
-          <div className="grid grid-cols-2 gap-1 md:grid-cols-[1fr_1fr_1.1fr_auto] md:items-center">
+          <div className="grid grid-cols-2 gap-1 md:grid-cols-[1fr_1fr_1fr_1.1fr_auto] md:items-center">
             <Field label="Location">
               <select value={loc} onChange={(e) => setLoc(e.target.value)} className={sel}>
                 <option value="" hidden={!loc}>All</option>
@@ -517,7 +519,13 @@ export default function NavbarSearch() {
                 {N25.map((n) => <option key={n} value={n}>{n}</option>)}
               </select>
             </Field>
-            <Field as="div" label="Vendor" className="col-span-2 md:col-span-1">
+            <Field label="Bathrooms">
+              <select value={baths} onChange={(e) => setBaths(e.target.value)} className={sel}>
+                <option value="" hidden={!baths}>Any</option>
+                {N25.map((n) => <option key={n} value={n}>{n}</option>)}
+              </select>
+            </Field>
+            <Field as="div" label="Vendor">
               <MultiSelectCombo
                 label="Vendor"
                 value={vendor}
@@ -564,7 +572,7 @@ export default function NavbarSearch() {
             ) : (
               <SearchResults
                 results={results}
-                q={q || [loc, beds && `${beds} bed`, vendor && `vendor ${vendor}`].filter(Boolean).join(" · ")}
+                q={q || [loc, beds && `${beds} bed`, baths && `${baths} bath`, vendor && `vendor ${vendor}`].filter(Boolean).join(" · ")}
                 onClose={close}
                 emptyText="No properties match these choices."
                 headerAction={results.length > 0 && (
