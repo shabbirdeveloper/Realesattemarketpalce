@@ -654,7 +654,7 @@ export default function PropertyBrowser({ withHero = true, syncUrl = false, titl
                   value={filters.vendor}
                   onChange={(v) => set("vendor", v)}
                   options={counts.vendors.map(([v, n]) => ({ value: v, count: n }))}
-                  searchPlaceholder="Search vendors…"
+                  searchable={false}
                   buttonClassName="h-[22px] max-w-[160px] text-sm font-semibold leading-[22px] text-charcoal"
                 />
               </div>

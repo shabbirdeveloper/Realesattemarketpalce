@@ -531,7 +531,7 @@ export default function NavbarSearch() {
                 value={vendor}
                 onChange={setVendor}
                 options={vendorOptions}
-                searchPlaceholder="Search vendors…"
+                searchable={false}
                 buttonClassName="h-9 text-[15px] font-medium text-charcoal"
               />
             </Field>

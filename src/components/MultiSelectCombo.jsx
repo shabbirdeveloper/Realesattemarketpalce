@@ -15,6 +15,7 @@ export default function MultiSelectCombo({
   options,
   allLabel = "All",
   searchPlaceholder = "Search…",
+  searchable = true, // false → plain list, no search box (e.g. Vendor)
   buttonClassName = "",
   className = "",
 }) {
@@ -97,7 +98,7 @@ export default function MultiSelectCombo({
       {open && (
         <div style={{ left: place.x, width: place.w }}
           className={`absolute z-40 ${place.up ? "bottom-full mb-2" : "top-full mt-2"} overflow-hidden rounded-[18px] border border-[#e0dbd0] bg-[#fcfbf7] text-left shadow-[0_18px_50px_#1a1a1a33]`}>
-          {options.length > 6 && (
+          {searchable && options.length > 6 && (
             <div className="relative border-b border-[#e0dbd0] p-2">
               <Search className="pointer-events-none absolute left-5 top-1/2 h-4 w-4 -translate-y-1/2 text-charcoal/40" />
               <input
