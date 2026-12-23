@@ -74,13 +74,54 @@ async function upload(path, buf) {
 
 const publicUrl = (path) => `${SUPABASE_URL}/storage/v1/object/public/${BUCKET}/${path}`;
 
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+/** Google Drive "lh3…/d/<id>" links: the direct download link is a second chance. */
+const driveId = (url) => (url.match(/googleusercontent\.com\/d\/([\w-]{10,})/) || url.match(/drive\.google\.com\/.*[?&/]id=([\w-]{10,})/) || url.match(/drive\.google\.com\/file\/d\/([\w-]{10,})/) || [])[1];
+
+/** Download the picture; tries 3 times (internet hiccups), Google Drive also via its download link. */
+async function download(url) {
+  const tries = [url];
+  const id = driveId(url);
+  if (id) tries.push(`https://drive.google.com/uc?export=download&id=${id}`);
+  let last = "";
+  for (const u of tries) {
+    for (let attempt = 1; attempt <= 3; attempt++) {
+      try {
+        const r = await fetch(u, { redirect: "follow" });
+        if (r.status === 404 || r.status === 403) { last = `download ${r.status}`; break; } // not there / not shared → next link
+        if (!r.ok) throw new Error(`download ${r.status}`);
+        const type = r.headers.get("content-type") || "";
+        const buf = Buffer.from(await r.arrayBuffer());
+        if (/text\/html/i.test(type)) { last = id ? "Google Drive file is not shared publicly or was deleted" : "not a picture"; break; }
+        return buf;
+      } catch (e) {
+        last = e.message;
+        await sleep(1500 * attempt);
+      }
+    }
+  }
+  throw new Error(last || "download failed");
+}
+
+async function uploadRetry(path, buf) {
+  for (let attempt = 1; ; attempt++) {
+    try { return await upload(path, buf); } catch (e) {
+      if (attempt >= 3) throw e;
+      await sleep(2000 * attempt);
+    }
+  }
+}
+
 async function moveOne(url, base) {
-  const r = await fetch(url);
-  if (!r.ok) throw new Error(`download ${r.status}`);
-  const input = Buffer.from(await r.arrayBuffer());
+  const input = await download(url);
   for (const size of SIZES) {
-    const out = await sharp(input).rotate().resize({ width: size, withoutEnlargement: true }).webp({ quality: 82 }).toBuffer();
-    await upload(`${base}-${size}.webp`, out);
+    let out;
+    try {
+      out = await sharp(input).rotate().resize({ width: size, withoutEnlargement: true }).webp({ quality: 82 }).toBuffer();
+    } catch {
+      throw new Error("not a picture sharp can read (maybe HEIC or a broken file)");
+    }
+    await uploadRetry(`${base}-${size}.webp`, out);
   }
   return publicUrl(`${base}-1600.webp`);
 }
@@ -98,7 +139,7 @@ async function run(label, rows, field, table, folder) {
         const url = await moveOne(row[field], `${folder}/migrated/${row.id}`);
         await rest(`${table}?id=eq.${row.id}`, { method: "PATCH", body: JSON.stringify({ [field]: url }) });
       } catch (e) {
-        failed.push(`${table} ${row.id} ${row[field]} — ${e.message}`);
+        failed.push(`${table} ${row.id} ${row[field]} — ${String(e.message).split("\n")[0].replace(/<[^>]*>/g, "").slice(0, 120)}`);
       }
       done++;
       if (done % 25 === 0 || done === todo.length) console.log(`  ${label}: ${done}/${todo.length} (${failed.length} failed)`);

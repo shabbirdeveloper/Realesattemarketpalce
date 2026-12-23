@@ -533,7 +533,7 @@ export default function PropertyBrowser({ withHero = true, syncUrl = false, titl
           aria-label="Find your stay"
           className={`relative z-10 mx-auto ${withHero ? "-mt-[42px] md:-mt-[86px]" : ""} w-[calc(100%-40px)] max-w-[1180px] animate-fadeUp rounded-[24px] border border-[#e0dbd0] bg-[#fcfbf7] px-2.5 pb-1.5 pt-2.5 shadow-[0_18px_50px_#1a1a1a26] md:w-[min(1180px,calc(100%-64px))] md:rounded-[26px] md:px-3 md:pt-3`}
         >
-          <div className="grid grid-cols-2 items-stretch lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)_minmax(0,1fr)_auto]">
+          <div className="grid grid-cols-2 items-stretch lg:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)_minmax(0,1fr)_minmax(0,1fr)_auto]">
             {/* Search with live results */}
             <div ref={searchRef} className="relative col-span-2 lg:col-span-1">
               <Cell label="Search">
@@ -632,14 +632,14 @@ export default function PropertyBrowser({ withHero = true, syncUrl = false, titl
               </select>
             </Cell>
 
-            {/* phones: Bathrooms + Vendor here (on wider screens they sit in the second row) */}
+            {/* phones: Bathrooms here (on wider screens it sits in the second row); Vendor always in the first row */}
             <Cell label="Bathrooms" className="md:hidden">
               <select value={filters.bathrooms} onChange={(e) => set("bathrooms", e.target.value)} className={`${cellInput} cursor-pointer appearance-none pr-5`}>
                 <option value="" hidden={!filters.bathrooms}>Any</option>
                 {N25.map((n) => <option key={n} value={n}>{n}</option>)}
               </select>
             </Cell>
-            <Cell as="div" label="Vendor" className="md:hidden">
+            <Cell as="div" label="Vendor" className="lg:before:absolute lg:before:left-0 lg:before:top-[22%] lg:before:h-[56%] lg:before:border-l lg:before:border-[#e0dbd0]">
               <MultiSelectCombo
                 label="Vendor"
                 value={filters.vendor}
@@ -665,17 +665,6 @@ export default function PropertyBrowser({ withHero = true, syncUrl = false, titl
                 <option value="" hidden={!filters.bathrooms}>Any</option>
                 {N25.map((n) => <option key={n} value={n}>{n}</option>)}
               </Opt>
-              <div className="flex min-h-[44px] items-center gap-2 text-sm">
-                <span className="whitespace-nowrap text-charcoal/60">Vendor</span>
-                <MultiSelectCombo
-                  label="Vendor"
-                  value={filters.vendor}
-                  onChange={(v) => set("vendor", v)}
-                  options={counts.vendors.map(([v, n]) => ({ value: v, count: n }))}
-                  searchable={false}
-                  buttonClassName="h-[22px] max-w-[160px] text-sm font-semibold leading-[22px] text-charcoal"
-                />
-              </div>
               <Opt label="Walk to Congress" value={filters.congressWalk} onChange={(v) => set("congressWalk", v)}>
                 <option value="" hidden={!filters.congressWalk}>Any</option>
                 {WALK_OPTS.map((m) => <option key={m} value={m}>{`≤ ${m} min`}</option>)}
