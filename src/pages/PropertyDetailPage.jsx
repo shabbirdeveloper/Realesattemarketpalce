@@ -350,7 +350,7 @@ export default function PropertyDetailPage() {
           </h1>
           <p className="mt-3.5 text-[clamp(16px,1.5vw,20px)] font-medium">{subAddr}</p>
           <div className="mt-5 inline-block">
-            <AddToDelegationButton property={property} variant="button" requestBook className="px-11 py-4 text-base" />
+            <CheckAvailabilityButton property={property} className="max-w-[420px]" buttonClassName="inline-flex items-center justify-center gap-2 rounded-full bg-gold font-bold text-charcoal transition hover:bg-[#c7a25c] px-11 py-4 text-base" />
           </div>
         </div>
       </section>
@@ -395,12 +395,7 @@ export default function PropertyDetailPage() {
       {/* ================= ACTION BAR (v30) ================= */}
       <div className="mx-auto max-w-[1288px] px-5 pt-6 md:px-6 md:pt-7">
         <div className="flex gap-2.5 overflow-x-auto pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
-          {!["reserved", "sold", "booked"].includes(stage) && (
-            <AddToDelegationButton property={property} variant="custom" requestBook label="Request booking"
-              className="inline-flex min-h-[48px] flex-none items-center gap-2 rounded-full bg-gold px-[26px] text-[15px] font-bold text-charcoal transition hover:bg-[#c7a25c]">
-              Request booking
-            </AddToDelegationButton>
-          )}
+          <CheckAvailabilityButton property={property} className="flex-none" buttonClassName="inline-flex items-center justify-center gap-2 rounded-full bg-gold font-bold text-charcoal transition hover:bg-[#c7a25c] min-h-[48px] px-[26px] text-[15px]" />
           <AddToDelegationButton property={property} variant="custom" label="Add to delegation"
             className="inline-flex min-h-[48px] flex-none items-center gap-2 rounded-full border border-[#bfdccd] bg-[#e6f2ec] px-5 text-[15px] font-semibold text-charcoal transition hover:border-[#1d5c4a]">
             <Users className="h-[18px] w-[18px] text-[#1d5c4a]" /> Add to delegation
@@ -590,13 +585,8 @@ export default function PropertyDetailPage() {
             </div>
           </div>
 
-          <div className="hidden lg:block">
-            <AddToDelegationButton property={property} variant="button" requestBook className="w-full justify-center py-[15px] text-[15px]" />
-          </div>
-          <p className="mt-2 hidden text-center text-sm text-charcoal/60 lg:block">You won’t be charged yet</p>
-
-          {/* e-mails the vendor from our Gmail (server side) */}
-          <CheckAvailabilityButton property={property} className="mt-3.5" />
+          {/* e-mails the vendor from our Gmail (server side) — in place of "Request Book" */}
+          <CheckAvailabilityButton property={property} buttonClassName="inline-flex items-center justify-center gap-2 rounded-full bg-gold font-bold text-charcoal transition hover:bg-[#c7a25c] w-full py-[15px] text-[15px]" />
 
           <div className="mt-3.5 grid grid-cols-2 gap-2">
             <AddToDelegationButton property={property} variant="button" className="w-full justify-center whitespace-nowrap px-3 py-3 text-sm" />
@@ -728,7 +718,7 @@ export default function PropertyDetailPage() {
           <span className="text-[13px] text-charcoal/60">{CHECK_IN.replace(" 2027", "")} – {CHECK_OUT}</span>
         </div>
         <div className="flex-[0_1_190px]">
-          <AddToDelegationButton property={property} variant="button" requestBook className="w-full justify-center py-3.5 text-[15px]" />
+          <CheckAvailabilityButton property={property} floatMessage label="Availability" buttonClassName="inline-flex items-center justify-center gap-2 rounded-full bg-gold font-bold text-charcoal transition hover:bg-[#c7a25c] w-full py-3.5 text-[15px]" />
         </div>
       </div>
 
