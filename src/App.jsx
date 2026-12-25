@@ -2,6 +2,7 @@ import { Routes, Route, useLocation, useNavigate, Navigate } from "react-router-
 import { useEffect, lazy, Suspense } from "react";
 import Navbar from "./components/Navbar.jsx";
 import MobileTabBar from "./components/MobileTabBar.jsx";
+import SiteFooter from "./components/SiteFooter.jsx";
 import { SavedProvider } from "./context/SavedContext.jsx";
 import { AuthProvider } from "./context/AuthContext.jsx";
 import { ToastProvider } from "./context/ToastContext.jsx";
@@ -16,6 +17,11 @@ const AgentsPage = lazy(() => import("./pages/AgentsPage.jsx"));
 const AgentProfilePage = lazy(() => import("./pages/AgentProfilePage.jsx"));
 const AboutPage = lazy(() => import("./pages/AboutPage.jsx"));
 const ContactPage = lazy(() => import("./pages/ContactPage.jsx"));
+const AccommodationsPage = lazy(() => import("./pages/services/AccommodationsPage.jsx"));
+const ConciergePage = lazy(() => import("./pages/services/ConciergePage.jsx"));
+const EventsPage = lazy(() => import("./pages/services/EventsPage.jsx"));
+const CalendarPage = lazy(() => import("./pages/services/CalendarPage.jsx"));
+const GuidesPage = lazy(() => import("./pages/services/GuidesPage.jsx"));
 const BrochurePage = lazy(() => import("./pages/BrochurePage.jsx"));
 const WishlistPage = lazy(() => import("./pages/WishlistPage.jsx"));
 const NotFoundPage = lazy(() => import("./pages/NotFoundPage.jsx"));
@@ -143,6 +149,11 @@ export default function App() {
               <Route path="/wishlist" element={<WishlistPage />} />
               <Route path="/about" element={<AboutPage />} />
               <Route path="/contact" element={<ContactPage />} />
+              <Route path="/accommodations" element={<AccommodationsPage />} />
+              <Route path="/concierge" element={<ConciergePage />} />
+              <Route path="/events" element={<EventsPage />} />
+              <Route path="/calendar" element={<CalendarPage />} />
+              <Route path="/guides" element={<GuidesPage />} />
 
               {/* Password reset (shared) */}
               <Route path="/forgot-password" element={<ForgotPassword />} />
@@ -248,12 +259,7 @@ export default function App() {
             </Suspense>
           </main>
           {!isPrint && <MobileTabBar />}
-          {/* Slim copyright-only footer */}
-          {!isPrint && !isPortal && (
-            <footer className="bg-charcoal py-5 text-center text-xs text-white/60">
-              © {new Date().getFullYear()} Rebook. All rights reserved.
-            </footer>
-          )}
+          {!isPrint && !isPortal && <SiteFooter />}
         </div>
         </SavedProvider>
         </CallProvider>

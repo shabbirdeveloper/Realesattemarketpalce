@@ -1,35 +1,33 @@
-import { useEffect, useState } from "react";
-import { createPortal } from "react-dom";
-import { X, Trash2, Link2, Copy, Check, Loader2, Mail, Share2 } from "lucide-react";
+import { useEffect, useMemo, useRef, useState } from "react";
+import Sheet from "./v35/Sheet.jsx";
+import Ic from "./v35/Ic.jsx";
 import { useProperties } from "../hooks/useProperties.js";
+import { useCatalogue } from "../hooks/useCatalogue.jsx";
 import { useAuth } from "../context/AuthContext.jsx";
-import { supabase } from "../lib/supabase.js";
-import { listDelegations } from "../services/booking.js";
-import { priceOf } from "../utils/filterProperties.js";
+import { useToast } from "../context/ToastContext.jsx";
 import { useFullAccess } from "./AgentLock.jsx";
-
-const chf = (n) => `CHF ${Math.round(n).toLocaleString("de-CH").replace(/[\u2019\u02bc]/g, "'")}`;
+import { supabase, isSupabaseConfigured } from "../lib/supabase.js";
+import { listDelegations } from "../services/booking.js";
+import { useSentOffers, sentBefore } from "../services/sentOffers.js";
+import { offerText, isEmail, waNumber, waLink, gmailLink, copyText } from "../utils/offerText.js";
+import { chf, rentOf, plural, n0, isStudio, span, WEEK, dayMon, townOf } from "../utils/homes.js";
 import { imgUrl } from "../utils/media.js";
 import { useSelected, removeSelected, clearSelected, createSelectionLink } from "../utils/selection.js";
 
-const WaIcon = () => (
-  <svg viewBox="0 0 24 24" className="h-4 w-4" fill="currentColor" aria-hidden="true">
-    <path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2zm0 18.2a8.2 8.2 0 0 1-4.2-1.2l-.3-.2-3 .8.8-2.9-.2-.3A8.2 8.2 0 1 1 12 20.2zm4.5-6.1c-.2-.1-1.5-.7-1.7-.8s-.4-.1-.6.1-.7.8-.8 1-.3.2-.5.1a6.7 6.7 0 0 1-3.3-2.9c-.3-.4.3-.4.7-1.3.1-.2 0-.3 0-.4l-.8-1.8c-.2-.5-.4-.4-.6-.4h-.5a1 1 0 0 0-.7.3 3 3 0 0 0-.9 2.2 5.2 5.2 0 0 0 1.1 2.7 11.8 11.8 0 0 0 4.5 4c1.7.7 2.3.8 3.2.6a2.7 2.7 0 0 0 1.8-1.2 2.2 2.2 0 0 0 .1-1.3c0-.1-.2-.2-.4-.3z" />
-  </svg>
-);
-const isEmail = (v) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(String(v || "").trim());
-const phoneDigits = (v) => {
-  const d = String(v || "").replace(/[^\d+]/g, "").replace(/^00/, "+");
-  const n = d.replace(/\D/g, "");
-  return n.length >= 8 && n.length <= 15 ? n : "";
-};
+/* "Send offer" (v35): the ticked properties, who they are for, a ready message and one share link.
+   Sent by WhatsApp or from the agent's own Gmail; nothing leaves by itself. */
+
+const RECENT = "rb_offer_to_v1", VIA = "rb_offer_via_v1";
+const readRecent = () => { try { return JSON.parse(localStorage.getItem(RECENT) || "[]").filter((x) => typeof x === "string").slice(0, 5); } catch { return []; } };
+const keep = (k, v) => { try { localStorage.setItem(k, v); } catch { /* storage blocked */ } };
 
 /** The delegations this user may pick: an agent's own, or (admin) everyone's. */
 async function loadDelegations(role, agent) {
+  if (!isSupabaseConfigured) return [];
   if (role === "admin") {
     const { data } = await supabase
       .from("delegations")
-      .select("id,name,client_name,client_contact,status")
+      .select("id,name,client_name,client_contact,country,arrival,departure,total_guests,status")
       .neq("status", "Cancelled")
       .order("created_at", { ascending: false })
       .limit(300);
@@ -39,217 +37,198 @@ async function loadDelegations(role, agent) {
   return [];
 }
 
-/** Sheet with the "Selected" properties → one share link (copy / WhatsApp / Gmail). */
-export default function SelectedPanel({ onClose }) {
+/** request: { who, mail, tel, via, guests, country, from, to } from a client request or an earlier offer */
+export default function SelectedPanel({ onClose, request = null, onSent }) {
   const ids = useSelected();
   const { properties } = useProperties();
-  const byId = Object.fromEntries(properties.map((p) => [p.id, p]));
-  const list = ids.map((id) => byId[id]).filter(Boolean);
+  const list = useMemo(() => { const m = new Map(properties.map((p) => [p.id, p])); return ids.map((id) => m.get(id)).filter(Boolean); }, [ids, properties]);
   const { role, agent } = useAuth();
   const { full } = useFullAccess(); // prices only for those who already see them
+  const toast = useToast();
+  const cat = useCatalogue();
+  const { offers, add, update } = useSentOffers();
+  const r = request || {};
+
+  const [via, setVia] = useState(() => r.via || (r.tel && !r.mail ? "wa" : r.mail ? "mail" : (() => { try { return localStorage.getItem(VIA) === "wa" ? "wa" : "mail"; } catch { return "mail"; } })()));
+  const wa = via === "wa";
+  const [mail, setMail] = useState(r.mail || "");
+  const [tel, setTel] = useState(r.tel || "");
   const [mode, setMode] = useState("client"); // client | delegation
-  const [client, setClient] = useState("");
+  const [client, setClient] = useState((r.who || "").slice(0, 80));
   const [dels, setDels] = useState(null);
   const [delId, setDelId] = useState("");
-  const [to, setTo] = useState(""); // WhatsApp number or e-mail (optional)
   const del = (dels || []).find((d) => d.id === delId);
-  const title = mode === "delegation"
-    ? (del ? [del.name, del.client_name].filter(Boolean).join(" · ").slice(0, 80) : "")
-    : client;
+  const who = (mode === "delegation" ? del?.client_name || del?.name || "" : client).trim();
+  const title = (mode === "delegation" ? (del ? [del.name, del.client_name].filter(Boolean).join(" · ") : "") : client).trim().slice(0, 80);
+  const from = (mode === "delegation" && del?.arrival) || r.from || null;
+  const until = (mode === "delegation" && del?.departure) || r.to || null;
+  const [prices, setPrices] = useState(full);
+  const [withLink, setWithLink] = useState(true);
+  const [edited, setEdited] = useState(null); // the agent's own words, or null = automatic text
+  const auto = useMemo(() => offerText(list, { who, from, to: until, showPrices: full && prices }), [list, who, from, until, full, prices]);
+  const text = edited ?? auto;
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState("");
   const [link, setLink] = useState("");
-  const [copied, setCopied] = useState(false);
+  const [recent] = useState(readRecent);
+  const logId = useRef(null); // one entry in Sent offers per sheet, also when it is copied and then sent
+  const dest = wa ? tel : mail;
+  const before = useMemo(() => sentBefore(offers, dest, who), [offers, dest, who]);
 
-  useEffect(() => { setLink(""); setCopied(false); }, [ids.length, title]); // list or name changed → old link no longer matches
+  useEffect(() => { setLink(""); }, [ids, title]); // list or name changed → the old link no longer matches
+  useEffect(() => { setEdited(null); logId.current = null; }, [ids]); // never offer a home that is no longer in the list
+  useEffect(() => { setErr(""); }, [dest, via, withLink, title]);
   useEffect(() => {
     if (mode !== "delegation" || dels) return;
     loadDelegations(role, agent).then(setDels).catch(() => setDels([]));
   }, [mode, dels, role, agent]);
-  // picking a delegation fills "Send to" with its client contact
-  useEffect(() => { if (del?.client_contact) setTo(del.client_contact); }, [delId]); // eslint-disable-line react-hooks/exhaustive-deps
+  // picking a delegation fills in its client contact
   useEffect(() => {
-    const k = (e) => { if (e.key === "Escape") onClose(); };
-    document.addEventListener("keydown", k);
-    return () => document.removeEventListener("keydown", k);
-  }, [onClose]);
+    const c = del?.client_contact?.trim();
+    if (!c) return;
+    if (isEmail(c)) setMail(c); else setTel(c);
+  }, [delId]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  const pickVia = (v) => { setVia(v); keep(VIA, v); };
 
   /** Make the link (once). Returns the URL, or "" on error. */
   const make = async () => {
     if (link) return link;
     if (!list.length || busy) return "";
-    setBusy(true);
-    setErr("");
+    setBusy(true); setErr("");
     try {
-      const url = await createSelectionLink(list.map((p) => p.id), title.trim());
+      const url = await createSelectionLink(list.map((p) => p.id), title);
       setLink(url);
       return url;
     } catch (e) {
       setErr(e.message || "Could not make the link.");
       return "";
-    } finally {
-      setBusy(false);
-    }
+    } finally { setBusy(false); }
   };
-  const subject = title.trim() || "Properties in Davos";
-  const message = (url) =>
-    `${title.trim() ? `${title.trim()}: ` : ""}${list.length} ${list.length === 1 ? "property" : "properties"} in Davos for WEF 2027\n${url}`;
-  const waUrl = (url) => {
-    const n = phoneDigits(to);
-    return `https://wa.me/${n}?text=${encodeURIComponent(message(url))}`;
+  const words = (url) => (url ? `${text.trimEnd()}\n\nPhotos and details: ${url}` : text);
+  const log = async (to) => {
+    const o = { via, to: to.trim().slice(0, 120), who: who.slice(0, 80), ids: list.map((p) => p.id), from, until, guests: del?.total_guests || r.guests || 0, country: (del?.country || r.country || "").slice(0, 60) };
+    try {
+      if (logId.current) await update(logId.current, o);
+      else logId.current = (await add(o))?.id || null;
+    } catch (e) { console.error("[offers]", e.message || e); toast.error("The offer could not be saved in Sent offers."); }
   };
-  const gmailUrl = (url) =>
-    `https://mail.google.com/mail/?view=cm&fs=1${isEmail(to) ? `&to=${encodeURIComponent(to.trim())}` : ""}&su=${encodeURIComponent(subject)}&body=${encodeURIComponent(message(url))}`;
-  /** WhatsApp / Gmail straight away: opens the tab first (so it is not blocked), then fills it once the link exists. */
-  const sendVia = async (kind) => {
-    const w = link ? null : window.open("about:blank", "_blank");
+  /** false when the address is not usable */
+  const check = () => {
+    if (!text.trim()) { setErr("The message is empty."); return false; }
+    if (wa && waNumber(tel) === null) { setErr("Please start with the country code, for example +41."); return false; }
+    if (!wa && mail.trim() && !isEmail(mail)) { setErr("Please check the email address."); return false; }
+    return true;
+  };
+  const send = async () => {
+    if (!check() || busy) return;
+    const w = withLink && !link ? window.open("about:blank", "_blank") : null; // opened now, so the browser does not block it
+    const url = withLink ? await make() : "";
+    if (withLink && !url) { w?.close(); return; }
+    const target = wa ? waLink(waNumber(tel), words(url)) : gmailLink(mail, title ? `Your stay in Davos · ${title}` : "Your stay in Davos", words(url));
+    if (w) { w.opener = null; w.location.href = target; } else window.open(target, "_blank", "noopener,noreferrer");
+    if (!wa && isEmail(mail)) keep(RECENT, JSON.stringify([mail.trim(), ...recent.filter((x) => x.toLowerCase() !== mail.trim().toLowerCase())].slice(0, 5)));
+    await log(dest);
+    toast.success("Saved in Sent offers");
+    onSent?.();
+  };
+  const copyAll = async () => {
+    if (!check() || busy) return;
+    const url = withLink ? await make() : "";
+    if (withLink && !url) return;
+    if (await copyText(words(url))) { await log(dest); toast.success("Copied. Saved in Sent offers"); } else setErr("Copying is blocked here. Please select the text and copy it.");
+  };
+  const onlyLink = async () => {
     const url = await make();
-    if (!url) { w?.close(); return; }
-    const target = kind === "wa" ? waUrl(url) : gmailUrl(url);
-    if (w) { w.opener = null; w.location.href = target; }
-    else window.open(target, "_blank", "noopener,noreferrer");
-  };
-  const copy = async () => {
-    try { await navigator.clipboard.writeText(link); setCopied(true); setTimeout(() => setCopied(false), 2200); }
-    catch { window.prompt("Copy this link:", link); }
+    if (url && await copyText(url)) toast.success("Link copied");
   };
 
-  return createPortal(
-    <div
-      data-keep-search
-      className="fixed inset-0 z-[85] flex items-end justify-center bg-[#0b171c99] sm:items-center sm:p-4"
-      onClick={(e) => { e.stopPropagation(); if (e.target === e.currentTarget) onClose(); }}
-      onMouseDown={(e) => e.stopPropagation()}
-    >
-      <div role="dialog" aria-modal="true" aria-labelledby="selTitle"
-        className="flex max-h-[92dvh] w-full flex-col rounded-t-[28px] bg-[#fcfbf7] text-charcoal sm:w-[min(560px,calc(100vw-32px))] sm:rounded-[20px]">
-        <div className="flex items-start justify-between gap-3 px-5 pb-3 pt-6 sm:px-7 sm:pt-7">
-          <div>
-            <h2 id="selTitle" className="font-heading text-[26px] font-bold leading-tight tracking-[-.025em]">Selected</h2>
-            <p className="mt-0.5 text-[14.5px] text-[#625d54]">
-              {list.length ? `${list.length} ${list.length === 1 ? "property" : "properties"} · one link for all of them` : "Nothing selected yet."}
-              {full && list.some((p) => priceOf(p) > 0) && (
-                <> · <b className="font-semibold text-charcoal">{chf(list.reduce((t, p) => t + (priceOf(p) > 0 ? priceOf(p) : 0), 0))}</b> total{list.some((p) => !(priceOf(p) > 0)) ? " (some on request)" : ""}</>
-              )}
-            </p>
+  const rents = full ? list.map(rentOf).filter(Boolean) : [];
+  const total = rents.reduce((a, b) => a + b, 0);
+  return (
+    <Sheet title="Send offer" onClose={onClose} className="sendsheet">
+      {cat.ui}
+      {!list.length ? (
+        <p className="vempty !py-10">Nothing is ticked yet. Tick properties in the search list, or use “Select” above the properties.</p>
+      ) : (
+        <>
+          <p className="vcount">
+            {plural(list.length, "property")} · {from && until ? span(from, until) : `WEF week, ${span(WEEK.from, WEEK.to)}`}
+            {total > 0 && <><br /><b className="font-semibold text-charcoal">{chf(total)}</b> rent in total{rents.length < list.length ? `, ${list.length - rents.length} on request` : ""}</>}
+          </p>
+          <div className="seg2" role="group" aria-label="Send by">
+            <button type="button" aria-pressed={!wa} onClick={() => pickVia("mail")}><Ic n="mail" />Email</button>
+            <button type="button" aria-pressed={wa} onClick={() => pickVia("wa")}><Ic n="whatsapp" />WhatsApp</button>
           </div>
-          <button type="button" onClick={onClose} aria-label="Close" className="grid h-11 w-11 flex-none place-items-center rounded-full bg-[#e7e2d7]"><X className="h-5 w-5" /></button>
-        </div>
+          <ul className="sendls">
+            {list.map((p) => (
+              <li key={p.id}>
+                {p.gallery?.[0] ? <img src={imgUrl(p.gallery[0], 200)} alt="" /> : <i className="sugnoimg !h-[42px] !w-[52px]" />}
+                <span>
+                  <b>{p.title}</b>
+                  <small>{[isStudio(p) ? "Studio" : n0(p.bedrooms) ? plural(n0(p.bedrooms), "bedroom") : "", townOf(p), p.vendorCode, full && (rentOf(p) ? chf(rentOf(p)) : "Price on request")].filter(Boolean).join(" · ")}</small>
+                  {before.has(p.id) && <small className="sentb block">Already sent on {dayMon(before.get(p.id))}</small>}
+                </span>
+                <button type="button" className="vx" onClick={() => removeSelected(p.id)} aria-label={`Take ${p.title} out`}><Ic n="close" /></button>
+              </li>
+            ))}
+          </ul>
 
-        <div className="min-h-0 flex-1 overflow-y-auto px-5 sm:px-7">
-          {list.length === 0 ? (
-            <p className="rounded-[14px] border border-dashed border-[#e0dbd0] px-4 py-8 text-center text-sm text-[#625d54]">
-              Tick properties in the search list, then press “Add to Selected”.
-            </p>
-          ) : (
-            <ul className="grid gap-0">
-              {list.map((p, i) => (
-                <li key={p.id} className={`flex items-center gap-3 py-2.5 ${i ? "border-t border-[#e0dbd0]" : ""}`}>
-                  {p.gallery?.[0] ? (
-                    <img src={imgUrl(p.gallery[0], 200)} alt="" className="h-[46px] w-[58px] flex-none rounded-[10px] object-cover" />
-                  ) : <span className="h-[46px] w-[58px] flex-none rounded-[10px] bg-[#e7e2d7]" />}
-                  <span className="min-w-0 flex-1">
-                    <b className="block truncate text-[15px] font-semibold">{p.title}</b>
-                    <small className="block truncate text-[13px] text-[#4b4740]">
-                      {[p.location, Number(p.bedrooms) > 0 && `${p.bedrooms} bed`, Number(p.bathrooms) > 0 && `${p.bathrooms} bath`, p.vendorCode].filter(Boolean).join(" · ")}
-                    </small>
-                  </span>
-                  {full && (priceOf(p) > 0 ? (
-                    <span className="grid flex-none justify-items-end leading-[1.2]">
-                      <b className="whitespace-nowrap font-heading text-[13.5px] font-extrabold tracking-[-.01em]">{chf(priceOf(p))}</b>
-                      <small className="text-[11px] font-semibold text-[#8a8478]">per week</small>
-                    </span>
-                  ) : (
-                    <b className="flex-none whitespace-nowrap text-[13px] font-bold text-[#8a8478]">Price on request</b>
-                  ))}
-                  <button type="button" onClick={() => removeSelected(p.id)} aria-label={`Remove ${p.title}`}
-                    className="grid h-9 w-9 flex-none place-items-center rounded-full text-[#8a8478] transition hover:bg-[#fbe3dc] hover:text-[#9a3412]">
-                    <X className="h-4 w-4" />
-                  </button>
-                </li>
-              ))}
-            </ul>
-          )}
-        </div>
-
-        {list.length > 0 && (
-          <div className="border-t border-[#e0dbd0] px-5 pb-[max(20px,env(safe-area-inset-bottom))] pt-4 sm:px-7 sm:pb-7">
-            {!link ? (
+          <form className="vform sendf !mt-0" noValidate onSubmit={(e) => { e.preventDefault(); send(); }}>
+            {wa ? (
               <>
-                <div className="mb-1.5 flex items-center justify-between gap-2">
-                  <span className="text-sm font-bold">Prepared for <small className="font-medium text-[#8a8478]">(optional)</small></span>
-                  <div className="flex rounded-full border border-[#b5ad9d] p-0.5 text-[13px] font-semibold" role="group" aria-label="Prepared for">
-                    {[["client", "Client"], ["delegation", "Delegation"]].map(([k, t]) => (
-                      <button key={k} type="button" aria-pressed={mode === k} onClick={() => setMode(k)}
-                        className={`rounded-full px-3 py-1 transition ${mode === k ? "bg-charcoal text-white" : "text-charcoal"}`}>{t}</button>
-                    ))}
-                  </div>
-                </div>
-                {mode === "client" ? (
-                  <input id="selFor" value={client} onChange={(e) => setClient(e.target.value.slice(0, 80))} placeholder="Client or company name"
-                    className="h-11 w-full rounded-xl border border-[#b5ad9d] bg-white px-3 text-[15px] outline-none focus:outline focus:outline-2 focus:outline-gold" />
-                ) : (
-                  <select value={delId} onChange={(e) => setDelId(e.target.value)} aria-label="Delegation"
-                    className="h-11 w-full cursor-pointer rounded-xl border border-[#b5ad9d] bg-white px-3 text-[15px] outline-none focus:outline focus:outline-2 focus:outline-gold">
-                    <option value="">{dels === null ? "Loading delegations…" : dels.length ? "Choose a delegation" : "No delegations yet"}</option>
-                    {(dels || []).map((d) => (
-                      <option key={d.id} value={d.id}>{d.name}{d.client_name ? ` · ${d.client_name}` : ""}</option>
-                    ))}
-                  </select>
-                )}
-                <label htmlFor="selTo" className="mb-1.5 mt-3 block text-sm font-bold">Send to <small className="font-medium text-[#8a8478]">(optional — WhatsApp number or e-mail)</small></label>
-                <input id="selTo" value={to} onChange={(e) => setTo(e.target.value.slice(0, 120))} placeholder="+41 79 123 45 67 or name@company.com"
-                  inputMode="email" autoComplete="off"
-                  className="h-11 w-full rounded-xl border border-[#b5ad9d] bg-white px-3 text-[15px] outline-none focus:outline focus:outline-2 focus:outline-gold" />
-                {err && <p className="mt-2 text-sm font-semibold text-[#b42318]" role="alert">{err}</p>}
-                <div className="mt-4 grid grid-cols-2 gap-2.5">
-                  <button type="button" onClick={() => sendVia("wa")} disabled={busy}
-                    className="inline-flex min-h-[46px] items-center justify-center gap-2 rounded-full bg-[#1f7a4f] px-4 text-[15px] font-bold text-white transition hover:bg-[#186641] disabled:opacity-60">
-                    <WaIcon /> WhatsApp
-                  </button>
-                  <button type="button" onClick={() => sendVia("gmail")} disabled={busy}
-                    className="inline-flex min-h-[46px] items-center justify-center gap-2 rounded-full border border-[#b5ad9d] bg-white px-4 text-[15px] font-bold text-charcoal transition hover:border-charcoal disabled:opacity-60">
-                    <Mail className="h-4 w-4 text-[#c5221f]" /> Gmail
-                  </button>
-                </div>
-                <div className="mt-2.5 flex items-center gap-2.5">
-                  <button type="button" onClick={() => { if (window.confirm("Remove all properties from Selected?")) clearSelected(); }}
-                    className="inline-flex min-h-[46px] items-center gap-1.5 rounded-full border border-[#b5ad9d] px-4 text-sm font-semibold hover:border-charcoal">
-                    <Trash2 className="h-4 w-4" /> Clear
-                  </button>
-                  <button type="button" onClick={make} disabled={busy}
-                    className="inline-flex min-h-[46px] flex-1 items-center justify-center gap-2 rounded-full bg-gold px-5 text-[15px] font-bold text-charcoal transition hover:bg-[#c7a25c] disabled:opacity-60">
-                    {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <Link2 className="h-4 w-4" />} Create link
-                  </button>
-                </div>
-                <p className="mt-2.5 text-xs text-[#8a8478]">Anyone with the link can see these properties for 90 days, without logging in. The house number stays hidden.</p>
+                <label htmlFor="sendTel">WhatsApp number <small>(optional)</small></label>
+                <input id="sendTel" type="tel" inputMode="tel" autoComplete="off" maxLength={24} placeholder="+41 79 000 00 00" value={tel} onChange={(e) => setTel(e.target.value)} />
               </>
             ) : (
               <>
-                <p className="mb-1.5 text-sm font-bold">Your link</p>
-                <div className="flex items-center gap-2 rounded-xl border border-[#b5ad9d] bg-white p-1.5 pl-3">
-                  <input readOnly value={link} onFocus={(e) => e.target.select()} className="min-w-0 flex-1 bg-transparent text-sm outline-none" />
-                  <button type="button" onClick={copy}
-                    className="inline-flex h-9 flex-none items-center gap-1.5 rounded-lg bg-charcoal px-3 text-sm font-semibold text-white">
-                    {copied ? <Check className="h-4 w-4" /> : <Copy className="h-4 w-4" />}{copied ? "Copied" : "Copy"}
-                  </button>
-                </div>
-                <div className="mt-3 grid grid-cols-3 gap-2">
-                  <a href={waUrl(link)} target="_blank" rel="noreferrer noopener"
-                    className="inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-full bg-[#1f7a4f] px-3 text-sm font-bold text-white"><WaIcon /> WhatsApp</a>
-                  <a href={gmailUrl(link)} target="_blank" rel="noreferrer noopener"
-                    className="inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-full border border-[#b5ad9d] px-3 text-sm font-semibold"><Mail className="h-4 w-4 text-[#c5221f]" /> Gmail</a>
-                  <button type="button"
-                    onClick={() => (navigator.share ? navigator.share({ title: subject, text: message(""), url: link }).catch(() => {}) : copy())}
-                    className="inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-full border border-[#b5ad9d] px-3 text-sm font-semibold"><Share2 className="h-4 w-4" /> Share</button>
-                </div>
-                <button type="button" onClick={() => setLink("")} className="mt-3 text-sm font-semibold text-[#765920] underline underline-offset-2">Make another link</button>
+                <label htmlFor="sendTo">Email address <small>(optional)</small></label>
+                <input id="sendTo" type="email" inputMode="email" autoComplete="off" maxLength={120} placeholder="client@example.com" value={mail} onChange={(e) => setMail(e.target.value)} />
+                {recent.length > 0 && !mail && (
+                  <div className="sendrec" aria-label="Recent addresses">{recent.map((x) => <button key={x} type="button" className="sendchip" onClick={() => setMail(x)}>{x}</button>)}</div>
+                )}
               </>
             )}
-          </div>
-        )}
-      </div>
-    </div>,
-    document.body
+            <div className="sendrow !mt-1">
+              <label className="vlab" htmlFor={mode === "client" ? "sendFor" : "sendDel"}>Prepared for <small>(optional)</small></label>
+              <div className="sendpick" role="group" aria-label="Prepared for">
+                {[["client", "Client"], ["delegation", "Delegation"]].map(([k, t]) => <button key={k} type="button" aria-pressed={mode === k} onClick={() => setMode(k)}>{t}</button>)}
+              </div>
+            </div>
+            {mode === "client" ? (
+              <input id="sendFor" maxLength={80} autoComplete="off" placeholder="Client or company name" value={client} onChange={(e) => setClient(e.target.value.replace(/[<>]/g, ""))} />
+            ) : (
+              <select id="sendDel" value={delId} onChange={(e) => setDelId(e.target.value)}>
+                <option value="">{dels === null ? "Loading delegations…" : dels.length ? "Choose a delegation" : "No delegations yet"}</option>
+                {(dels || []).map((d) => <option key={d.id} value={d.id}>{d.name}{d.client_name ? ` · ${d.client_name}` : ""}</option>)}
+              </select>
+            )}
+            <div className="sendrow !mt-1">
+              <label className="vlab" htmlFor="sendText">Message <small>(change anything you like)</small></label>
+              {edited != null && <button type="button" className="vtext !min-h-0 !p-0 !text-sm" onClick={() => setEdited(null)}>Start again</button>}
+            </div>
+            <textarea id="sendText" rows={9} maxLength={12000} value={text} onChange={(e) => setEdited(e.target.value)} />
+            <div className="sendchecks">
+              <label><input type="checkbox" checked={withLink} onChange={(e) => setWithLink(e.target.checked)} />Add a link with photos and details</label>
+              {full && <label><input type="checkbox" checked={prices} onChange={(e) => { setPrices(e.target.checked); setEdited(null); }} />Write the prices</label>}
+            </div>
+            {err && <p className="err" role="alert">{err}</p>}
+            <div className="wacts">
+              <button type="button" className="vpill" disabled={busy} onClick={copyAll}><Ic n="paste" />Copy text</button>
+              <button type="submit" className="vbtn gold" disabled={busy}><Ic n={wa ? "whatsapp" : "mail"} />{busy ? "Preparing…" : wa ? "Open WhatsApp" : "Open Gmail"}</button>
+            </div>
+            <div className="sendmore">
+              <button type="button" className="vtext wapdf" disabled={!!cat.busy} onClick={() => cat.make(list, title || `${list.length} selected`, title || "offer")}><Ic n="pdf" />{cat.busy ? `PDF… ${cat.busy}` : "Download the PDF to attach"}</button>
+              <button type="button" className="vtext wapdf" disabled={busy} onClick={onlyLink}><Ic n="link" />Only the link</button>
+            </div>
+            {link && (
+              <div className="sendlink"><input readOnly value={link} onFocus={(e) => e.target.select()} aria-label="Share link" /><button type="button" onClick={onlyLink}>Copy</button></div>
+            )}
+            <p className="pksm !mt-0">Anyone with the link can see these properties for 90 days, without logging in. They show the property name and town, not the full address.</p>
+            <button type="button" className="vtext !min-h-0 justify-self-start !text-sm" onClick={() => { if (window.confirm("Take all properties out?")) { clearSelected(); onClose(); } }}>Clear the list</button>
+          </form>
+        </>
+      )}
+    </Sheet>
   );
 }

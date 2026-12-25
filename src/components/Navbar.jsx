@@ -18,7 +18,7 @@ import {
   UserCog,
   ShieldCheck,
   MessageSquare,
-  LayoutDashboard, Inbox } from "lucide-react";
+  LayoutDashboard, Inbox, ConciergeBell, CalendarHeart, BookOpen, BedDouble, Mail } from "lucide-react";
 import Logo from "./Logo.jsx";
 import { useSaved } from "../context/SavedContext.jsx";
 import { useAuth } from "../context/AuthContext.jsx";
@@ -42,19 +42,32 @@ function MenuLink({ to, icon: Icon, children }) {
 const agentNavLinks = [
   { to: "/", label: "Home", end: true, icon: HomeIcon },
   { to: "/listings", label: "Properties", icon: Building2 },
+  { to: "/concierge", label: "Concierge", icon: ConciergeBell, wide: true },
+  { to: "/events", label: "Events", icon: CalendarHeart, wide: true },
   { to: "/agent/delegations", label: "Delegations", img: "/delegation-icon2.png" },
   { to: "/agent/bookings", label: "Bookings", icon: CalendarCheck },
   { to: "/agent/quotations", label: "Quotations", icon: FileText },
-  { to: "/wishlist", label: "Wishlist", icon: Heart },
 ];
 
 const adminNavLinks = [
   { to: "/", label: "Home", end: true, icon: HomeIcon },
   { to: "/listings", label: "Properties", icon: Building2 },
+  { to: "/concierge", label: "Concierge", icon: ConciergeBell, wide: true },
+  { to: "/events", label: "Events", icon: CalendarHeart, wide: true },
   { to: "/admin/delegations", label: "Delegations", img: "/delegation-icon2.png" },
   { to: "/admin/directory", label: "Property Table", icon: Table2 },
   { to: "/admin/bookings", label: "Bookings", icon: CalendarCheck },
-  { to: "/admin/report", label: "Report", icon: BarChart3 },
+  { to: "/admin/report", label: "Report", icon: BarChart3, mid: true },
+];
+
+// v35 service pages, in the account menu and in the phone menu
+const serviceLinks = [
+  { to: "/accommodations", label: "Accommodations", icon: BedDouble },
+  { to: "/concierge", label: "VIP Concierge", icon: ConciergeBell },
+  { to: "/events", label: "Events", icon: CalendarHeart },
+  { to: "/calendar", label: "Calendar", icon: CalendarDays },
+  { to: "/guides", label: "Guides", icon: BookOpen },
+  { to: "/contact", label: "Contact", icon: Mail },
 ];
 
 // Public navbar — same style and tone as the agent/admin bars
@@ -120,9 +133,9 @@ export default function Navbar() {
       <nav className="relative flex h-[58px] items-center justify-between pl-[18px] pr-3.5 md:h-[68px] md:pl-[22px] md:pr-3.5">
         <Logo />
 
-        <ul className="absolute left-1/2 hidden -translate-x-1/2 items-center gap-7 lg:flex">
+        <ul className="absolute left-1/2 hidden -translate-x-1/2 items-center gap-4 lg:flex xl:gap-6 min-[1440px]:static min-[1440px]:mx-auto min-[1440px]:translate-x-0 min-[1440px]:gap-5">
           {links.map((link) => (
-            <li key={link.label}>
+            <li key={link.label} className={link.wide ? "hidden min-[1440px]:block" : link.mid ? "hidden min-[1180px]:block" : ""}>
               <NavLink
                 to={link.to}
                 end={link.end}
@@ -134,7 +147,7 @@ export default function Navbar() {
                   }`
                 }
               >
-                <span className="flex items-center gap-1.5">
+                <span className="flex items-center gap-1.5 whitespace-nowrap">
                   {link.img && <img src={link.img} alt="" className="h-4 w-4 object-contain" />}
                   {link.icon && <link.icon className="h-4 w-4 text-gold" />}
                   {link.label}
@@ -202,6 +215,11 @@ export default function Navbar() {
                       {role === "vendor" && (
                         <MenuLink to="/vendor" icon={LayoutDashboard}>Vendor Portal</MenuLink>
                       )}
+                      {role !== "vendor" && (
+                        <div className="my-1.5 border-y border-charcoal/[0.06] py-1.5">
+                          {serviceLinks.map((l) => <MenuLink key={l.to} to={l.to} icon={l.icon}>{l.label}</MenuLink>)}
+                        </div>
+                      )}
                       <button
                         onClick={handleSignOut}
                         className="flex w-full items-center gap-3 px-4 py-2.5 text-sm text-charcoal/80 transition hover:bg-cloud hover:text-red-600"
@@ -252,7 +270,7 @@ export default function Navbar() {
               </Link>
               {user && <NotificationsBell />}
             </li>
-            {links.map((link) => (
+            {[...links.filter((l) => !l.wide), ...(user && role !== "vendor" ? serviceLinks : [])].map((link) => (
               <li key={link.label}>
                 <Link
                   to={link.to}

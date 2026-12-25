@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { Inbox, Check, X, Users, Calendar, Mail } from "lucide-react";
 import { supabase } from "../../lib/supabase.js";
+import SentOffers from "../../components/v35/SentOffers.jsx";
 import { decideProposal } from "../../services/booking.js";
 
 /** Admin — agent proposals awaiting approval. Approve → agent can generate the quotation. */
@@ -98,6 +99,8 @@ export default function AdminProposals() {
           Agents send delegation proposals here. Approve to let the agent generate the quotation.
         </p>
       </div>
+      <SentOffers />
+      <h2 className="mb-4 font-heading text-[21px] font-bold tracking-[-.025em] text-charcoal md:text-2xl">Proposals from agents</h2>
 
       {pending.length === 0 ? (
         <div className="card-luxe mb-8 flex items-center gap-3 p-8 text-charcoal/50">

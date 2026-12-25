@@ -18,7 +18,7 @@ export default function AdminMessages() {
     <div>
       <h1 className="mb-1 text-2xl font-semibold text-charcoal">Enquiries</h1>
       <p className="mb-6 text-sm text-charcoal/55">
-        Messages submitted through the contact form.
+        Service requests and messages from the website.
       </p>
 
       {!isSupabaseConfigured && (
@@ -45,13 +45,15 @@ export default function AdminMessages() {
                 </span>
               </div>
               <div className="mt-1 flex flex-wrap gap-4 text-sm text-charcoal/60">
-                <a
-                  href={`mailto:${m.email}`}
-                  className="flex items-center gap-1.5 hover:text-gold"
-                >
-                  <Mail className="h-3.5 w-3.5 text-gold" />
-                  {m.email}
-                </a>
+                {m.email && (
+                  <a
+                    href={`mailto:${m.email}`}
+                    className="flex items-center gap-1.5 hover:text-gold"
+                  >
+                    <Mail className="h-3.5 w-3.5 text-gold" />
+                    {m.email}
+                  </a>
+                )}
                 {m.phone && (
                   <a
                     href={`tel:${m.phone}`}
@@ -62,7 +64,7 @@ export default function AdminMessages() {
                   </a>
                 )}
               </div>
-              <p className="mt-3 text-sm leading-relaxed text-charcoal/70">
+              <p className="mt-3 whitespace-pre-line text-sm leading-relaxed text-charcoal/70">
                 {m.message}
               </p>
             </div>

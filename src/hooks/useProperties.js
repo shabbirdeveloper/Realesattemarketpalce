@@ -22,7 +22,7 @@ const _flagListeners = new Set();
 export function refreshPropertyStages() { _stageCache = null; _stagePromise = null; }
 /** Admin changed a status / Rare find → every screen shows it at once. */
 export function updatePropertyFlag(id, flag) {
-  _flagCache = { ...(_flagCache || {}), [id]: flag };
+  _flagCache = { ...(_flagCache || {}), [id]: { ...(_flagCache?.[id] || {}), ...flag } };
   _flagListeners.forEach((f) => f(_flagCache));
 }
 
@@ -115,6 +115,7 @@ export function useProperties() {
         stage,
         saleStatus: sale,
         rareFind: !!f?.rare && stage !== "reserved" && stage !== "sold" && stage !== "booked",
+        notice: f?.notice || "", // short line from the admin, e.g. "High in demand"
         rareOn: !!f?.rare, // the admin's switch, even while it is not shown
         highDemand: !!(hot && hot.has(p.id)),
       };

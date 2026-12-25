@@ -163,7 +163,7 @@ export default function PropertyCard({ property, variant = "grid", stage = null 
       </Link>
 
       {/* status (+ Rare find, admin Edit) */}
-      <div className="absolute left-3 top-3 flex flex-col items-start gap-1.5">
+      <div data-tags className="absolute left-3 top-3 flex flex-col items-start gap-1.5">
         {p.stage && <StageBadge stage={p.stage} />}
         {p.rareFind && (
           <span title="Rare find! This place is usually booked"
@@ -231,6 +231,7 @@ export default function PropertyCard({ property, variant = "grid", stage = null 
         <span className="text-[16.5px] font-semibold text-[#765920]">{DATES}</span>
       </div>
       <p className="mt-1.5 truncate text-[16.5px] text-[#4b4740]">{sub}</p>
+      {p.notice && <p className="mt-1.5 text-[14.5px] font-semibold text-[#8f5a0a]">{p.notice}</p>}
       {full && p.price && (
         <p className="mt-1 text-[15px] font-bold text-charcoal">{/on request/i.test(p.price) ? "Price on request" : p.price}</p>
       )}

@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { FileText, Share2 } from "lucide-react";
 import { useAuth } from "../../context/AuthContext.jsx";
+import SentOffers from "../../components/v35/SentOffers.jsx";
 import { listQuotations, createShareLink, revokeShareLink, chf } from "../../services/booking.js";
 
 export default function AgentQuotations() {
@@ -28,18 +29,19 @@ export default function AgentQuotations() {
   if (!authLoading && !agent)
     return <div className="p-8"><div className="card-luxe p-10 text-center text-charcoal/60">
       Agent profile not found — please ask the admin to approve your account.</div></div>;
-  if (!rows) return <div className="p-8 text-charcoal/50">Loading…</div>;
 
   return (
     <div className="p-6 lg:p-8">
-      <h1 className="mb-6 font-serif text-2xl font-bold text-charcoal">Quotations</h1>
+      <h1 className="mb-6 font-serif text-[clamp(30px,4vw,48px)] font-extrabold tracking-[-.025em] text-charcoal">Quotations</h1>
+      <SentOffers />
+      <h2 className="mb-[18px] font-heading text-[21px] font-bold tracking-[-.025em] text-charcoal md:text-2xl">Your quotations</h2>
       {lastUrl && (
         <div className="mb-4 flex flex-wrap items-center gap-3 rounded-xl bg-gold/10 p-4 text-sm">
           <span><b>Private link copied:</b> <code className="break-all text-xs">{lastUrl}</code></span>
           {lastPdf && <Link to={lastPdf} className="btn-gold px-3 py-1 text-xs">Open PDF with clickable links</Link>}
         </div>
       )}
-      {rows.length === 0 ? (
+      {!rows ? <p className="text-charcoal/50">Loading…</p> : rows.length === 0 ? (
         <div className="card-luxe p-10 text-center text-charcoal/55">
           No quotations yet — generate one from a delegation.
         </div>

@@ -15,8 +15,11 @@ import {
   Map as MapIcon,
   Camera,
   ArrowUpDown,
+  AlignJustify,
 } from "lucide-react";
 import PropertyCard from "../components/PropertyCard.jsx";
+import StageBadge from "../components/StageBadge.jsx";
+import { congressKm, walkMin, plural } from "../utils/homes.js";
 import PropertyCardSkeleton from "../components/PropertyCardSkeleton.jsx";
 import PriceRangeSlider from "../components/PriceRangeSlider.jsx";
 import MultiSelectCombo from "../components/MultiSelectCombo.jsx";
@@ -40,6 +43,12 @@ import { NEXT_WEF } from "../services/propertyFlags.js";
 import { ACTIVE_LOCATIONS, matchesLocation } from "../config/locations.js";
 import { imgUrl } from "../utils/media.js";
 import { SearchResults, findProperties } from "../components/NavbarSearch.jsx";
+import Ic from "../components/v35/Ic.jsx";
+import CompactList from "../components/v35/CompactList.jsx";
+import SelectBar from "../components/v35/SelectBar.jsx";
+import { ServiceRow } from "../components/v35/ServiceParts.jsx";
+import { useOfferFlow, useRequestPaste } from "../hooks/useOfferFlow.jsx";
+import { useSelected, addSelected, removeSelected, MAX_SELECTED } from "../utils/selection.js";
 
 /* ============================================================
    Home — "Version C" layout:
@@ -283,9 +292,28 @@ export default function PropertyBrowser({ withHero = true, syncUrl = false, titl
   const { saved } = useSaved();
   const savedOnly = syncUrl && searchParams.get("saved") === "1";
   const navigate = useNavigate();
-  const { user } = useAuth();
+  const { user, role } = useAuth();
   const { full } = useFullAccess();
   const { properties, loading } = useProperties();
+  // v35: select properties → one offer; paste a client's message → matching homes
+  const canOffer = role === "admin" || role === "agent";
+  const flow = useOfferFlow({ onSent: () => setPicking(false) });
+  useRequestPaste(canOffer && full, flow.ask);
+  const [picking, setPicking] = useState(false);
+  const selected = useSelected();
+  const inSel = useMemo(() => new Set(selected), [selected]);
+  const selectedList = useMemo(() => { const m = new Map(properties.map((p) => [p.id, p])); return selected.map((id) => m.get(id)).filter(Boolean); }, [selected, properties]);
+  const pick = (id) => {
+    if (inSel.has(id)) return removeSelected(id);
+    if (selected.length >= MAX_SELECTED) return alert(`At most ${MAX_SELECTED} properties at once.`);
+    addSelected([id]);
+  };
+  useEffect(() => {
+    if (!picking) return;
+    const k = (e) => { if (e.key === "Escape" && !document.querySelector("[role=dialog]")) setPicking(false); };
+    document.addEventListener("keydown", k);
+    return () => document.removeEventListener("keydown", k);
+  }, [picking]);
 
   const [filters, setFilters] = useState(() => (syncUrl ? paramsToFilters(searchParams) : { ...defaultFilters }));
   // Arriving with a new query string (category link, navbar…) re-applies it
@@ -313,7 +341,14 @@ export default function PropertyBrowser({ withHero = true, syncUrl = false, titl
   const clear = () => setFilters({ ...defaultFilters, sort: filters.sort });
 
   const [view, setView] = useState(() => localStorage.getItem("sp_view") || "grid");
-  const switchView = (v) => { setView(v); localStorage.setItem("sp_view", v); };
+  const switchView = (v) => { setView(v); localStorage.setItem("sp_view", v); if (v === "compact" || v === "map") setPicking(false); };
+  const cardOf = (p, variant) => (picking ? (
+    <div key={p.id} role="checkbox" tabIndex={0} aria-checked={inSel.has(p.id)} aria-label={`Select ${p.title}`} className="pickwrap"
+      onClick={() => pick(p.id)} onKeyDown={(e) => { if (e.key === " " || e.key === "Enter") { e.preventDefault(); pick(p.id); } }}>
+      <PropertyCard property={p} variant={variant} />
+      <span className="seltick" aria-hidden="true"><Ic n="tick" /></span>
+    </div>
+  ) : <PropertyCard key={p.id} property={p} variant={variant} />);
   const [drawer, setDrawer] = useState(false);
   const staysRef = useRef(null);
   const toStays = () => staysRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
@@ -332,7 +367,7 @@ export default function PropertyBrowser({ withHero = true, syncUrl = false, titl
     const io = new IntersectionObserver((e) => e[0].isIntersecting && setShown((n) => n + PAGE), { rootMargin: "600px" });
     io.observe(el);
     return () => io.disconnect();
-  }, [shown, results]);
+  }, [shown, results, view]);
 
   const visible = useMemo(() => properties.filter((p) => !isHidden(p)), [properties]);
   const counts = useMemo(() => {
@@ -405,6 +440,9 @@ export default function PropertyBrowser({ withHero = true, syncUrl = false, titl
     const byId = new Map(visible.map((p) => [p.id, p]));
     return photo.ids.map((id) => byId.get(id)).filter(Boolean);
   }, [photo, visible]);
+  // v35: a picture dropped on the search box, or pasted while it is open, starts the photo search
+  const [dragging, setDragging] = useState(false);
+  const imageOf = (dt) => [...(dt?.files || [])].find((f) => f.type.startsWith("image/"));
   const showDrop = !!user && focused && (filters.keyword.trim().length > 0 || !!photo);
 
   /* ---------- hero slideshow (featured properties, signed-in only) ---------- */
@@ -477,11 +515,25 @@ export default function PropertyBrowser({ withHero = true, syncUrl = false, titl
 
             {featured.length > 0 && (
               <div className="grid min-w-0 justify-items-start gap-3.5 md:justify-items-end">
-                <div className="flex min-h-[44px] items-center gap-2.5">
+                {/* v35: the featured property as a card (computers) */}
+                {(() => {
+                  const p = current || featured[0], km = congressKm(p);
+                  return (
+                    <Link key={p.id} to={`/property/${p.slug}`} className="hcard group">
+                      <img src={imgUrl(p.gallery[0], 800)} alt="" />
+                      <span className="hcin">
+                        <b>{p.title}</b>
+                        <small>{[p.location, Number(p.bedrooms) > 0 && plural(Number(p.bedrooms), "bedroom"), km != null && `${walkMin(km)} min walk to Congress`].filter(Boolean).join(" · ")}</small>
+                      </span>
+                      <StageBadge stage={p.stage || "available"} className="absolute left-3 top-3" />
+                    </Link>
+                  );
+                })()}
+                <div className="flex min-h-[44px] items-center gap-2.5 min-[961px]:order-last">
                   {current && (
                     <Link
                       to={`/property/${current.slug}`}
-                      className="flex min-h-[44px] min-w-0 items-center gap-3 rounded-full bg-[#141311b8] py-1.5 pl-5 pr-4 text-[15px] text-white"
+                      className="flex min-h-[44px] min-w-0 items-center gap-3 rounded-full bg-[#141311b8] min-[961px]:hidden py-1.5 pl-5 pr-4 text-[15px] text-white"
                     >
                       <b className="truncate">{current.title}</b>
                       <ChevronRight className="h-4 w-4 shrink-0" />
@@ -531,7 +583,11 @@ export default function PropertyBrowser({ withHero = true, syncUrl = false, titl
             toStays();
           }}
           aria-label="Find your stay"
-          className={`relative z-10 mx-auto ${withHero ? "-mt-[42px] md:-mt-[86px]" : ""} w-[calc(100%-40px)] max-w-[1180px] animate-fadeUp rounded-[24px] border border-[#e0dbd0] bg-[#fcfbf7] px-2.5 pb-1.5 pt-2.5 shadow-[0_18px_50px_#1a1a1a26] md:w-[min(1180px,calc(100%-64px))] md:rounded-[26px] md:px-3 md:pt-3`}
+          onPaste={(e) => { const f = user && imageOf(e.clipboardData); if (f) { e.preventDefault(); pickPhoto(f); } }}
+          onDragOver={(e) => { if (user && [...(e.dataTransfer?.types || [])].includes("Files")) { e.preventDefault(); setDragging(true); } }}
+          onDragLeave={() => setDragging(false)}
+          onDrop={(e) => { setDragging(false); if (!user || !e.dataTransfer?.files?.length) return; e.preventDefault(); const f = imageOf(e.dataTransfer); if (f) pickPhoto(f); }}
+          className={`${dragging ? "outline-dashed outline-[3px] outline-offset-4 outline-gold" : ""} relative z-10 mx-auto ${withHero ? "-mt-[42px] md:-mt-[86px]" : ""} w-[calc(100%-40px)] max-w-[1180px] animate-fadeUp rounded-[24px] border border-[#e0dbd0] bg-[#fcfbf7] px-2.5 pb-1.5 pt-2.5 shadow-[0_18px_50px_#1a1a1a26] md:w-[min(1180px,calc(100%-64px))] md:rounded-[26px] md:px-3 md:pt-3`}
         >
           <div className="grid grid-cols-2 items-stretch lg:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)_minmax(0,1fr)_minmax(0,1fr)_auto]">
             {/* Search with live results */}
@@ -567,7 +623,7 @@ export default function PropertyBrowser({ withHero = true, syncUrl = false, titl
                   <button
                     type="button"
                     onClick={(e) => { e.preventDefault(); e.stopPropagation(); photoInput.current?.click(); }}
-                    title="Search by photo — upload a picture to find its property"
+                    title="Search by photo: click, paste or drop a picture"
                     aria-label="Search by photo"
                     className="absolute right-2 top-1/2 grid h-9 w-9 -translate-y-1/2 place-items-center rounded-full border border-[#e0dbd0] bg-white text-charcoal transition hover:border-gold hover:text-gold"
                   >
@@ -578,7 +634,7 @@ export default function PropertyBrowser({ withHero = true, syncUrl = false, titl
               {/* Same results box as the navbar search: list + hover preview
                   (Add to Delegation / PDF / View) + Download all as PDF */}
               {showDrop && (
-                <div className="absolute left-0 right-0 top-full z-30 mt-2 flex h-[calc(100dvh-230px)] min-h-[320px] flex-col overflow-hidden rounded-[22px] border border-[#e0dbd0] bg-[#fcfbf7] text-left shadow-[0_18px_50px_#1a1a1a40] lg:right-auto lg:w-[min(920px,calc(100vw-64px))]">
+                <div className="absolute left-0 right-0 top-full z-30 mt-2 flex h-[calc(100dvh-230px)] min-h-[320px] flex-col overflow-hidden rounded-[22px] border border-[#e0dbd0] bg-[#fcfbf7] text-left shadow-[0_18px_50px_#1a1a1a40] lg:right-auto lg:w-[min(1154px,calc(100vw-90px))]">
                   {photo && !filters.keyword.trim() ? (
                     <>
                       <div className="flex shrink-0 items-center gap-3 border-b border-[#e0dbd0] px-4 py-2.5">
@@ -677,10 +733,21 @@ export default function PropertyBrowser({ withHero = true, syncUrl = false, titl
                 </select>
               </label>
             </div>
+            {canOffer && full && (
+              <button
+                type="button"
+                onClick={() => flow.ask()}
+                title="Paste a client's WhatsApp or email and see the homes that fit"
+                className="flex min-h-[44px] flex-1 items-center justify-center gap-2 border-r border-[#e0dbd0] px-2 text-sm font-semibold hover:underline hover:underline-offset-4 md:ml-auto md:flex-none md:border-0 md:px-0"
+              >
+                <Ic n="ask" className="h-5 w-5 fill-none stroke-current stroke-2" />
+                Client request
+              </button>
+            )}
             <button
               type="button"
               onClick={() => (user ? setDrawer(true) : navigate("/agent/login"))}
-              className="flex min-h-[44px] items-center gap-2 px-4 text-sm font-semibold hover:underline hover:underline-offset-4 md:ml-auto md:px-0"
+              className={`flex min-h-[44px] items-center justify-center gap-2 px-2 text-sm font-semibold hover:underline hover:underline-offset-4 md:px-0 ${canOffer && full ? "flex-1 md:flex-none" : "md:ml-auto"}`}
             >
               <SlidersHorizontal className="h-[18px] w-[18px]" />
               More filters
@@ -691,6 +758,8 @@ export default function PropertyBrowser({ withHero = true, syncUrl = false, titl
           </div>
         </form>
       </section>
+
+      {withHero && user && role !== "vendor" && <ServiceRow />}
 
       {/* Properties page opened without login: just a private notice */}
       {!withHero && !user && (
@@ -711,11 +780,17 @@ export default function PropertyBrowser({ withHero = true, syncUrl = false, titl
           <div className="min-w-0">
             <h2 className="text-[clamp(26px,3vw,38px)] font-bold tracking-[-0.025em]">{savedOnly ? "Saved Properties" : title}</h2>
             <span className="mt-3 block h-[2px] w-16 bg-gold" />
-          </div>
-          {user && (
-            <span className="shrink-0 whitespace-nowrap pb-1 font-semibold text-charcoal/60">
+            <span className="mt-2.5 block whitespace-nowrap text-[15px] font-medium text-[#625d54] md:text-base">
               {loading ? "Loading…" : `${results.length} ${results.length === 1 ? "property" : "properties"}`}
             </span>
+          </div>
+          {canOffer && !loading && (
+            <div className="v35 flex shrink-0 gap-2">
+              <button type="button" className="vpill selbtn lg:!hidden" aria-pressed={view === "compact"} onClick={() => switchView(view === "compact" ? "grid" : "compact")}><Ic n="compact" /><span>Compact</span></button>
+              {view !== "compact" && view !== "map" && (
+                <button type="button" className="vpill selbtn" aria-pressed={picking} onClick={() => setPicking(!picking)}><Ic n="pick" /><span>{picking ? "Done" : "Select"}</span></button>
+              )}
+            </div>
           )}
         </div>
 
@@ -740,7 +815,7 @@ export default function PropertyBrowser({ withHero = true, syncUrl = false, titl
                 Filters
                 {active > 0 && <b className="min-w-[20px] rounded-full bg-[#765920] px-1 text-center text-xs leading-5 text-white">{active}</b>}
               </button>
-              <label className="flex min-w-0 flex-1 items-center gap-2.5 rounded-full border border-[#b5ad9d] bg-[#fcfbf7] pl-[18px] pr-2 text-sm font-semibold text-charcoal/60 focus-within:border-charcoal lg:max-w-xs lg:flex-none">
+              <label className={`${view === "compact" ? "hidden" : "flex"} min-w-0 flex-1 items-center gap-2.5 rounded-full border border-[#b5ad9d] bg-[#fcfbf7] pl-[18px] pr-2 text-sm font-semibold text-charcoal/60 focus-within:border-charcoal lg:max-w-xs lg:flex-none`}>
                 Sort by
                 <select
                   value={filters.sort}
@@ -760,7 +835,7 @@ export default function PropertyBrowser({ withHero = true, syncUrl = false, titl
                 {view === "map" ? "List" : "Map"}
               </button>
               <div className="ml-auto hidden rounded-full bg-mist p-1 lg:flex" role="group" aria-label="Layout">
-                {[["list", ListIcon, "List"], ["grid", LayoutGrid, "Grid"], ["map", MapIcon, "Map"]].map(([v, Icon, t]) => (
+                {[["list", ListIcon, "List"], ["grid", LayoutGrid, "Grid"], ["compact", AlignJustify, "Compact"], ["map", MapIcon, "Map"]].map(([v, Icon, t]) => (
                   <button
                     key={v}
                     type="button"
@@ -798,27 +873,35 @@ export default function PropertyBrowser({ withHero = true, syncUrl = false, titl
               </div>
             ) : view === "map" ? (
               <PropertyMap properties={results} showPrice={full} />
+            ) : view === "compact" ? (
+              <CompactList properties={results} all={visible} />
             ) : view === "list" ? (
               <div className="space-y-5">
-                {results.slice(0, shown).map((p) => <PropertyCard key={p.id} property={p} variant="list" />)}
+                {results.slice(0, shown).map((p) => cardOf(p, "list"))}
               </div>
             ) : (
               <div className="grid grid-cols-1 gap-x-9 gap-y-10 sm:grid-cols-2 lg:gap-y-16">
-                {results.slice(0, shown).map((p) => <PropertyCard key={p.id} property={p} />)}
+                {results.slice(0, shown).map((p) => cardOf(p, "grid"))}
               </div>
             )}
 
-            {user && !loading && view !== "map" && shown < results.length && (
-              <div ref={moreRef} className="flex justify-center py-8">
-                <button type="button" onClick={() => setShown((n) => n + PAGE)} className="btn-outline px-6 py-2.5 text-sm">
-                  Show more ({results.length - shown})
-                </button>
+            {user && !loading && view !== "map" && view !== "compact" && shown < results.length && (
+              <div ref={moreRef} className="v35">
+                <div className="gmore">
+                  <p>Showing {shown} of {results.length} properties</p>
+                  <button type="button" onClick={() => setShown((n) => n + PAGE)} className="vpill">Show {Math.min(PAGE, results.length - shown)} more</button>
+                </div>
               </div>
             )}
           </div>
         </div>
       </section>
       )}
+
+      {canOffer && !flow.open && !showDrop && (picking || (view === "compact" && selectedList.length > 0)) && (
+        <SelectBar list={selectedList} onSend={() => flow.send()} onOff={picking ? () => setPicking(false) : null} />
+      )}
+      {flow.ui}
 
       {/* ================= FILTER DRAWER (phones / tablets / More filters) ================= */}
       {drawer && user && (

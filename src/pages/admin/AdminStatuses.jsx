@@ -1,11 +1,12 @@
 import { useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
-import { Search, Info, ChevronLeft, ChevronRight, Check, Download, Loader2, X } from "lucide-react";
+import { Search, Info, ChevronLeft, ChevronRight, Check, Download, Loader2, X, Pencil } from "lucide-react";
 import { useProperties, updatePropertyFlag } from "../../hooks/useProperties.js";
 import StageBadge from "../../components/StageBadge.jsx";
 import { imgUrl } from "../../utils/media.js";
-import { SALE_STATUS, ORDER, NEXT_WEF, canMove, setSaleStatus, setRareFind } from "../../services/propertyFlags.js";
+import { SALE_STATUS, ORDER, NEXT_WEF, NOTICES, canMove, setSaleStatus, setRareFind, setNotice } from "../../services/propertyFlags.js";
 import { listPropertyReports, deletePropertyReport } from "../../services/propertyReports.js";
+import Sheet from "../../components/v35/Sheet.jsx";
 import { ReportRow } from "./AdminPropertyReports.jsx";
 import { plural } from "../../utils/reports.jsx";
 
@@ -53,7 +54,7 @@ const pill = "inline-flex min-h-[42px] items-center justify-center gap-1.5 round
 const goldBtn = "inline-flex min-h-[46px] items-center justify-center gap-1.5 rounded-full bg-gold px-5 text-[15px] font-bold text-charcoal transition hover:bg-[#c7a25c] disabled:opacity-60";
 const darkBtn = "inline-flex min-h-[46px] items-center justify-center gap-1.5 rounded-full bg-charcoal px-5 text-[15px] font-bold text-white transition hover:bg-black disabled:opacity-60";
 
-function StatusCard({ p, busy, onMove, onRare }) {
+function StatusCard({ p, busy, onMove, onRare, onNotice }) {
   const s = p.saleStatus || "available";
   const i = ORDER.indexOf(s);
   const back = i > 0 ? ORDER[i - 1] : null;
@@ -118,7 +119,31 @@ function StatusCard({ p, busy, onMove, onRare }) {
         </span>
         <Link to={`/property/${p.slug}`} className="ml-auto font-semibold text-charcoal underline underline-offset-2">View</Link>
       </div>
+      <div className="flex items-center justify-between gap-3 border-t border-[#e0dbd0] pt-4 text-[14.5px]">
+        <span className="min-w-0 break-words text-[#4b4740]">{p.notice ? <>Notice: <b className="text-charcoal">{p.notice}</b></> : "No notice"}</span>
+        <button type="button" className={`${pill} flex-none`} disabled={busy} onClick={() => onNotice(p)}><Pencil className="h-4 w-4" />Notice</button>
+      </div>
     </article>
+  );
+}
+
+/** One short line under the status, for agents (v35). */
+function NoticeSheet({ p, onClose, onSave }) {
+  const known = !p.notice || NOTICES.includes(p.notice);
+  const [pick, setPick] = useState(known ? p.notice || "" : null);
+  const [own, setOwn] = useState(known ? "" : p.notice);
+  return (
+    <Sheet title="Notice on this property" onClose={onClose}>
+      <p className="vcount">{p.title}. Agents see the notice on the property.</p>
+      <div className="vnotes">
+        {["", ...NOTICES].map((n) => (
+          <label key={n || "none"}><input type="radio" name="vn" checked={pick === n && !own} onChange={() => { setPick(n); setOwn(""); }} /><span>{n || "No notice"}</span></label>
+        ))}
+      </div>
+      <label htmlFor="vnOwn" className="text-[14px] font-semibold">Or your own words</label>
+      <input id="vnOwn" maxLength={90} value={own} onChange={(e) => { setOwn(e.target.value); if (e.target.value) setPick(null); else setPick(""); }} />
+      <button type="button" className="vbtn gold wide" onClick={() => onSave(own.trim() || pick || "")}>Save notice</button>
+    </Sheet>
   );
 }
 
@@ -147,6 +172,7 @@ export default function AdminStatuses() {
   const [busy, setBusy] = useState(null); // property id
   const [sold, setSold] = useState(null); // property waiting for "payment received"
   const [paid, setPaid] = useState(false);
+  const [note, setNote] = useState(null); // property whose notice is being edited
   const [toast, setToast] = useState("");
   const [reports, setReports] = useState([]);
 
@@ -189,6 +215,20 @@ export default function AdminStatuses() {
       const f = await setRareFind(p.id, on);
       updatePropertyFlag(p.id, { status: f.status, rare: f.rare });
       setToast(on ? `${p.title}: Rare find on` : `${p.title}: Rare find off`);
+    } catch (e) {
+      setToast(e.message || "Could not save.");
+    } finally {
+      setBusy(null);
+    }
+  };
+
+  const saveNotice = async (p, text) => {
+    setBusy(p.id);
+    setNote(null);
+    try {
+      const f = await setNotice(p.id, text);
+      updatePropertyFlag(p.id, f);
+      setToast(f.notice ? `${p.title}: notice saved` : `${p.title}: notice removed`);
     } catch (e) {
       setToast(e.message || "Could not save.");
     } finally {
@@ -263,7 +303,7 @@ export default function AdminStatuses() {
         <>
           <div className="grid gap-[18px] [grid-template-columns:repeat(auto-fill,minmax(min(100%,420px),1fr))]">
             {list.slice(0, shown).map((p) => (
-              <StatusCard key={p.id} p={p} busy={busy === p.id} onMove={onMove} onRare={onRare} />
+              <StatusCard key={p.id} p={p} busy={busy === p.id} onMove={onMove} onRare={onRare} onNotice={setNote} />
             ))}
           </div>
           {list.length > shown && (
@@ -301,6 +341,8 @@ export default function AdminStatuses() {
           </div>
         </div>
       )}
+
+      {note && <NoticeSheet p={note} onClose={() => setNote(null)} onSave={(t) => saveNotice(note, t)} />}
 
       {toast && (
         <div role="status" className="fixed bottom-6 left-1/2 z-[90] -translate-x-1/2 rounded-full bg-charcoal px-5 py-3 text-sm font-semibold text-white shadow-lift">
