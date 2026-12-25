@@ -13,3 +13,5 @@ dist-ssr
 *.exe
 !.env.example
 scripts/migrate-images-failed.txt
+scripts/repair-grey-photos-report.txt
+scripts/grey-photos-list.txt
