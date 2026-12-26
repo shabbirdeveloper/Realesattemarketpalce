@@ -1,7 +1,8 @@
+import DelegationIcon from "../../components/DelegationIcon.jsx";
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import {
-  Briefcase, CalendarCheck, FileText, Tag, Building2, Plus,
+  CalendarCheck, FileText, Tag, Building2, Plus,
   ArrowRight, Clock, TrendingUp, Search,
 } from "lucide-react";
 import { useAuth } from "../../context/AuthContext.jsx";
@@ -71,7 +72,7 @@ export default function AgentHome() {
     .slice(0, 5);
 
   const stats = [
-    { icon: Briefcase, label: "Active Delegations", value: activeDels.length, to: "/agent/delegations" },
+    { icon: DelegationIcon, label: "Active Delegations", value: activeDels.length, to: "/agent/delegations" },
     { icon: Building2, label: "Selected Properties", value: selectedCount, to: "/agent/delegations" },
     { icon: CalendarCheck, label: "Confirmed Bookings", value: confirmed.length, to: "/agent/bookings" },
     { icon: Tag, label: "Pending Price Requests", value: pendingPr.length, to: "/agent/price-requests" },
@@ -191,7 +192,7 @@ export default function AgentHome() {
               return (
                 <Link key={x.id} to={`/agent/delegations/${x.id}`}
                   className="flex flex-wrap items-center gap-3 px-5 py-3 text-sm hover:bg-cloud">
-                  <Briefcase className="h-4 w-4 text-gold" />
+                  <DelegationIcon className="h-4 w-4 text-gold" />
                   <span className="min-w-[140px] flex-1 font-semibold text-charcoal">{x.name}</span>
                   {x.arrival && <span className="text-charcoal/50">{x.arrival} → {x.departure}</span>}
                   <span className="rounded-full bg-cloud px-2.5 py-0.5 text-[11px] font-bold text-charcoal/60">{sel} selected</span>

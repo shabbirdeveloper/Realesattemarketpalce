@@ -1,9 +1,10 @@
+import DelegationIcon from "./DelegationIcon.jsx";
 import { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
 import { refreshPropertyStages } from "../hooks/useProperties.js";
 import { displayLogin } from "../utils/username.js";
 import { Link, useNavigate } from "react-router-dom";
-import { Briefcase, X, Check, Plus } from "lucide-react";
+import { X, Check, Plus } from "lucide-react";
 import { useAuth } from "../context/AuthContext.jsx";
 import { supabase } from "../lib/supabase.js";
 import {
@@ -48,11 +49,11 @@ export default function AddToDelegationButton({ property, variant = "icon", clas
       ) : variant === "icon" ? (
         <button onClick={onClick} aria-label="Add to delegation"
           className={`flex h-10 w-10 items-center justify-center rounded-full bg-white/95 text-charcoal shadow-soft transition hover:scale-110 hover:text-gold ${className}`}>
-          <img loading="lazy" src="/delegation-icon2.png" alt="" className="h-5 w-5 object-contain" />
+          <DelegationIcon className="h-[22px] w-[22px]" />
         </button>
       ) : (
         <button onClick={onClick} className={`${requestBook ? "btn-gold" : "btn-outline"} ${className}`}>
-          {!requestBook && <img loading="lazy" src="/delegation-icon2.png" alt="" className="h-4 w-4 shrink-0 object-contain sm:h-5 sm:w-5" />}
+          {!requestBook && <DelegationIcon className="h-[18px] w-[18px] shrink-0 sm:h-5 sm:w-5" />}
           {/* short labels on mobile so 3 buttons fit one line */}
           <span className="sm:hidden">{requestBook ? "Request" : "Delegation"}</span>
           <span className="hidden sm:inline">{requestBook ? "Request Book" : "Add to Delegation"}</span>
@@ -77,7 +78,7 @@ export default function AddToDelegationButton({ property, variant = "icon", clas
 
             {mode === "auth" && (
               <div className="p-6 text-center">
-                <img loading="lazy" src="/delegation-icon2.png" alt="" className="mx-auto h-12 w-12 object-contain" />
+                <DelegationIcon bold={false} className="mx-auto h-14 w-14 text-gold" />
                 <p className="mt-4 text-sm leading-relaxed text-charcoal/65">
                   Sign in with your agent account to manage delegation bookings.
                 </p>
@@ -292,7 +293,7 @@ function Picker({ property, agent, onDone, adminLinks = false, autoSend = false 
               <div key={d.id}
                 className={`flex items-center gap-3 rounded-xl border px-4 py-3 ${
                   already ? "border-gold/40 bg-gold/5" : "border-charcoal/10 bg-white"}`}>
-                <img loading="lazy" src="/delegation-icon2.png" alt="" className="h-6 w-6 shrink-0 object-contain" />
+                <DelegationIcon className="h-6 w-6 shrink-0 text-gold" />
                 <div className="min-w-0 flex-1">
                   <p className="truncate text-sm font-bold text-charcoal">{d.name}</p>
                   <p className="truncate text-xs text-charcoal/50">

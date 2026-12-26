@@ -1,3 +1,4 @@
+import DelegationIcon from "./DelegationIcon.jsx";
 import { createPortal } from "react-dom";
 import { NavLink } from "react-router-dom";
 import {
@@ -11,10 +12,6 @@ import { useAuth } from "../context/AuthContext.jsx";
  */
 export default function MobileTabBar() {
   const { user, role } = useAuth();
-
-  const DelegationIcon = ({ className }) => (
-    <img src="/delegation-icon2.png" alt="" className={className} />
-  );
 
   let tabs;
   if (role === "admin") {
@@ -72,7 +69,7 @@ export default function MobileTabBar() {
                 }`
               }
             >
-              <Icon className="h-5 w-5" />
+              <Icon className={Icon === DelegationIcon ? "-my-0.5 h-6 w-6" : "h-5 w-5"} />
               {label}
             </NavLink>
           ))}

@@ -1,5 +1,6 @@
+import DelegationIcon from "../../components/DelegationIcon.jsx";
 import { useEffect, useState } from "react";
-import { Briefcase, ChevronDown, Link2Off, FileText } from "lucide-react";
+import { ChevronDown, Link2Off, FileText } from "lucide-react";
 import { Link } from "react-router-dom";
 import { supabase } from "../../lib/supabase.js";
 import { chf, revokeShareLink } from "../../services/booking.js";
@@ -64,7 +65,7 @@ export default function AdminDelegations() {
               <div key={d.id} className="card-luxe overflow-hidden">
                 <button onClick={() => setOpen(expanded ? null : d.id)}
                   className="flex w-full flex-wrap items-center gap-3 px-5 py-4 text-left hover:bg-cloud">
-                  <Briefcase className="h-5 w-5 text-gold" />
+                  <DelegationIcon className="h-5 w-5 text-gold" />
                   <div className="min-w-[180px] flex-1">
                     <p className="font-bold text-charcoal">{d.name}</p>
                     <p className="text-xs text-charcoal/50">

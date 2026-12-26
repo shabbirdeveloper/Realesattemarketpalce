@@ -1,3 +1,4 @@
+import DelegationIcon from "../DelegationIcon.jsx";
 import { useEffect, useState } from "react";
 import { useNavigate, Link } from "react-router-dom";
 import Ic from "./Ic.jsx";
@@ -188,7 +189,7 @@ export default function PropertyPeek({ property, onOpen, tick = null }) {
 
       <div className="pkfoot">
         {tick}
-        <AddToDelegationButton property={p} variant="custom" label={`Add to a delegation: ${p.title}`} className="vbtn soft"><Ic n="guests" />Add to delegation</AddToDelegationButton>
+        <AddToDelegationButton property={p} variant="custom" label={`Add to a delegation: ${p.title}`} className="vbtn soft"><DelegationIcon className="!h-[21px] !w-[21px]" />Add to delegation</AddToDelegationButton>
         {full && <button type="button" className="pkpdf" onClick={pdf} aria-label={`PDF of ${p.title}`}><Ic n="pdf" />PDF</button>}
         <button type="button" className="vbtn gold" onClick={() => { onOpen?.(); navigate(`/property/${p.slug}`); }}>View<Ic n="next" /></button>
         <p>

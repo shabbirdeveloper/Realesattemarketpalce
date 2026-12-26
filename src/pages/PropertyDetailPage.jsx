@@ -1,3 +1,4 @@
+import DelegationIcon from "../components/DelegationIcon.jsx";
 import { useState, useEffect, useRef } from "react";
 import { useParams, Link, useNavigate } from "react-router-dom";
 import {
@@ -23,7 +24,6 @@ import {
   ArrowUpDown,
   ParkingSquare,
   FileDown,
-  Users,
 } from "lucide-react";
 import { useAuth } from "../context/AuthContext.jsx";
 import PropertyCard from "../components/PropertyCard.jsx";
@@ -398,7 +398,7 @@ export default function PropertyDetailPage() {
           <CheckAvailabilityButton property={property} className="flex-none" buttonClassName="inline-flex items-center justify-center gap-2 rounded-full bg-gold font-bold text-charcoal transition hover:bg-[#c7a25c] min-h-[48px] px-[26px] text-[15px]" />
           <AddToDelegationButton property={property} variant="custom" label="Add to delegation"
             className="inline-flex min-h-[48px] flex-none items-center gap-2 rounded-full border border-[#bfdccd] bg-[#e6f2ec] px-5 text-[15px] font-semibold text-charcoal transition hover:border-[#1d5c4a]">
-            <Users className="h-[18px] w-[18px] text-[#1d5c4a]" /> Add to delegation
+            <DelegationIcon className="h-5 w-5 text-[#1d5c4a]" /> Add to delegation
           </AddToDelegationButton>
           {full && (
             <button type="button" onClick={downloadPdf}

@@ -1,3 +1,4 @@
+import DelegationIcon from "./DelegationIcon.jsx";
 import { useState, useEffect } from "react";
 import { Link, NavLink, useLocation, useNavigate } from "react-router-dom";
 import {
@@ -44,7 +45,7 @@ const agentNavLinks = [
   { to: "/listings", label: "Properties", icon: Building2 },
   { to: "/concierge", label: "Concierge", icon: ConciergeBell, wide: true },
   { to: "/events", label: "Events", icon: CalendarHeart, wide: true },
-  { to: "/agent/delegations", label: "Delegations", img: "/delegation-icon2.png" },
+  { to: "/agent/delegations", label: "Delegations", icon: DelegationIcon },
   { to: "/agent/bookings", label: "Bookings", icon: CalendarCheck },
   { to: "/agent/quotations", label: "Quotations", icon: FileText },
 ];
@@ -54,7 +55,7 @@ const adminNavLinks = [
   { to: "/listings", label: "Properties", icon: Building2 },
   { to: "/concierge", label: "Concierge", icon: ConciergeBell, wide: true },
   { to: "/events", label: "Events", icon: CalendarHeart, wide: true },
-  { to: "/admin/delegations", label: "Delegations", img: "/delegation-icon2.png" },
+  { to: "/admin/delegations", label: "Delegations", icon: DelegationIcon },
   { to: "/admin/directory", label: "Property Table", icon: Table2 },
   { to: "/admin/bookings", label: "Bookings", icon: CalendarCheck },
   { to: "/admin/report", label: "Report", icon: BarChart3, mid: true },
@@ -148,8 +149,7 @@ export default function Navbar() {
                 }
               >
                 <span className="flex items-center gap-1.5 whitespace-nowrap">
-                  {link.img && <img src={link.img} alt="" className="h-4 w-4 object-contain" />}
-                  {link.icon && <link.icon className="h-4 w-4 text-gold" />}
+                  {link.icon && <link.icon className={`text-gold ${link.icon === DelegationIcon ? "h-5 w-5" : "h-4 w-4"}`} />}
                   {link.label}
                 </span>
               </NavLink>
@@ -276,8 +276,7 @@ export default function Navbar() {
                   to={link.to}
                   className="flex items-center gap-2.5 rounded-lg px-2 py-3 text-sm font-semibold uppercase tracking-wider text-charcoal/80 transition hover:bg-cloud hover:text-gold"
                 >
-                  {link.img && <img src={link.img} alt="" className="h-4 w-4 object-contain" />}
-                  {link.icon && <link.icon className="h-4 w-4 text-gold" />}
+                  {link.icon && <link.icon className={`text-gold ${link.icon === DelegationIcon ? "h-5 w-5" : "h-4 w-4"}`} />}
                   {link.label}
                 </Link>
               </li>

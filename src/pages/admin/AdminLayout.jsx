@@ -1,3 +1,4 @@
+import DelegationIcon from "../../components/DelegationIcon.jsx";
 import { NavLink, Outlet, useNavigate } from "react-router-dom";
 import {
   LayoutDashboard,
@@ -12,7 +13,6 @@ import {
   Tag,
   CalendarCheck,
   Hotel,
-  Briefcase,
   Table2,
   CalendarDays,
   BarChart3,
@@ -29,7 +29,7 @@ const links = [
   { to: "/admin/agents", label: "Agents", icon: Users },
   { to: "/admin/requests", label: "Requests", icon: Inbox },
   { to: "/admin/directory", label: "Property Table", icon: Table2 },
-  { to: "/admin/delegations", label: "Delegations", icon: Briefcase },
+  { to: "/admin/delegations", label: "Delegations", icon: DelegationIcon },
   { to: "/admin/price-requests", label: "Price Requests", icon: Tag },
   { to: "/admin/proposals", label: "Proposals", icon: Inbox },
   { to: "/admin/bookings", label: "Bookings", icon: CalendarCheck },
@@ -74,7 +74,7 @@ export default function AdminLayout() {
                 }`
               }
             >
-              <Icon className="h-4 w-4" />
+              <Icon className={Icon === DelegationIcon ? "-mx-0.5 h-5 w-5" : "h-4 w-4"} />
               {label}
             </NavLink>
           ))}

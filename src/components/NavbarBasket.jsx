@@ -1,6 +1,6 @@
+import DelegationIcon from "./DelegationIcon.jsx";
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
-import { Briefcase } from "lucide-react";
 import { useAuth } from "../context/AuthContext.jsx";
 import { listDelegations } from "../services/booking.js";
 
@@ -39,7 +39,7 @@ export default function NavbarBasket() {
   return (
     <Link to={to} aria-label="Delegation basket"
       className="relative flex h-10 w-10 items-center justify-center rounded-xl text-charcoal/70 transition hover:bg-cloud hover:text-gold">
-      <img src="/delegation-icon2.png" alt="Delegations" className="h-6 w-6 object-contain" />
+      <DelegationIcon className="h-6 w-6" />
       {count > 0 && (
         <span className="absolute -right-0.5 -top-0.5 flex h-5 min-w-[20px] items-center justify-center rounded-full bg-gold px-1 text-[10px] font-bold text-white">
           {count > 99 ? "99+" : count}

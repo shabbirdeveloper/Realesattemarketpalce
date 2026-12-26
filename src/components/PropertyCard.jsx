@@ -1,3 +1,4 @@
+import DelegationIcon from "./DelegationIcon.jsx";
 import { useEffect, useRef, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { Heart, Pencil, MoreHorizontal, ExternalLink, Share2, Users } from "lucide-react";
@@ -38,7 +39,6 @@ const ICON = {
   lift: <><rect x="5" y="3" width="14" height="18" rx="1.5" /><path d="M12 3v18M8.5 9.5 9.5 8l1 1.5M13.5 13.5l1 1.5 1-1.5" /></>,
   parking: <><rect x="4" y="4" width="16" height="16" rx="3" /><path d="M10 16V8h3a2.5 2.5 0 0 1 0 5h-3" /></>,
   pdf: <><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z" /><path d="M14 3v5h5M12 11v6M9.5 14.5 12 17l2.5-2.5" /></>,
-  team: <><circle cx="9" cy="8" r="3" /><path d="M3.5 19c.5-3.4 2.6-5.2 5.5-5.2s5 1.8 5.5 5.2M16 5a3 3 0 0 1 0 6M17.5 13.8c1.7.6 2.7 2.3 3 5.2" /></>,
 };
 
 /** "≈26 min" style times from a km value. */
@@ -203,7 +203,7 @@ export default function PropertyCard({ property, variant = "grid", stage = null 
         )}
         <AddToDelegationButton property={p} variant="custom" label={`Add to a delegation: ${p.title}`}
           className="grid h-11 w-11 place-items-center rounded-full bg-[#fcfbf7] text-[#1d5c4a] shadow-[0_3px_14px_#0003] transition hover:bg-[#1d5c4a] hover:text-white">
-          <I d={ICON.team} className="h-5 w-5" />
+          <DelegationIcon className="h-[22px] w-[22px]" />
         </AddToDelegationButton>
         {full && (
           <button type="button" onClick={pdf} aria-label={`Download PDF: ${p.title}`}

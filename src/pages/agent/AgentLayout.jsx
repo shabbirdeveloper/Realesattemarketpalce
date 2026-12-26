@@ -1,3 +1,4 @@
+import DelegationIcon from "../../components/DelegationIcon.jsx";
 import { NavLink, Outlet, useNavigate } from "react-router-dom";
 import { useEffect, useState } from "react";
 import {
@@ -7,7 +8,6 @@ import {
   UserCog,
   ExternalLink,
   LogOut,
-  Briefcase,
   CalendarCheck,
   FileText,
   Tag,
@@ -19,7 +19,7 @@ import { logLogin } from "../../services/booking.js";
 
 const links = [
   { to: "/agent", label: "Dashboard", icon: LayoutDashboard, end: true },
-  { to: "/agent/delegations", label: "Delegations", icon: Briefcase },
+  { to: "/agent/delegations", label: "Delegations", icon: DelegationIcon },
   { to: "/agent/bookings", label: "Bookings", icon: CalendarCheck },
   { to: "/agent/quotations", label: "Quotations", icon: FileText },
   { to: "/agent/price-requests", label: "Price Requests", icon: Tag },
@@ -73,7 +73,7 @@ export default function AgentLayout() {
                 }`
               }
             >
-              <Icon className="h-4 w-4" />
+              <Icon className={Icon === DelegationIcon ? "-mx-0.5 h-5 w-5" : "h-4 w-4"} />
               {label}
             </NavLink>
           ))}
