@@ -1,13 +1,11 @@
+import { SofaIcon } from "./PropertyIcons.jsx";
 import {
   Search,
   MapPin,
   Home,
-  BedDouble,
-  Bath,
   Users,
   Maximize,
   Tag,
-  Sofa,
 } from "lucide-react";
 import { propertyTypes, statuses, statusLabel } from "../data/sampleProperties.js";
 import { ACTIVE_LOCATIONS as locations } from "../config/locations.js";
@@ -179,7 +177,7 @@ export default function FilterFields({ filters, set, includeSort = true }) {
       </Labelled>
 
       <Labelled label="Furnished">
-        <IconField icon={Sofa}>
+        <IconField icon={SofaIcon}>
           <select
             value={filters.furnished}
             onChange={(e) => set("furnished", e.target.value)}

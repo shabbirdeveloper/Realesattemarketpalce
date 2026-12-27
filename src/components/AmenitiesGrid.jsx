@@ -1,31 +1,24 @@
+import { iconForWord } from "./PropertyIcons.jsx";
 import {
-  Wifi,
-  Car,
   ShieldCheck,
   Sun,
-  Flame,
-  ArrowUpDown,
+  Thermometer,
   Trees,
   Building,
-  Mountain,
   ChefHat,
   Check,
 } from "lucide-react";
 
 const iconFor = (name) => {
   const map = {
-    WiFi: Wifi,
-    Parking: Car,
     Security: ShieldCheck,
     Balcony: Sun,
-    Heating: Flame,
-    Elevator: ArrowUpDown,
+    Heating: Thermometer,
     Garden: Trees,
     "City View": Building,
-    "Mountain View": Mountain,
     "Modern Kitchen": ChefHat,
   };
-  return map[name] || Check;
+  return iconForWord(name) || map[name] || Check;
 };
 
 export default function AmenitiesGrid({ amenities = [] }) {

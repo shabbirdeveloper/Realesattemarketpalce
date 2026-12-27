@@ -3,12 +3,12 @@ import { cloneElement, useState, useEffect, useRef } from "react";
 import { useParams, Link, useNavigate, useSearchParams } from "react-router-dom";
 import {
   ArrowLeft,
+  CalendarDays,
+  Users,
   Share2,
   Pencil,
   Heart,
   Download,
-  Car,
-  Footprints,
   Navigation,
   Check,
   X,
@@ -20,12 +20,11 @@ import {
   Phone,
   Mail,
   ShieldCheck,
-  ArrowUpDown,
-  ParkingSquare,
   FileDown,
 } from "lucide-react";
 import { InlineProvider, useInline, Ed } from "../components/admin/InlineEditor.jsx";
-import { EnsuiteLine, FloorIcon, FloorPlace } from "../components/FloorFields.jsx";
+import { BathIcon, BedIcon, CarIcon, FloorIcon, LiftIcon, ParkingIcon, WalkIcon, iconForWord } from "../components/PropertyIcons.jsx";
+import { EnsuiteLine, FloorPlace } from "../components/FloorFields.jsx";
 import { floorFact } from "../utils/rooms.js";
 import { propertyTypes } from "../data/sampleProperties.js";
 import { ACTIVE_LOCATIONS } from "../config/locations.js";
@@ -174,11 +173,13 @@ function EditButton({ ready }) {
 /** One fact with an icon in the green band. */
 const IconFact = ({ icon: Icon, v, t }) => (
   <div className="min-w-0">
-    <Icon className="mb-1.5 h-6 w-6 text-[#f1dcae]" strokeWidth={1.6} />
+    <Icon className="mb-1.5 h-7 w-7 text-[#f1dcae]" strokeWidth={1.5} />
     <b className="block text-[17px] font-bold leading-tight text-[#f1dcae]">{v || "–"}</b>
     <span className="text-[13px] text-[#dbe6e0] md:text-[15px]">{t}</span>
   </div>
 );
+/** The sign of a room, when the icon set has one for its name. */
+const RoomIcon = ({ name }) => { const Icon = iconForWord(name); return Icon ? <Icon className="mb-3 h-9 w-9 text-[#765920]" /> : null; };
 const WhenEditing = ({ children, or = null }) => (useInline()?.on ? children : or);
 const WhenEditingNot = ({ children }) => (useInline()?.on ? null : children);
 const TOWN_OPTIONS = ACTIVE_LOCATIONS.slice(1);
@@ -400,20 +401,21 @@ export default function PropertyDetailPage() {
       <section className="bg-[#17392f] text-white">
         <div className="mx-auto grid max-w-[1288px] grid-cols-3 gap-x-4 gap-y-5 px-5 py-[22px] md:grid-cols-[repeat(auto-fit,minmax(118px,1fr))] md:gap-6 md:px-6 md:py-[26px]">
           {[
-            [<Ed key="b" k="bedrooms" as="number" label="Bedrooms" className="w-20 !text-2xl">{property.bedrooms ?? "–"}</Ed>, "Bedrooms"],
-            [<Ed key="c" k="bathrooms" as="number" label="Bathrooms" className="w-20 !text-2xl">{property.bathrooms ?? "–"}</Ed>, property.bathrooms === 1 ? "Bathroom" : "Bathrooms", <EnsuiteLine key="e" property={property} className="text-[12.5px] text-[#b9cbc2] md:text-[13.5px]" />],
-            [<Ed key="g" k="maxGuests" as="number" label="Guests" className="w-20 !text-2xl">{property.maxGuests ?? "–"}</Ed>, "Guests"],
-            [NIGHTS, `Nights, ${CHECK_IN.replace(" 2027", "")} – ${CHECK_OUT}`],
-          ].map(([v, t, sub]) => (
+            [<Ed key="b" k="bedrooms" as="number" label="Bedrooms" className="w-20 !text-2xl">{property.bedrooms ?? "–"}</Ed>, property.bedrooms === 1 ? "Bedroom" : "Bedrooms", null, BedIcon],
+            [<Ed key="c" k="bathrooms" as="number" label="Bathrooms" className="w-20 !text-2xl">{property.bathrooms ?? "–"}</Ed>, property.bathrooms === 1 ? "Bathroom" : "Bathrooms", <EnsuiteLine key="e" property={property} className="text-[12.5px] text-[#b9cbc2] md:text-[13.5px]" />, BathIcon],
+            [<Ed key="g" k="maxGuests" as="number" label="Guests" className="w-20 !text-2xl">{property.maxGuests ?? "–"}</Ed>, "Guests", null, Users],
+            [NIGHTS, `Nights, ${CHECK_IN.replace(" 2027", "")} – ${CHECK_OUT}`, null, CalendarDays],
+          ].map(([v, t, sub, Icon]) => (
             <div key={t} className="min-w-0">
+              <Icon className="mb-1.5 h-7 w-7 text-[#f1dcae]" strokeWidth={1.5} aria-hidden="true" />
               <b className="block text-[clamp(24px,3.2vw,40px)] font-extrabold leading-[1.1] tracking-[-0.04em] text-[#f1dcae]">{v}</b>
               <span className="text-[13px] leading-snug text-[#dbe6e0] md:text-[15px]">{t}</span>
               {sub}
             </div>
           ))}
-          <IconFact icon={ArrowUpDown} v={liftText} t="Lift" />
+          <IconFact icon={LiftIcon} v={liftText} t="Lift" />
           <FloorPlace property={property} className="w-full max-w-[150px] !text-[15px]" render={(t, v) => <IconFact icon={FloorIcon} v={v} t={t} />} />
-          <IconFact icon={ParkingSquare} v={parkingText} t="Parking" />
+          <IconFact icon={ParkingIcon} v={parkingText} t="Parking" />
         </div>
       </section>
 
@@ -521,8 +523,8 @@ export default function PropertyDetailPage() {
                           <span><b className="block text-[15px] font-semibold">{name}</b><small className="text-sm text-[#4b4740]">{String(km).replace(/≈\s*/g, "")}</small></span>
                           {t ? (
                             <>
-                              <span className="flex items-center gap-2"><Footprints className="h-5 w-5 text-[#765920]" /><span className="leading-tight"><b className="block text-[15px]">{t.walk.replace("≈", "")}</b><small className="text-[13px] text-[#4b4740]">Walking</small></span></span>
-                              <span className="flex items-center gap-2"><Car className="h-5 w-5 text-[#765920]" /><span className="leading-tight"><b className="block text-[15px]">{t.drive.replace("≈", "")}</b><small className="text-[13px] text-[#4b4740]">By car</small></span></span>
+                              <span className="flex items-center gap-2"><WalkIcon className="h-5 w-5 text-[#765920]" /><span className="leading-tight"><b className="block text-[15px]">{t.walk.replace("≈", "")}</b><small className="text-[13px] text-[#4b4740]">Walking</small></span></span>
+                              <span className="flex items-center gap-2"><CarIcon className="h-5 w-5 text-[#765920]" /><span className="leading-tight"><b className="block text-[15px]">{t.drive.replace("≈", "")}</b><small className="text-[13px] text-[#4b4740]">By car</small></span></span>
                             </>
                           ) : <span className="col-span-2" />}
                         </div>
@@ -550,9 +552,10 @@ export default function PropertyDetailPage() {
                 )}
                 {property.highlights?.length > 0 && (
                   <ul className="mt-[26px] grid grid-cols-1 gap-x-6 gap-y-3.5 font-semibold sm:grid-cols-2">
-                    {property.highlights.map((h) => (
-                      <li key={h}><span className="mr-3 font-extrabold text-[#765920]">✓</span>{h}</li>
-                    ))}
+                    {property.highlights.map((h) => {
+                      const Icon = iconForWord(h) || Check;
+                      return <li key={h} className="flex items-center gap-3"><Icon className="h-[22px] w-[22px] flex-none text-[#765920]" strokeWidth={1.7} /><span className="min-w-0">{h}</span></li>;
+                    })}
                   </ul>
                 )}
                 </WhenEditingNot>
@@ -563,12 +566,15 @@ export default function PropertyDetailPage() {
                 <WhenEditingNot>
                 <Block title="What this place offers">
                   <ul className="grid grid-cols-1 gap-x-6 gap-y-5 font-medium sm:grid-cols-2">
-                    {property.amenities.map((a) => (
-                      <li key={a} className="flex items-center gap-3.5">
-                        <Check className="h-6 w-6 shrink-0 text-[#765920]" strokeWidth={1.7} />
-                        {a}
-                      </li>
-                    ))}
+                    {property.amenities.map((a) => {
+                      const Icon = iconForWord(a) || Check;
+                      return (
+                        <li key={a} className="flex items-center gap-3.5">
+                          <Icon className="h-6 w-6 shrink-0 text-[#765920]" strokeWidth={1.6} />
+                          {a}
+                        </li>
+                      );
+                    })}
                   </ul>
                 </Block>
                 </WhenEditingNot>
@@ -678,6 +684,7 @@ export default function PropertyDetailPage() {
                   <img src={imgUrl(r.photo, 1200)} alt={r.label} loading="lazy" className="h-full w-full object-cover" />
                 </button>
                 <div>
+                  <RoomIcon name={r.label} />
                   <h3 className="mb-2 text-[clamp(24px,2.8vw,38px)] font-bold tracking-[-0.025em]">{r.label}</h3>
                   <p className="text-lg text-charcoal/60">{property.title}</p>
                 </div>

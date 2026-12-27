@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { useParams, Link } from "react-router-dom";
-import { MapPin, Users, Calendar, BedDouble, Printer, Star, Check, X, RefreshCw } from "lucide-react";
+import { BedIcon } from "../components/PropertyIcons.jsx";
+import { MapPin, Users, Calendar, Printer, Star, Check, X, RefreshCw } from "lucide-react";
 import Logo from "../components/Logo.jsx";
 import SpecGrid from "../components/SpecGrid.jsx";
 import { getProposal, clientRespond, chf } from "../services/booking.js";
@@ -112,7 +113,7 @@ export default function ProposalPage() {
                     nights(it.check_in, it.check_out) && { label: "Nights", icon: Calendar, value: nights(it.check_in, it.check_out) },
                   ],
                   [
-                    { label: "Units", icon: BedDouble, value: it.units },
+                    { label: "Units", icon: BedIcon, value: it.units },
                     it.guests && { label: "Guests", icon: Users, value: it.guests },
                   ],
                 ]}

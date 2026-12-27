@@ -1,3 +1,4 @@
+import { BathIcon, BedIcon, WalkIcon } from "../../components/PropertyIcons.jsx";
 import { useRooms } from "../../hooks/useRooms.js";
 import { ensuiteText, floorFact } from "../../utils/rooms.js";
 import { useEffect, useMemo, useState } from "react";
@@ -5,7 +6,7 @@ import { useParams, Link, useSearchParams } from "react-router-dom";
 import {
   ArrowLeft, Plus, Trash2, Calendar, Users, Tag, Share2,
   FileText, CheckCircle2, AlertCircle, X, Copy, Sparkles,
-  BedDouble, Bath, MapPin, Footprints, Pencil, ShoppingCart,
+  MapPin, Pencil, ShoppingCart,
 } from "lucide-react";
 import { useAuth } from "../../context/AuthContext.jsx";
 import { supabase } from "../../lib/supabase.js";
@@ -436,8 +437,8 @@ export default function AgentDelegationDetail() {
                   <Cell label="Check-out" className="border-l border-charcoal/[0.07]"><Calendar className="h-3.5 w-3.5 text-gold" />{fmtD(it.check_out)}</Cell>
                 </div>
                 <div className="grid grid-cols-3 border-t border-charcoal/[0.07] bg-cloud/40">
-                  <Cell label="Bedrooms"><BedDouble className="h-3.5 w-3.5 text-gold" />{info.beds ?? "—"}</Cell>
-                  <Cell label="Bathrooms" className="border-l border-charcoal/[0.07]"><Bath className="h-3.5 w-3.5 text-gold" /><span>{info.baths ?? "—"}{ensuiteText(rooms[it.property_id]) && <small className="block text-[11px] font-medium text-charcoal/55">{ensuiteText(rooms[it.property_id])}</small>}</span></Cell>
+                  <Cell label="Bedrooms"><BedIcon className="h-3.5 w-3.5 text-gold" />{info.beds ?? "—"}</Cell>
+                  <Cell label="Bathrooms" className="border-l border-charcoal/[0.07]"><BathIcon className="h-3.5 w-3.5 text-gold" /><span>{info.baths ?? "—"}{ensuiteText(rooms[it.property_id]) && <small className="block text-[11px] font-medium text-charcoal/55">{ensuiteText(rooms[it.property_id])}</small>}</span></Cell>
                   <Cell label="Max Guests" className="border-l border-charcoal/[0.07]"><Users className="h-3.5 w-3.5 text-gold" />{info.guests ?? it.guests ?? "—"}</Cell>
                 </div>
                 {(() => {
@@ -445,7 +446,7 @@ export default function AgentDelegationDetail() {
                   const cols = km ? "grid-cols-4" : "grid-cols-2";
                   return (
                     <div className={`grid ${cols} border-t border-charcoal/[0.07] bg-cloud/40`}>
-                      <Cell label="Promenade"><Footprints className="h-3.5 w-3.5 text-gold" />{info.promenade || "—"}</Cell>
+                      <Cell label="Promenade"><WalkIcon className="h-3.5 w-3.5 text-gold" />{info.promenade || "—"}</Cell>
                       <Cell label="Congress Center" className="border-l border-charcoal/[0.07]"><MapPin className="h-3.5 w-3.5 text-gold" />{info.congress || "—"}</Cell>
                       {km ? (<>
                         <Cell label="Drive" className="border-l border-charcoal/[0.07]">≈{Math.max(1, Math.round(km * 2))} min</Cell>
@@ -812,9 +813,9 @@ function SmartMatchModal({ delegation, onClose, onAdded }) {
                     <SpecGrid
                       className="mt-2.5"
                       rows={[[
-                        { label: "Bedrooms", icon: BedDouble, value: r.bedrooms },
-                        { label: "Bathrooms", icon: Bath, value: r.bathrooms },
-                        { label: "Promenade", icon: Footprints, value: r.promenade },
+                        { label: "Bedrooms", icon: BedIcon, value: r.bedrooms },
+                        { label: "Bathrooms", icon: BathIcon, value: r.bathrooms },
+                        { label: "Promenade", icon: WalkIcon, value: r.promenade },
                         { label: "Congress", icon: MapPin, value: r.congress },
                       ]]}
                     />

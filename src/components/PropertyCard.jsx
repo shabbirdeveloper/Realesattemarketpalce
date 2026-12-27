@@ -1,3 +1,4 @@
+import { SHAPES } from "./PropertyIcons.jsx";
 import { ensuiteText, floorFact } from "../utils/rooms.js";
 import DelegationIcon from "./DelegationIcon.jsx";
 import { useEffect, useRef, useState } from "react";
@@ -31,15 +32,15 @@ const I = ({ d, className = "h-[21px] w-[21px]" }) => (
   <svg viewBox="0 0 24 24" className={className} fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">{d}</svg>
 );
 const ICON = {
-  bed: <path d="M3 18V8M3 14h18v4M21 14v-2a3 3 0 0 0-3-3h-7v5M7 11.5h.01" />,
-  bath: <><path d="M4 12h16v3a4 4 0 0 1-4 4H8a4 4 0 0 1-4-4z" /><path d="M6 12V6a2 2 0 0 1 3.5-1.3M6 19l-1 2M18 19l1 2" /></>,
+  bed: SHAPES.bed,
+  bath: SHAPES.bath,
   guests: <><circle cx="9" cy="8" r="3.2" /><path d="M3 20c.5-3.6 2.8-5.5 6-5.5s5.5 1.9 6 5.5M16 4.8a3.2 3.2 0 0 1 0 6.3M18 14.6c1.8.6 2.8 2.4 3 5.4" /></>,
   size: <path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5" />,
-  walk: <><circle cx="13" cy="4.5" r="1.6" /><path d="M10 21l2.2-6.5M14 21l-1.6-6 1.8-3.5 2.3 2.5h2.5M8.5 12l2.2-4h3.5" /></>,
-  car: <><path d="M4 16v-3.5L6 8h12l2 4.5V16" /><path d="M3 16h18v2H3zM7 18v2M17 18v2M7.5 12.5h.01M16.5 12.5h.01" /></>,
-  floor: <path d="M5 9.5l2.2-4h9.6l2.2 4zM3.5 13.5h17M3.5 17h17M5 20.5h14" />,
-  lift: <><rect x="5" y="3" width="14" height="18" rx="1.5" /><path d="M12 3v18M8.5 9.5 9.5 8l1 1.5M13.5 13.5l1 1.5 1-1.5" /></>,
-  parking: <><rect x="4" y="4" width="16" height="16" rx="3" /><path d="M10 16V8h3a2.5 2.5 0 0 1 0 5h-3" /></>,
+  walk: SHAPES.walk,
+  car: SHAPES.car,
+  floor: SHAPES.floor,
+  lift: SHAPES.lift,
+  parking: SHAPES.park,
   pdf: <><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z" /><path d="M14 3v5h5M12 11v6M9.5 14.5 12 17l2.5-2.5" /></>,
 };
 

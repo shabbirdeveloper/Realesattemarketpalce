@@ -1,3 +1,4 @@
+import { BedIcon } from "./PropertyIcons.jsx";
 import DelegationIcon from "./DelegationIcon.jsx";
 import { useState, useEffect } from "react";
 import { Link, NavLink, useLocation, useNavigate } from "react-router-dom";
@@ -18,7 +19,7 @@ import {
   UserCog,
   ShieldCheck,
   MessageSquare,
-  LayoutDashboard, Inbox, ConciergeBell, CalendarHeart, BookOpen, BedDouble, Mail } from "lucide-react";
+  LayoutDashboard, Inbox, ConciergeBell, CalendarHeart, BookOpen, Mail } from "lucide-react";
 import Logo from "./Logo.jsx";
 import { useSaved } from "../context/SavedContext.jsx";
 import { useAuth } from "../context/AuthContext.jsx";
@@ -61,7 +62,7 @@ const adminNavLinks = [
 
 // v35 service pages, in the account menu and in the phone menu
 const serviceLinks = [
-  { to: "/accommodations", label: "Accommodations", icon: BedDouble },
+  { to: "/accommodations", label: "Accommodations", icon: BedIcon },
   { to: "/concierge", label: "VIP Concierge", icon: ConciergeBell },
   { to: "/events", label: "Events", icon: CalendarHeart },
   { to: "/calendar", label: "Calendar", icon: CalendarDays },

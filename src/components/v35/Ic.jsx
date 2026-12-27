@@ -1,3 +1,5 @@
+import { SHAPES } from "../PropertyIcons.jsx";
+
 /* Line icons of the v35 design (24 × 24, drawn with the text colour). */
 const D = {
   pick: <><rect x="3.5" y="3.5" width="17" height="17" rx="5"/><path d="M8 12.5l3 3 5-6"/></>,
@@ -9,13 +11,13 @@ const D = {
   left: <><path d="M14.5 6l-6 6 6 6"/></>,
   right: <><path d="M9.5 6l6 6-6 6"/></>,
   flag: <><path d="M6 21V4h11l-2 4 2 4H6"/></>,
-  bed: <><path d="M3 19v-7h18v7M3 16h18M6 12V8a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v4"/></>,
-  bath: <><path d="M3 12h18v2a5 5 0 0 1-5 5H8a5 5 0 0 1-5-5zM6 12V6a2 2 0 0 1 4-.5M7 19l-1 2M17 19l1 2"/></>,
-  walk: <><circle cx="13" cy="4.5" r="1.8"/><path d="M9 21l3-6-2.5-3 1-4.5 3.5-.5 2 3 3 1M10.5 8L7.5 10v3M12 15l3 2 1 4"/></>,
-  car: <><path d="M4 16v-3.5L6 7h12l2 5.5V16M3 12.5h18V18H3zM6 18v2M18 18v2M7 15.3h.01M17 15.3h.01"/></>,
-  floor: <><path d="M5 9.5l2.2-4h9.6l2.2 4zM3.5 13.5h17M3.5 17h17M5 20.5h14"/></>,
-  lift: <><rect x="5" y="3" width="14" height="18" rx="2"/><path d="M12 3v18M8.5 9.5L9.5 8l1 1.5M15.5 8.5l-1 1.5-1-1.5"/></>,
-  park: <><rect x="4" y="4" width="16" height="16" rx="3"/><path d="M10 17V8h3a2.5 2.5 0 0 1 0 5h-3"/></>,
+  bed: SHAPES.bed,
+  bath: SHAPES.bath,
+  walk: SHAPES.walk,
+  car: SHAPES.car,
+  floor: SHAPES.floor,
+  lift: SHAPES.lift,
+  park: SHAPES.park,
   guests: <><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.5-4 3-6 6.5-6s6 2 6.5 6M16 5a3.5 3.5 0 0 1 0 6.5M18 14.5c2 .8 3.2 2.7 3.5 5.5"/></>,
   people: <><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.5-4 3-6 6.5-6s6 2 6.5 6M16 5a3.5 3.5 0 0 1 0 6.5M18 14.5c2 .8 3.2 2.7 3.5 5.5"/></>,
   pdf: <><path d="M6 3h8l4 4v14H6zM14 3v4h4M12 11v6M9.5 14.5L12 17l2.5-2.5"/></>,

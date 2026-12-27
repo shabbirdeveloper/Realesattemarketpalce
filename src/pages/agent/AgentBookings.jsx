@@ -1,7 +1,8 @@
 import { useRooms } from "../../hooks/useRooms.js";
 import { ensuiteText, floorFact } from "../../utils/rooms.js";
 import { useEffect, useState } from "react";
-import { CheckCircle2, FileText, XCircle, CreditCard, CalendarClock, KeyRound, Car, Footprints } from "lucide-react";
+import { CarIcon, WalkIcon } from "../../components/PropertyIcons.jsx";
+import { CheckCircle2, FileText, XCircle, CreditCard, CalendarClock, KeyRound } from "lucide-react";
 import { useAuth } from "../../context/AuthContext.jsx";
 import {
   listBookings, cancelBooking, chf,
@@ -224,8 +225,8 @@ export default function AgentBookings({ admin = false }) {
                           { label: "Congress Center", value: cong },
                         ],
                         [
-                          { label: "Drive to Congress", icon: Car, value: congressTravel(cong)?.drive },
-                          { label: "Walk to Congress", icon: Footprints, value: congressTravel(cong)?.walk },
+                          { label: "Drive to Congress", icon: CarIcon, value: congressTravel(cong)?.drive },
+                          { label: "Walk to Congress", icon: WalkIcon, value: congressTravel(cong)?.walk },
                         ],
                       ]} />
                     </div>

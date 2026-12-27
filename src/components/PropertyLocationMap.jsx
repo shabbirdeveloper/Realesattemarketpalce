@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { Search, Navigation, Loader2, X, Footprints, Car, MapPin, Crosshair } from "lucide-react";
+import { Search, Navigation, Loader2, X, MapPin, Crosshair } from "lucide-react";
+import { CarIcon, WalkIcon } from "./PropertyIcons.jsx";
 import { supabase, isSupabaseConfigured } from "../lib/supabase.js";
 import { useAuth } from "../context/AuthContext.jsx";
 import { geocode, forgetPoints } from "./PropertyMap.jsx";
@@ -297,8 +298,8 @@ export default function PropertyLocationMap({ property, mapQuery }) {
                     <span className="rb-map-num">
                       <b>{kmText(r.km)}</b>
                       <small>
-                        {r.walk && r.walk <= 60 && <span><Footprints aria-label="Walking" />{minText(r.walk)}</span>}
-                        <span><Car aria-label="By car" />{minText(r.drive)}</span>
+                        {r.walk && r.walk <= 60 && <span><WalkIcon aria-label="Walking" />{minText(r.walk)}</span>}
+                        <span><CarIcon aria-label="By car" />{minText(r.drive)}</span>
                       </small>
                     </span>
                   </button>

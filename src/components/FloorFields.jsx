@@ -1,12 +1,6 @@
+import { EnsuiteIcon } from "./PropertyIcons.jsx";
 import { Ed, useInline } from "./admin/InlineEditor.jsx";
 import { FLOORS_OPTIONS, FLOOR_OPTIONS, checkEnsuite, ensuiteText, floorFact, floorKind, floorName, floorsName, withValue } from "../utils/rooms.js";
-
-/** The layers sign for floors (24 × 24, line icon like the others). */
-export const FloorIcon = ({ className = "h-6 w-6", strokeWidth = 1.6 }) => (
-  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={strokeWidth} strokeLinecap="round" strokeLinejoin="round" className={className} aria-hidden="true">
-    <path d="M5 9.5l2.2-4h9.6l2.2 4zM3.5 13.5h17M3.5 17h17M5 20.5h14" />
-  </svg>
-);
 
 /** En-suite count under the bathrooms: small text; a field while the page is edited. Nothing when not entered. */
 export function EnsuiteLine({ property, className = "" }) {
@@ -16,7 +10,7 @@ export function EnsuiteLine({ property, className = "" }) {
       <span>En-suite</span><Ed k="ensuiteBathrooms" as="number" label="En-suite bathrooms" placeholder="–" className="w-12 text-center !text-[15px]" />
     </span>
   );
-  return text ? <span className={`block ${className}`}>{text}</span> : null;
+  return text ? <span className={`flex items-center gap-1.5 ${className}`}><EnsuiteIcon className="h-[26px] w-[26px] flex-none" strokeWidth={1.8} />{text}</span> : null;
 }
 
 /** Floor of an apartment or number of floors of a house, as the type says. render(label, value) places it in the layout. */
