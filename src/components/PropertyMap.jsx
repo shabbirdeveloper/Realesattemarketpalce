@@ -42,6 +42,8 @@ export function loadLeaflet() {
 
 // { ok: { [property_id]: [lat, lng] }, tried: Set<property_id> } — one read per visit
 let geoCache = null;
+/** A point was changed on a property page: read the points again next time. */
+export const forgetPoints = () => { geoCache = null; };
 async function loadPoints(force = false) {
   if (geoCache && !force) return geoCache;
   if (!isSupabaseConfigured) return { ok: {}, tried: new Set() };

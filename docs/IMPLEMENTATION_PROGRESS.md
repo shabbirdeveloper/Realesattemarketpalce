@@ -43,10 +43,13 @@ Files, API and variables: AI_ARCHITECTURE.md. Migration: fix33.
 Contract and signature (7), My Bookings with contract and invoice tabs (8), buyback (9).
 
 ## Test result (27 December 2026)
-`npm test`: 99 passed, 0 failed. `npm ci` + `npm run build`: ok.
+`npm test`: 105 passed, 0 failed. `npm ci` + `npm run build`: ok.
 No real mail was sent and no real AI service was called: the answers of Anthropic and OpenAI were imitated after their documentation.
 
 ## Not verified yet
 - fix30 to fix33 on the live database, the two timers, a real Gmail inbox.
 - A real answer of an AI model: quality, speed and cost. "Test the connection" in the AI Center is the first step.
 - Streaming through Vercel.
+
+## Property page map
+`PropertyLocationMap.jsx` shows the swisstopo light map (MapLibre, no key, "© swisstopo" must stay visible; fair use up to about 20,000 users a day) in the site's colours, or the aerial photo. When it opens it shows the ways to Davos and to Klosters with distance and time. Distances: `src/utils/mapRoute.js`, worked out in the browser along a stored main road (OpenStreetMap), so no position is sent to a routing service. A distance saved on the property wins. Without an exact point the middle of the town is shown as a circle; an admin sets the point with "Set the exact point" (table `property_geo`). If the map cannot load, the Google map is shown.

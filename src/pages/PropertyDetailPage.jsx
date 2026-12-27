@@ -7,7 +7,6 @@ import {
   Pencil,
   Heart,
   Download,
-  MapPin,
   Car,
   Footprints,
   Navigation,
@@ -693,7 +692,7 @@ export default function PropertyDetailPage() {
         <section className="mx-auto max-w-[1288px] px-5 py-10 md:px-6 md:py-[52px]">
           <h2 className="mb-3.5 text-[clamp(24px,2.6vw,34px)] font-bold tracking-[-0.025em]">Where you’ll be</h2>
           <p className="font-medium text-charcoal/60">{mapQuery}</p>
-          {/* v30-style map: the property pin + choose another place to see how far it is */}
+          {/* Swiss map: the property, the way to Davos and to Klosters, distances to any place */}
           <PropertyLocationMap property={property} mapQuery={mapQuery} />
           <a
             href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(mapQuery)}`}
@@ -703,11 +702,6 @@ export default function PropertyDetailPage() {
           >
             <Navigation className="h-[18px] w-[18px]" /> Open in Google Maps
           </a>
-          <div className="mt-2 flex flex-wrap gap-x-6 gap-y-1 text-sm text-charcoal/70">
-            <span className="flex items-center gap-1.5"><MapPin className="h-4 w-4 text-gold" /> Congress {congress || "—"}</span>
-            <span className="flex items-center gap-1.5"><Car className="h-4 w-4 text-gold" /> {travel?.drive || "—"}</span>
-            <span className="flex items-center gap-1.5"><Footprints className="h-4 w-4 text-gold" /> {travel?.walk || "—"}</span>
-          </div>
         </section>
       )}
 

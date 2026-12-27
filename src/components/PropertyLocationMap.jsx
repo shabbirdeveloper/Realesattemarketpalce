@@ -1,134 +1,200 @@
-import { useEffect, useRef, useState } from "react";
-import { Search, Navigation, Loader2, X, Footprints, Car } from "lucide-react";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { Search, Navigation, Loader2, X, Footprints, Car, MapPin, Crosshair } from "lucide-react";
 import { supabase, isSupabaseConfigured } from "../lib/supabase.js";
 import { useAuth } from "../context/AuthContext.jsx";
-import { loadLeaflet, geocode } from "./PropertyMap.jsx";
+import { geocode, forgetPoints } from "./PropertyMap.jsx";
+import { nearbyDistance } from "../utils/nearby.js";
+import { PLACES, trip, townPoint, parseKm, kmText, minText } from "../utils/mapRoute.js";
+import { loadMapLibre, mapStyle, showPhoto } from "../utils/mapEngine.js";
 
 /**
- * Map under a property (Leaflet + OpenStreetMap, like the listings map).
- * The property is the gold house pin. Pick another place — a quick choice
- * (Congress Centre, stations, Promenade) or anything typed in — and the map
- * shows it with a line, the distance and about how long it takes on foot / by car,
- * plus a link for the exact route in Google Maps.
- * Falls back to a Google map of the address if the property has no map point.
+ * "Where you'll be": the Swiss map (swisstopo) in the site's colours with the property,
+ * the way to Davos and to Klosters, and a list of distances. Pick a place in the list,
+ * or type one, and the map shows only that way.
+ * No exact point yet → the middle of the town is shown and named as approximate; an admin
+ * can put the pin on the right house. No WebGL / no network → the Google map as before.
  */
-/* quick choices — fixed points (checked against OpenStreetMap), no lookup needed */
-const PLACES = [
-  ["Congress Centre", [46.8006, 9.8316]],
-  ["Promenade", [46.7964, 9.8214]],
-  ["Davos Platz station", [46.7918, 9.8210]],
-  ["Davos Dorf station", [46.8096, 9.8415]],
-];
+const HOUSE = '<svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V21h14V9.5"/><path d="M10 21v-6h4v6"/></svg>';
+const FIRST = ["congress", "klosters"];
+const swiss = (s) => (/switzerland|schweiz/i.test(s) ? s : `${s}, Switzerland`);
 
-/** Straight-line km between two points. */
-function km(a, b) {
-  const R = 6371, rad = (d) => (d * Math.PI) / 180;
-  const dLat = rad(b[0] - a[0]), dLng = rad(b[1] - a[1]);
-  const h = Math.sin(dLat / 2) ** 2 + Math.cos(rad(a[0])) * Math.cos(rad(b[0])) * Math.sin(dLng / 2) ** 2;
-  return 2 * R * Math.asin(Math.sqrt(h));
-}
-/** Roads are longer than a straight line (~1.3×); same speeds as the rest of the site. */
-function times(straightKm) {
-  const road = straightKm * 1.3;
-  return {
-    road,
-    walk: Math.max(1, Math.round(road * 12)),
-    drive: Math.max(1, Math.round(road * 2 + 1)),
-  };
-}
-
-const HOUSE = '<span class="rb-pin"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V21h14V9.5"/><path d="M10 21v-6h4v6"/></svg></span>';
-const DOT = '<span class="rb-dest"></span>';
-
-function ensureCss() {
-  if (document.getElementById("rb-locmap-css")) return;
-  const st = document.createElement("style");
-  st.id = "rb-locmap-css";
-  st.textContent =
-    ".rb-pin{display:grid;place-items:center;width:34px;height:34px;border-radius:50%;background:#B8924A;border:2.5px solid #fff;box-shadow:0 2px 8px #0006}" +
-    ".rb-pin svg{width:18px;height:18px}" +
-    ".rb-dest{display:block;width:20px;height:20px;border-radius:50%;background:#1d5c4a;border:3px solid #fff;box-shadow:0 2px 8px #0006}";
-  document.head.appendChild(st);
+/** Marker element with a name and a distance (text only, never HTML from outside). */
+function pill(name, text, side) {
+  const el = document.createElement("div");
+  el.className = `rb-place ${side}`;
+  const card = document.createElement("span"), b = document.createElement("b"), i = document.createElement("i");
+  b.textContent = name;
+  i.textContent = text;
+  card.append(b, i);
+  el.append(document.createElement("em"), card);
+  return el;
 }
 
 export default function PropertyLocationMap({ property, mapQuery }) {
   const { isAdmin } = useAuth();
   const box = useRef(null);
   const map = useRef(null);
-  const destLayer = useRef(null);
-  const [home, setHome] = useState(undefined); // [lat,lng] | null (none) | undefined (loading)
+  const marks = useRef([]);
+  const pinRef = useRef(null);
+  const [home, setHome] = useState(undefined); // { at: [lng, lat], exact } | undefined while loading
+  const [ready, setReady] = useState(false);
+  const [broken, setBroken] = useState(false);
+  const [photo, setPhoto] = useState(false);
+  const [pick, setPick] = useState(null); // place id | "typed" | null = Davos and Klosters
+  const [typed, setTyped] = useState(null); // { id, name, short, at }
   const [q, setQ] = useState("");
   const [busy, setBusy] = useState(false);
-  const [dest, setDest] = useState(null); // { name, at:[lat,lng] }
   const [err, setErr] = useState("");
+  const [move, setMove] = useState(null); // admin moves the pin: [lng, lat]
+  const [saving, setSaving] = useState(false);
 
-  // 1) the property's own point: saved one, else look up the address once
+  // 1) the property's own point: saved one, else look up the address once, else the town
   useEffect(() => {
     let off = false;
+    setHome(undefined);
+    setPick(null);
+    setMove(null);
     (async () => {
       let pt = null;
       if (isSupabaseConfigured && property?.id) {
         const { data } = await supabase.from("property_geo").select("lat,lng,status").eq("property_id", property.id).maybeSingle();
-        if (data?.status === "ok" && data.lat != null) pt = [Number(data.lat), Number(data.lng)];
+        if (data?.status === "ok" && data.lat != null) pt = [Number(data.lng), Number(data.lat)];
       }
       // non-admins only ever send the address WITHOUT the house number (the same text they see)
       const look = isAdmin ? property?.address : mapQuery;
       if (!pt && look) {
-        const hit = await geocode(/switzerland|schweiz/i.test(look) ? look : `${look}, Switzerland`).catch(() => null);
+        const hit = await geocode(swiss(look)).catch(() => null);
         if (hit) {
-          pt = [hit.lat, hit.lng];
+          pt = [hit.lng, hit.lat];
           // admins keep it (full address), so the listings map gets the pin too
           if (isAdmin && isSupabaseConfigured) {
             supabase.from("property_geo").upsert({ property_id: property.id, lat: hit.lat, lng: hit.lng, status: "ok", query: property.address }).then(() => {}, () => {});
           }
         }
       }
-      if (!off) setHome(pt);
-    })().catch(() => !off && setHome(null));
+      return pt;
+    })().catch(() => null).then((pt) => {
+      if (!off) setHome(pt ? { at: pt, exact: true } : { at: townPoint(property?.location, property?.address, mapQuery), exact: false });
+    });
     return () => { off = true; };
-  }, [property?.id, property?.address, isAdmin, mapQuery]);
+  }, [property?.id, property?.address, property?.location, isAdmin, mapQuery]);
 
-  // 2) the map
+  // 2) distances: a km saved on the property wins, so the page never shows two different numbers
+  const rows = useMemo(() => {
+    if (!home) return [];
+    return [...PLACES, ...(typed ? [typed] : [])].map((p) => {
+      const saved = p.word ? parseKm(nearbyDistance(property?.nearbyPlaces, p.word) || (p.word === "congress" ? property?.distanceFromCityCenter : "")) : null;
+      return { ...p, ...trip(home.at, p, saved) };
+    });
+  }, [home, typed, property?.nearbyPlaces, property?.distanceFromCityCenter]);
+  const chosen = rows.find((r) => r.id === pick) || null;
+
+  // 3) the map itself, once
+  const started = !!home;
   useEffect(() => {
-    if (!home || !box.current || map.current) return;
-    let off = false;
-    loadLeaflet().then((L) => {
+    if (!started || broken || !box.current) return undefined;
+    let off = false, m = null;
+    const slow = setTimeout(() => { if (!off && !map.current) setBroken(true); }, 15000);
+    Promise.all([loadMapLibre(), mapStyle()]).then(([L, style]) => {
       if (off || !box.current) return;
-      ensureCss();
-      const m = L.map(box.current, { scrollWheelZoom: false }).setView(home, 15);
-      L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
-        maxZoom: 19,
-        attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors',
-      }).addTo(m);
-      L.marker(home, { icon: L.divIcon({ className: "", html: HOUSE, iconSize: [34, 34], iconAnchor: [17, 17] }), title: property.title }).addTo(m);
-      destLayer.current = L.layerGroup().addTo(m);
-      map.current = m;
-      setTimeout(() => m.invalidateSize(), 60);
-    }).catch(() => setHome(null));
-    return () => { off = true; };
-  }, [home, property?.title]);
-  useEffect(() => () => { map.current?.remove(); map.current = null; }, []);
+      m = new L.Map({
+        container: box.current, style, center: home.at, zoom: 11, minZoom: 7, maxZoom: 18.5,
+        cooperativeGestures: true, attributionControl: { compact: false }, dragRotate: false, pitchWithRotate: false,
+      });
+      m.touchZoomRotate.disableRotation();
+      m.addControl(new L.NavigationControl({ showCompass: false }), "bottom-right");
+      m.on("load", () => {
+        if (off) return;
+        const names = m.getStyle().layers.find((l) => l.type === "symbol")?.id;
+        m.addSource("way", { type: "geojson", data: { type: "FeatureCollection", features: [] } });
+        const round = { "line-cap": "round", "line-join": "round" };
+        m.addLayer({ id: "way-edge", type: "line", source: "way", layout: round, paint: { "line-color": "#fff", "line-width": 9, "line-opacity": 0.95 } }, names);
+        m.addLayer({ id: "way-line", type: "line", source: "way", filter: ["==", ["get", "road"], true], layout: round, paint: { "line-color": "#b8924a", "line-width": 5 } }, names);
+        m.addLayer({ id: "way-dots", type: "line", source: "way", filter: ["==", ["get", "road"], false], layout: round, paint: { "line-color": "#b8924a", "line-width": 5, "line-dasharray": [0.1, 1.9] } }, names);
+        clearTimeout(slow);
+        map.current = m;
+        setReady(true);
+      });
+    }).catch(() => { if (!off) setBroken(true); });
+    return () => { off = true; clearTimeout(slow); setReady(false); map.current = null; m?.remove(); };
+    // the map is made once; a new point only moves it
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [started, broken]);
 
-  // 3) draw the chosen place
+  // 4) pins, lines and view
   useEffect(() => {
-    const m = map.current, layer = destLayer.current, L = window.L;
-    if (!m || !layer || !L) return;
-    layer.clearLayers();
-    if (!dest) { m.setView(home, 15); return; }
-    L.polyline([home, dest.at], { color: "#1d5c4a", weight: 3, dashArray: "6 8" }).addTo(layer);
-    L.marker(dest.at, { icon: L.divIcon({ className: "", html: DOT, iconSize: [20, 20], iconAnchor: [10, 10] }), title: dest.name })
-      .bindTooltip(dest.name, { direction: "top", offset: [0, -10] }).addTo(layer);
-    m.fitBounds(L.latLngBounds([home, dest.at]), { padding: [50, 50], maxZoom: 16 });
-  }, [dest, home]);
+    const m = map.current, L = window.maplibregl;
+    if (!ready || !m || !home || move) return;
+    marks.current.forEach((x) => x.remove());
+    marks.current = [];
+    const show = chosen ? [chosen] : rows.filter((r) => FIRST.includes(r.id));
+    const pin = document.createElement("div");
+    pin.className = home.exact ? "rb-home" : "rb-home area";
+    pin.innerHTML = home.exact ? HOUSE : "";
+    pin.title = home.exact ? property.title : `Approximate area of ${property.title}`;
+    marks.current.push(new L.Marker({ element: pin }).setLngLat(home.at).addTo(m));
+    for (const r of show) {
+      const side = r.at[0] >= home.at[0] - 0.0005 ? "right" : "left";
+      const el = pill(r.short, `${kmText(r.km)} · ${r.walk && r.walk <= 20 ? `${minText(r.walk)} walk` : `${minText(r.drive)} drive`}`, side);
+      marks.current.push(new L.Marker({ element: el }).setLngLat(r.at).addTo(m));
+    }
+    m.getSource("way")?.setData({ type: "FeatureCollection", features: show.map((r) => ({ type: "Feature", properties: { road: r.road }, geometry: { type: "LineString", coordinates: r.line } })) });
+    const all = [home.at, ...show.flatMap((r) => r.line)];
+    const b = all.reduce((x, p) => x.extend(p), new L.LngLatBounds(home.at, home.at));
+    const wide = box.current.clientWidth > 760;
+    m.fitBounds(b, { padding: wide ? { top: 112, bottom: 70, left: 410, right: 180 } : { top: 84, bottom: 48, left: 44, right: 156 }, maxZoom: 16, duration: 900 });
+  }, [ready, home, rows, chosen, move, property?.title]);
 
-  const find = async (label, query) => {
-    if (!query.trim() || busy) return;
+  // 5) map / photo
+  useEffect(() => { if (ready && map.current) showPhoto(map.current, photo); }, [photo, ready]);
+
+  // 6) admin puts the pin on the house: drag it or tap the map
+  const moving = !!move;
+  useEffect(() => {
+    const m = map.current, L = window.maplibregl;
+    if (!ready || !m || !moving) return undefined;
+    marks.current.forEach((x) => x.remove());
+    marks.current = [];
+    m.getSource("way")?.setData({ type: "FeatureCollection", features: [] });
+    const el = document.createElement("div");
+    el.className = "rb-home moving";
+    el.innerHTML = HOUSE;
+    const pin = new L.Marker({ element: el, draggable: true }).setLngLat(home.at).addTo(m);
+    pinRef.current = pin;
+    const keep = () => { const p = pin.getLngLat(); setMove([p.lng, p.lat]); };
+    const tap = (e) => { pin.setLngLat(e.lngLat); keep(); };
+    pin.on("dragend", keep);
+    m.on("click", tap);
+    m.easeTo({ center: home.at, zoom: 16.2 });
+    return () => { m.off("click", tap); pin.remove(); pinRef.current = null; };
+  }, [ready, moving, home?.at]);
+
+  const savePin = async () => {
+    setSaving(true);
+    setErr("");
+    try {
+      const { error } = await supabase.from("property_geo").upsert({ property_id: property.id, lat: move[1], lng: move[0], status: "ok", query: "set by hand" });
+      if (error) throw error;
+      forgetPoints();
+      setHome({ at: move, exact: true });
+      setMove(null);
+    } catch {
+      setErr("The point could not be saved. Please try again.");
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const find = async (e) => {
+    e.preventDefault();
+    const text = q.trim();
+    if (!text || busy) return;
     setBusy(true);
     setErr("");
     try {
-      const hit = await geocode(/davos|klosters|switzerland|schweiz/i.test(query) ? query : `${query}, Davos`);
-      if (!hit) { setErr("This place was not found near Davos. Try another name or street."); setDest(null); }
-      else setDest({ name: label || query.trim(), at: [hit.lat, hit.lng] });
+      const hit = await geocode(/davos|klosters|switzerland|schweiz/i.test(text) ? text : `${text}, Davos`);
+      if (!hit) { setErr("This place was not found near Davos. Try another name or street."); setTyped(null); setPick(null); }
+      else { setTyped({ id: "typed", name: text, short: text.length > 24 ? `${text.slice(0, 23)}…` : text, at: [hit.lng, hit.lat] }); setPick("typed"); }
     } catch {
       setErr("The place search is not available right now.");
     } finally {
@@ -136,65 +202,85 @@ export default function PropertyLocationMap({ property, mapQuery }) {
     }
   };
 
-  // no point for this property → the Google map of the address (as before)
-  if (home === null) {
-    return (
-      <div className="mt-[18px] h-[300px] overflow-hidden rounded-[20px] bg-mist md:h-[420px]">
-        <iframe title={`Map of ${mapQuery}`} className="h-full w-full border-0" loading="lazy" referrerPolicy="no-referrer"
-          src={`https://maps.google.com/maps?q=${encodeURIComponent(mapQuery)}&z=16&output=embed`} />
-      </div>
-    );
-  }
-
-  const t = dest && home ? times(km(home, dest.at)) : null;
-  const from = encodeURIComponent(mapQuery);
-  const to = dest ? `${dest.at[0]},${dest.at[1]}` : "";
+  const route = chosen && `https://www.google.com/maps/dir/?api=1&origin=${encodeURIComponent(mapQuery)}&destination=${chosen.at[1]},${chosen.at[0]}&travelmode=${chosen.walk && chosen.walk <= 20 ? "walking" : "driving"}`;
 
   return (
-    <div className="mt-[18px]">
-      {/* choose another place */}
-      <form onSubmit={(e) => { e.preventDefault(); find("", q); }}
-        className="mb-3 flex items-center gap-2 rounded-full border border-[#e0dbd0] bg-[#fcfbf7] py-1.5 pl-4 pr-1.5">
-        <Search className="h-4 w-4 flex-none text-[#765920]" />
-        <input value={q} onChange={(e) => setQ(e.target.value.slice(0, 120))} placeholder="Another place: a restaurant, hotel or street…"
-          className="min-w-0 flex-1 border-0 bg-transparent text-[15px] outline-none focus:ring-0" aria-label="Find another place" />
-        {q && <button type="button" onClick={() => { setQ(""); setDest(null); setErr(""); }} aria-label="Clear" className="grid h-8 w-8 place-items-center rounded-full text-charcoal/50 hover:bg-[#e7e2d7]"><X className="h-4 w-4" /></button>}
-        <button type="submit" disabled={busy || !q.trim()}
-          className="inline-flex h-10 items-center gap-1.5 rounded-full bg-charcoal px-4 text-sm font-semibold text-white disabled:opacity-50">
-          {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : null}Show
-        </button>
-      </form>
-      <div className="mb-3 flex flex-wrap gap-2">
-        {PLACES.map(([label, at]) => (
-          <button key={label} type="button" onClick={() => { setQ(""); setErr(""); setDest({ name: label, at }); }}
-            aria-pressed={dest?.name === label}
-            className={`h-[34px] rounded-full border px-[13px] text-[13.5px] font-semibold transition ${
-              dest?.name === label ? "border-charcoal bg-charcoal text-white" : "border-[#b5ad9d] bg-white text-charcoal hover:border-charcoal"}`}>
-            {label}
-          </button>
-        ))}
-      </div>
-
-      <div className="relative h-[320px] overflow-hidden rounded-[20px] bg-mist md:h-[440px]">
-        <div ref={box} className="absolute inset-0 z-0" aria-label={`Map of ${property.title}`} />
-        {home === undefined && (
-          <div className="absolute inset-0 grid place-items-center text-sm font-semibold text-charcoal/50"><Loader2 className="h-5 w-5 animate-spin" /></div>
+    <div className="rb-map mt-[18px]">
+      <div className="rb-map-stage">
+        {broken ? (
+          <iframe title={`Map of ${mapQuery}`} className="absolute inset-0 h-full w-full border-0" loading="lazy" referrerPolicy="no-referrer"
+            src={`https://maps.google.com/maps?q=${encodeURIComponent(mapQuery)}&z=14&output=embed`} />
+        ) : (
+          <div ref={box} className="rb-map-box" role="region" aria-label={`Map of ${property.title}`} />
+        )}
+        {!ready && !broken && <div className="absolute inset-0 grid place-items-center text-charcoal/50"><Loader2 className="h-6 w-6 animate-spin" aria-label="Loading map" /></div>}
+        {ready && (
+          <div className="rb-map-kind" role="group" aria-label="Map type">
+            <button type="button" aria-pressed={!photo} onClick={() => setPhoto(false)}>Map</button>
+            <button type="button" aria-pressed={photo} onClick={() => setPhoto(true)}>Satellite</button>
+          </div>
         )}
       </div>
 
-      {err && <p className="mt-2 text-sm font-semibold text-[#b42318]" role="alert">{err}</p>}
-      {t && (
-        <div className="mt-3 flex flex-wrap items-center gap-x-6 gap-y-2 rounded-[16px] border border-[#e0dbd0] bg-[#fcfbf7] px-4 py-3">
-          <span className="min-w-0"><b className="block text-[15px]">{dest.name}</b><small className="text-sm text-[#4b4740]">about {t.road.toFixed(1)} km</small></span>
-          <span className="flex items-center gap-2"><Footprints className="h-5 w-5 text-[#765920]" /><b className="text-[15px]">{t.walk} min</b><small className="text-[13px] text-[#4b4740]">walking</small></span>
-          <span className="flex items-center gap-2"><Car className="h-5 w-5 text-[#765920]" /><b className="text-[15px]">{t.drive} min</b><small className="text-[13px] text-[#4b4740]">by car</small></span>
-          <a href={`https://www.google.com/maps/dir/?api=1&origin=${from}&destination=${to}&travelmode=walking`} target="_blank" rel="noopener noreferrer"
-            className="ml-auto inline-flex items-center gap-1.5 text-sm font-semibold text-[#765920] hover:underline">
-            <Navigation className="h-4 w-4" /> Exact route in Google Maps
-          </a>
-        </div>
-      )}
-      <p className="mt-2 text-xs text-[#8a8478]">Times are approximate. Map © OpenStreetMap.</p>
+      <div className="rb-map-panel">
+        {move ? (
+          <div className="p-4">
+            <b className="block text-[17px]">Set the exact point</b>
+            <p className="mt-1 text-sm text-[#4b4740]">Drag the pin to the house, or click the house on the map. Satellite view helps.</p>
+            <div className="mt-4 flex gap-2">
+              <button type="button" onClick={savePin} disabled={saving} className="inline-flex h-11 flex-1 items-center justify-center gap-2 rounded-full bg-charcoal px-4 text-sm font-semibold text-white disabled:opacity-50">
+                {saving && <Loader2 className="h-4 w-4 animate-spin" />}Save point
+              </button>
+              <button type="button" onClick={() => { setMove(null); setErr(""); }} className="h-11 rounded-full border border-[#b5ad9d] bg-white px-4 text-sm font-semibold">Cancel</button>
+            </div>
+            {err && <p className="mt-3 text-sm font-semibold text-[#b42318]" role="alert">{err}</p>}
+          </div>
+        ) : (
+          <>
+            <div className="flex items-baseline justify-between gap-3 px-4 pt-4">
+              <b className="text-[17px]">How far is it?</b>
+              {chosen && ready && <button type="button" onClick={() => { setPick(null); setErr(""); }} className="text-[13.5px] font-semibold text-[#765920] hover:underline">Davos and Klosters</button>}
+            </div>
+            {home && !home.exact && <p className="px-4 pt-1 text-[13px] leading-snug text-[#625d54]">The exact point is not on the map yet. The circle is the middle of {property.location || "the town"}, so distances can differ a little.</p>}
+            <ul className="mt-2">
+              {rows.map((r) => (
+                <li key={r.id}>
+                  <button type="button" className="rb-map-row" aria-pressed={pick === r.id || (!chosen && FIRST.includes(r.id))} onClick={() => { setErr(""); setPick(r.id); }}>
+                    <span className="min-w-0 flex-1 truncate text-left">{r.name}</span>
+                    <span className="rb-map-num">
+                      <b>{kmText(r.km)}</b>
+                      <small>
+                        {r.walk && r.walk <= 60 && <span><Footprints aria-label="Walking" />{minText(r.walk)}</span>}
+                        <span><Car aria-label="By car" />{minText(r.drive)}</span>
+                      </small>
+                    </span>
+                  </button>
+                </li>
+              ))}
+            </ul>
+            <form onSubmit={find} className="mx-3 mb-3 mt-2 flex items-center gap-2 rounded-full border border-[#d9d2c3] bg-white py-1 pl-3.5 pr-1">
+              <input value={q} onChange={(e) => setQ(e.target.value.slice(0, 120))} placeholder="Hotel, restaurant or street"
+                className="min-w-0 flex-1 border-0 bg-transparent p-0 text-[14.5px] outline-none focus:ring-0" aria-label="Distance to another place" />
+              {(q || typed) && <button type="button" onClick={() => { setQ(""); setTyped(null); setErr(""); if (pick === "typed") setPick(null); }} aria-label="Clear" className="grid h-8 w-8 flex-none place-items-center rounded-full text-charcoal/50 hover:bg-[#efeadf]"><X className="h-4 w-4" /></button>}
+              <button type="submit" disabled={busy || !q.trim()} aria-label="Show distance" className="grid h-9 w-9 flex-none place-items-center rounded-full bg-charcoal text-white disabled:opacity-40">
+                {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <Search className="h-4 w-4" />}
+              </button>
+            </form>
+            {err && <p className="px-4 pb-3 text-sm font-semibold text-[#b42318]" role="alert">{err}</p>}
+            {(chosen || (isAdmin && ready)) && (
+              <div className="flex flex-wrap gap-x-5 gap-y-1 border-t border-[#e6dfd1] px-4 py-3 text-[13.5px] font-semibold text-[#765920]">
+                {chosen && <a href={route} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1.5 hover:underline"><Navigation className="h-4 w-4" />Route in Google Maps</a>}
+                {isAdmin && ready && home && (
+                  <button type="button" onClick={() => { setErr(""); setPick(null); setMove(home.at); }} className="inline-flex items-center gap-1.5 hover:underline">
+                    {home.exact ? <MapPin className="h-4 w-4" /> : <Crosshair className="h-4 w-4" />}{home.exact ? "Move the pin" : "Set the exact point"}
+                  </button>
+                )}
+              </div>
+            )}
+          </>
+        )}
+      </div>
+      <p className="mt-2 text-xs text-[#6f6a5f] md:absolute md:-bottom-7 md:left-1 md:mt-0">Distances and times are approximate. Map © swisstopo, roads © OpenStreetMap contributors.</p>
     </div>
   );
 }
