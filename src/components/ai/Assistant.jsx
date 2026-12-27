@@ -53,10 +53,10 @@ export default function Assistant() {
   const place = `${uid ? "aitabs" : ""} ${pathname.startsWith("/property/") && uid ? "aibar" : ""} ${/^\/agent\/delegations\/./.test(pathname) ? "aifoot" : ""}`;
   return (
     <>
-      <button ref={btn} type="button" className={`aifab ${place} ${aside ? "aituck" : ""}`} aria-expanded={open} aria-label={`Ask Swiss Property AI${fresh ? `, ${fresh} new` : ""}`} onClick={() => { setMounted(true); setOpen(!open); }}>
+      <button ref={btn} type="button" className={`aifab ${place} ${aside ? "aituck" : ""}`} aria-expanded={open} aria-label={`Ask Rebook AI${fresh ? `, ${fresh} new` : ""}`} onClick={() => { setMounted(true); setOpen(!open); }}>
         {open ? <X className="h-6 w-6" /> : <span className="aiface"><AiMark size={25} /><b>AI</b></span>}
         {!open && fresh > 0 && <span className="aidot">{fresh > 9 ? "9+" : fresh}</span>}
-        <span className="aitip" aria-hidden="true">Ask Swiss Property AI</span>
+        <span className="aitip" aria-hidden="true">Ask Rebook AI</span>
       </button>
       {mounted && (
         <Suspense fallback={null}>

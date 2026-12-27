@@ -49,7 +49,7 @@ insert into public.ai_modules (key, title, about, pos, enabled, roles, blocked) 
   ('contract',        'Contract check', 'Compares issued documents with the delegation. Never signs or changes anything.', 10, true, '{admin}', ''),
   ('extraction',      'Read property documents', 'Fills the property form from a PDF, photo or text, for review.', 11, true, '{admin}', ''),
   ('copilot',         'Admin questions', 'Open work, bookings and figures for the admin.', 12, true, '{admin}', ''),
-  ('multilingual',    'Languages', 'Answers and drafts in English, German, French and Italian.', 13, true, '{admin,agent}', ''),
+  ('multilingual',    'Languages', 'Drafts and translations in German, French, Italian and others. Answers are always in English.', 13, true, '{admin,agent}', ''),
   ('buyback',         'Buyback', 'Summary of buyback requests.', 14, false, '{admin}', 'There is no buyback function in the platform yet (rules open).'),
   ('pricing',         'Price ideas', 'Price comparison and suggestions.', 15, false, '{admin}', 'Needs enough booking data and an approval.')
 on conflict (key) do nothing;

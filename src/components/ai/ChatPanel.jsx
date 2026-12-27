@@ -1,10 +1,11 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
-import { ArrowUp, Check, Copy, History, Loader2, Maximize2, Minimize2, Minus, Paperclip, RotateCcw, Search, Square, SquarePen, Trash2, X } from "lucide-react";
+import { ArrowUp, ArrowUpRight, Check, Copy, History, Loader2, Maximize2, Minimize2, Minus, Paperclip, RotateCcw, Search, Square, SquarePen, Trash2, X } from "lucide-react";
 import { chat, conversation as openConversation, conversations, deleteConversation, dismissAlert, readDocument, rejectAction, searchConversations } from "../../services/ai.js";
 import { wakeWorker } from "../../services/bookingRequests.js";
-import { useProperties } from "../../hooks/useProperties.js";
+import { useProperties, patchProperty, updatePropertyFlag } from "../../hooks/useProperties.js";
 import { imgUrl } from "../../utils/media.js";
+import { cdn } from "../../config/cloudinary.js";
 import { chf, rentOf, sizeCode, townOf } from "../../utils/homes.js";
 import AiMark from "./AiMark.jsx";
 import RichText from "./RichText.jsx";
@@ -15,8 +16,23 @@ const CHIP = "rounded-full border border-[#b5ad9d] bg-white px-3.5 py-2 text-lef
 const NOTE = "rounded-2xl border border-[#e0dbd0] bg-white p-3.5";
 let n = 0; const key = () => `k${++n}`;
 
+/** Photos of one property. The full address is added here for the admin; the AI service never gets it. */
+function Photos({ set, admin }) {
+  const { properties } = useProperties(), p = properties.find((x) => x.id === set.id), [all, setAll] = useState(false), list = all ? set.photos : set.photos.slice(0, 6);
+  return (
+    <figure className="space-y-2">
+      <div className="grid grid-cols-3 gap-1.5">{list.map((x, i) => <Link key={x.url + i} to={p ? `/property/${p.slug}` : "#"} className={i === 0 ? "col-span-3" : ""}><img src={cdn(x.url, i === 0 ? 900 : 300)} alt={x.label || `Photo ${i + 1}`} loading="lazy" className={`w-full rounded-xl object-cover ${i === 0 ? "h-[190px]" : "h-[84px]"}`} /></Link>)}</div>
+      <figcaption className="flex flex-wrap justify-between gap-x-3 text-[13px] text-charcoal/60">{admin && p?.address ? <span>{p.address}</span> : <span />}{set.photos.length > 6 && <button type="button" onClick={() => setAll(!all)} className="font-semibold text-[#765920] underline underline-offset-2">{all ? "Fewer photos" : `All ${set.photos.length} photos`}</button>}</figcaption>
+    </figure>
+  );
+}
+
 /** Property cards: always our own data, never what the AI wrote. */
-function Cards({ ids }) {
+function Cards({ ids: all, admin }) {
+  const sets = all.filter((x) => x?.photos?.length), ids = all.filter((x) => typeof x === "string" && !sets.some((s) => s.id === x));
+  return <>{sets.map((s) => <Photos key={s.id} set={s} admin={admin} />)}{ids.length > 0 && <CardRow ids={ids} />}</>;
+}
+function CardRow({ ids }) {
   const { properties, loading } = useProperties(), list = ids.map((id) => properties.find((p) => p.id === id)).filter(Boolean);
   if (!list.length) return loading ? <p className="text-sm text-charcoal/50">Loading the properties…</p> : null;
   return (
@@ -92,16 +108,20 @@ export default function ChatPanel({ open, place, uid, state, page, onHide, onCha
     setView("chat"); setConv(id); setMsgs([]); setBusy("Loading the conversation…"); stick.current = true;
     try { setMsgs(await openConversation(id)); } catch { setConv(null); } setBusy("");
   }, []);
-  useEffect(() => { let id = null; try { id = uid && sessionStorage.getItem(store); } catch { /* off */ } if (id) show(id); return () => stop.current?.abort(); }, []); // eslint-disable-line react-hooks/exhaustive-deps
-  useEffect(() => { try { if (conv) sessionStorage.setItem(store, conv); else sessionStorage.removeItem(store); } catch { /* off */ } }, [conv, store]);
+  useEffect(() => { // go on where the person stopped, also on another device; "New conversation" starts fresh
+    let id = null, gone = false; try { id = uid && localStorage.getItem(store); } catch { /* off */ }
+    if (id && id !== "new") show(id); else if (uid && !id) conversations().then((l) => { if (!gone && l[0] && Date.now() - new Date(l[0].updated_at) < 7 * 864e5) show(l[0].id); }).catch(() => {});
+    return () => { gone = true; stop.current?.abort(); }; }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { try { if (conv) localStorage.setItem(store, conv); } catch { /* off */ } }, [conv, store]);
   useEffect(() => { if (open && view === "chat" && window.matchMedia("(min-width: 768px)").matches) box.current?.focus(); }, [open, view]);
   useEffect(() => { const l = list.current; if (l && stick.current) l.scrollTop = msgs.length ? l.scrollHeight : 0; }, [msgs, busy, open, view]);
   useEffect(() => { const b = box.current; if (b) { b.style.height = "auto"; b.style.height = `${Math.min(140, b.scrollHeight)}px`; } }, [text]);
 
-  const fresh = () => { stop.current?.abort(); setMsgs([]); setConv(null); setBusy(""); setView("chat"); setText(""); };
+  const fresh = () => { stop.current?.abort(); try { localStorage.setItem(store, "new"); } catch { /* off */ } setMsgs([]); setConv(null); setBusy(""); setView("chat"); setText(""); };
   const run = async (body, asked) => {
     if (busy) return;
     const id = key(), c = new AbortController(); stop.current = c; stick.current = true;
+    let later = null; // on a phone the chat covers the page: step aside when the answer is finished
     const put = (f) => setMsgs((m) => m.map((x) => (x.key === id ? { ...x, ...f(x) } : x)));
     setMsgs((m) => [...m, ...(asked ? [{ key: key(), role: "user", text: asked }] : []), { key: id, role: "assistant", text: "", cards: [], again: body.action === "confirm" ? null : { body, asked } }]); setBusy("Thinking…");
     await chat({ ...body, conversation: conv, page }, (e) => {
@@ -110,12 +130,16 @@ export default function ChatPanel({ open, place, uid, state, page, onHide, onCha
       else if (e.event === "tool") setBusy(`${e.t}…`);
       else if (e.event === "cards") put(() => ({ cards: e.ids }));
       else if (e.event === "confirm") put(() => ({ confirm: { id: e.id, title: e.title, details: e.details, expires: e.expires, state: "pending" } }));
-      else if (e.event === "done") { if (e.wake) wakeWorker(); if (e.basket) window.dispatchEvent(new Event("basket-changed")); if (body.action === "confirm") setMsgs((m) => m.map((x) => (x.confirm?.id === body.approval ? { ...x, confirm: { ...x.confirm, state: e.ok ? "executed" : "failed" } } : x))); }
+      else if (e.event === "go") { const safe = /^\/(?!\/|api)[\w\-/.%?=&+]*$/.test(e.path); if (e.path === "smart-finder") later = finder; else if (safe && document.querySelector('[aria-label="Editing this property"]')) put(() => ({ go: { ...e, wait: true } })); else if (safe) { navigate(e.path); put(() => ({ go: e })); if (!window.matchMedia("(min-width: 768px)").matches) later = onHide; } }
+      else if (e.event === "done") { if (e.patch) { const { id: pid, ...rest } = e.patch; patchProperty(pid, rest); } if (e.flag) updatePropertyFlag(e.flag.id, { status: e.flag.status }); if (e.wake) wakeWorker(); if (e.basket) window.dispatchEvent(new Event("basket-changed")); if (body.action === "confirm") setMsgs((m) => m.map((x) => (x.confirm?.id === body.approval ? { ...x, confirm: { ...x.confirm, state: e.ok ? "executed" : "failed" } } : x))); }
       else if (e.event === "error") put(() => ({ error: e.message, code: e.code }));
     }, c.signal);
     if (c.signal.aborted) put((x) => ({ stopped: true, text: x.text }));
     if (stop.current === c) { stop.current = null; setBusy(""); }
     onChange?.();
+    // a long answer: show its beginning, not its end
+    setTimeout(() => { const l = list.current, q = [...(l?.querySelectorAll("[data-q]") || [])].at(-1); if (q && stick.current && l.scrollHeight - q.offsetTop > l.clientHeight) { stick.current = false; l.scrollTo({ top: q.offsetTop - l.offsetTop - 12, behavior: "smooth" }); } }, 60);
+    if (later && !c.signal.aborted) setTimeout(later, 900);
   };
   const ask = (t) => { const v = t.trim(); if (!v) return; setText(""); run({ action: "ask", text: v }, v); };
   const finder = () => { onHide(); if (/^\/(listings)?$/.test(window.location.pathname)) window.dispatchEvent(new Event("open-smart-finder")); else { try { sessionStorage.setItem("rb_open_finder", "1"); } catch { /* off */ } navigate("/listings"); } };
@@ -133,16 +157,16 @@ export default function ChatPanel({ open, place, uid, state, page, onHide, onCha
   const alerts = state?.alerts || [], last = msgs.at(-1), stuck = last?.error && ["NO_PROVIDER", "LIMIT_BUDGET", "AI", "MODULE_OFF"].includes(last.code);
 
   return (
-    <section ref={panel} hidden={!open} className={`aipanel ${place} ${wide ? "aiwide" : ""}`} role="dialog" aria-label="Swiss Property AI" onKeyDown={(e) => { if (e.key === "Escape") { e.stopPropagation(); onHide(); } }}>
+    <section ref={panel} hidden={!open} className={`aipanel ${place} ${wide ? "aiwide" : ""}`} role="dialog" aria-label="Rebook AI" onKeyDown={(e) => { if (e.key === "Escape") { e.stopPropagation(); onHide(); } }}>
       <header className="flex items-center gap-2.5 border-b border-[#e0dbd0] px-3 py-3">
         <span className="grid h-10 w-10 shrink-0 place-items-center rounded-full border border-gold bg-charcoal text-[#e9cf98]"><AiMark size={21} /></span>
-        <div className="min-w-0 flex-1"><h2 className="truncate font-heading text-[17px] font-bold leading-tight tracking-[-.02em]">Swiss Property AI</h2><p className="text-[12.5px] leading-tight text-charcoal/60">Your Intelligent Accommodation Assistant</p></div>
+        <div className="min-w-0 flex-1"><h2 className="truncate font-heading text-[17px] font-bold leading-tight tracking-[-.02em]">Rebook AI</h2><p className="text-[12.5px] leading-tight text-charcoal/60">Your Intelligent Accommodation Assistant</p></div>
         <div className="-mr-1.5 flex">
           {uid && <><button type="button" className={ICON} aria-label="Conversations" title="Conversations" aria-pressed={view === "history"} onClick={() => setView(view === "history" ? "chat" : "history")}><History className="h-[18px] w-[18px]" /></button>
             <button type="button" className={ICON} aria-label="New conversation" title="New conversation" onClick={fresh}><SquarePen className="h-[18px] w-[18px]" /></button></>}
           <button type="button" className={`${ICON} !hidden md:!grid`} aria-label={wide ? "Smaller" : "Larger"} title={wide ? "Smaller" : "Larger"} onClick={() => setWide(!wide)}>{wide ? <Minimize2 className="h-[17px] w-[17px]" /> : <Maximize2 className="h-[17px] w-[17px]" />}</button>
           <button type="button" className={ICON} aria-label="Minimise" title="Minimise" onClick={onHide}><Minus className="h-5 w-5" /></button>
-          <button type="button" className={ICON} aria-label="Close" title="Close" onClick={() => { fresh(); onHide(); }}><X className="h-5 w-5" /></button>
+          <button type="button" className={ICON} aria-label="Close" title="Close" onClick={onHide}><X className="h-5 w-5" /></button>
         </div>
       </header>
 
@@ -151,7 +175,7 @@ export default function ChatPanel({ open, place, uid, state, page, onHide, onCha
           <div ref={list} onScroll={(e) => { const l = e.currentTarget; stick.current = l.scrollHeight - l.scrollTop - l.clientHeight < 60; }} className="min-h-0 flex-1 space-y-4 overflow-y-auto overscroll-contain px-4 py-4 text-[15px] leading-relaxed" aria-live="polite" aria-busy={!!busy}>
             {!msgs.length && !busy && (
               <div className="space-y-4">
-                <div className="space-y-2"><p>Hello! I'm your Swiss Property AI Assistant. {uid ? "I can help you find accommodation, plan delegations, manage booking requests, and access relevant information." : "This platform is private. After signing in I can help you find accommodation and plan delegations."}</p><p>How can I assist you today?</p></div>
+                <div className="space-y-2"><p>Hello! I'm your Rebook AI Assistant. {uid ? "I can help you find accommodation, plan delegations, manage booking requests, and access relevant information." : "This platform is private. After signing in I can help you find accommodation and plan delegations."}</p><p>How can I assist you today?</p></div>
                 {alerts.length > 0 && (
                   <div className="rounded-2xl bg-[#f3ead7] p-3.5"><h3 className="font-bold">Needs your attention</h3>
                     <ul className="mt-1 divide-y divide-[#e2d3b2]">{alerts.slice(0, 6).map((a) => <li key={a.id} className="flex items-start gap-1 py-2"><Link to={a.link || "#"} className="min-w-0 flex-1 text-sm hover:underline"><b className="block">{a.title}</b>{a.body}</Link><button type="button" aria-label={`Hide: ${a.title}`} onClick={() => dismissAlert(a.id).then(onChange).catch(() => {})} className="grid h-8 w-8 shrink-0 place-items-center rounded-full hover:bg-[#e2d3b2]"><X className="h-4 w-4" /></button></li>)}</ul>
@@ -161,12 +185,13 @@ export default function ChatPanel({ open, place, uid, state, page, onHide, onCha
               </div>
             )}
             {msgs.map((m) => (m.role === "user"
-              ? <div key={m.key} className="flex justify-end"><p className="max-w-[86%] whitespace-pre-wrap break-words rounded-[20px] rounded-br-md bg-charcoal px-4 py-2.5 text-white">{m.text}</p></div>
+              ? <div key={m.key} data-q className="flex justify-end"><p className="max-w-[86%] whitespace-pre-wrap break-words rounded-[20px] rounded-br-md bg-charcoal px-4 py-2.5 text-white">{m.text}</p></div>
               : (
                 <div key={m.key} className="space-y-3">
                   {m.text && (m.failed ? <p className="text-charcoal/60">{m.text}</p> : <RichText text={m.text} />)}
-                  {m.cards?.length > 0 && <Cards ids={m.cards} />}
+                  {m.cards?.length > 0 && <Cards ids={m.cards} admin={role === "admin"} />}
                   {m.found?.length > 0 && <Found list={m.found} onUse={(p) => { onHide(); navigate("/admin/new", { state: { fill: p } }); }} />}
+                  {m.go && <div><Link to={m.go.path} className="inline-flex items-center gap-2 rounded-full border border-[#b5ad9d] bg-white px-3.5 py-2 text-sm font-semibold hover:border-charcoal"><ArrowUpRight className="h-4 w-4" />{m.go.wait ? `Open ${m.go.name} (your changes are not saved yet)` : m.go.name}</Link></div>}
                   {m.confirm && <ConfirmCard c={m.confirm} busy={!!busy} onYes={(id) => run({ action: "confirm", approval: id })} onNo={(id) => rejectAction(id).catch(() => {})} />}
                   {m.stopped && <p className="text-sm text-charcoal/50">Stopped</p>}
                   {m.error && <div role="alert" className="rounded-2xl bg-red-50 px-4 py-3 text-sm text-red-800">{m.error}{m.again && !["NOT_ALLOWED", "LIMIT_HOUR", "LIMIT_DAY", "LIMIT_BUDGET", "MODULE_OFF", "NO_PROVIDER", "NO_SETUP"].includes(m.code) && <button type="button" onClick={() => retry(m)} disabled={!!busy} className="ml-2 inline-flex items-center gap-1 font-bold underline underline-offset-2"><RotateCcw className="h-3.5 w-3.5" />Try again</button>}</div>}

@@ -9,7 +9,7 @@ flowchart TB
   E[(system_events)] --> W[/api/worker, every 2 min/]
   M[ai_monitor, every 15 min, plain SQL] --> N[Reminders]
   A --> B{ai_begin: role, switch, limit, budget}
-  B --> L[model] <--> T[12 fixed tools]
+  B --> L[model] <--> T[fixed tools]
   T -->|row-level security of the person| DB[(Supabase)]
   T -->|actions| C[Card: Confirm / Cancel] --> DB
   W --> K[fixed checks] --> S[short text by the model] --> R[ai_reviews: a person decides]
@@ -23,7 +23,7 @@ flowchart TB
 |---|---|
 | Services, streaming, second service, time limit, retry, error codes | `server/ai/provider.js` |
 | Conversation, system prompt, ready-made questions | `server/ai/chat.js`, `api/ai/chat.js` |
-| Tools with roles, schemas, confirmation | `server/ai/tools.js` |
+| Tools with roles, schemas, confirmation | `server/ai/tools.js`, `tools-site.js` (website data), `tools-do.js` (open pages, actions), `toolkit.js` |
 | Properties the person may see, facts for the model | `server/ai/catalog.js` |
 | Checks of proposals and documents | `server/ai/checks.js`, run by `server/requests/worker.js` |
 | Replies of owners | `server/ai/vendorReply.js` |
@@ -33,9 +33,15 @@ flowchart TB
 | Tables, rights, limits, monitor | `supabase/schema_ai_fix33.sql` |
 
 ## Tools
-Read: `search_properties`, `get_property`, `check_availability`, `plan_accommodation` (Smart Finder rules), `get_proposals`, `get_booking_requests`, `get_bookings`, `get_documents`, `admin_overview`, `admin_report`.
-With confirmation: `draft_proposal`, `submit_booking_requests` (agents only).
+Read: `search_properties`, `list_properties` (counts, prices, groups over all properties), `get_property` (with photos), `get_calendar`, `get_records` (sent offers, quotations, price requests, notifications, reports; admin: agents, owners, enquiries), `website_info` (texts of the pages, events, guides, how-to), `check_availability`, `plan_accommodation` (Smart Finder rules), `get_proposals`, `get_booking_requests`, `get_bookings`, `get_documents`, `admin_overview`, `admin_report`.
+`open_page` opens a page of the own role on the screen, `/listings` also with filters. It does not leave a page with unsaved edits.
+With confirmation, agent: `draft_proposal`, `add_to_proposal`, `send_proposal`, `submit_booking_requests`, `answer_offer`, `cancel_request`.
+With confirmation, admin: `decide_proposal`, `make_offer` (or "not available"), `update_property`, `set_property_status`, `set_payment_deadline`.
+Not possible on purpose: recording payments, contracts, deleting, users and rights, settings.
 Add one: entry in `TOOLS` with `module`, `roles`, `schema` and `run`, or `prepare` + `execute` for an action.
+
+## Memory (`server/ai/memory.js`)
+The chat opens where the person stopped, also on another device (7 days); "New conversation" starts fresh, closing keeps it. A conversation sends its last 24 messages. From other conversations of the same person: messages with "remember" and the last 8 questions, and the tool `search_my_chats`. Deleting a conversation deletes its memory; all chats are deleted after the time in the AI Center.
 
 ## API
 `POST /api/ai/chat`, JSON, `Authorization: Bearer <Supabase token>`. Body `{action:"ask",text,conversation?,page?}`, `{action:"quick",key}`, `{action:"confirm",approval}`, `{action:"test"}` (admin).
@@ -50,7 +56,7 @@ Ready-made questions, Smart Finder, checks, reminders and the AI Center work. Fr
 Vercel: `WORKER_SECRET` (from fix32), `ANTHROPIC_API_KEY` and / or `OPENAI_API_KEY`, `AI_ENABLED`. Everything else: AI Center.
 
 ## Data sent to the AI service
-Questions and the last 24 messages of the conversation; property facts; own proposals, requests and bookings if the question needs them, including the name of a delegation; text of owner mails without addresses, phone numbers, links and IBAN; documents the admin uploads. Not sent: street address and vendor code of a property, client name and contact, names of delegates.
+Questions and the last 24 messages of the conversation, short parts of earlier own conversations; property facts; own proposals, requests and bookings if the question needs them, including the name of a delegation; text of owner mails without addresses, phone numbers, links and IBAN; documents the admin uploads. For the admin also owner codes and names of agents. Not sent: street address of a property (the admin sees it on the screen, added in the browser), client name and contact, names of delegates.
 Before real use the client should check the data processing terms of the AI service (Swiss data protection act, NDA).
 
 ## Limits of this version

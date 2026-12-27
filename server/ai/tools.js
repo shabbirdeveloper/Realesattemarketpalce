@@ -11,31 +11,16 @@
  */
 import { askFind } from "../../src/utils/clientRequest.js";
 import { makePlans, checkDates, checkAnswer, isEstimate, EMPTY, bedroomsNeeded, sleeps, bedsOf } from "../../src/utils/planner.js";
-import { TOWNS, chf, nightsOf, rentOf, WEEK, VAT, DEPOSIT } from "../../src/utils/homes.js";
+import { TOWNS, chf, nightsOf, rentOf, VAT, DEPOSIT } from "../../src/utils/homes.js";
 import { compute, withDefaults } from "../../src/utils/delegationDocs.js";
 import { REQUEST_STATUS, listPrice } from "../../src/utils/requests.js";
 import { facts, findProperty, isFree, pages } from "./catalog.js";
+import { ToolError, fail, ok, money, day, WISHES, DATE, obj, PROPERTY, taken, dates, stateOn, openRole } from "./toolkit.js";
+import { list_properties, get_calendar, get_records, website_info } from "./tools-site.js";
+import { search_my_chats } from "./memory.js";
+import { open_page, answer_offer, cancel_request, add_to_proposal, send_proposal, decide_proposal, make_offer, update_property, set_property_status, set_payment_deadline } from "./tools-do.js";
 
-export class ToolError extends Error {}
-const fail = (t) => { throw new ToolError(t); };
-const ok = ({ data, error }) => { if (error) { console.error("[ai tool]", error.message); fail("The data could not be read."); } return data || []; };
-const money = (minor) => (minor == null ? null : Math.round(minor / 100));
-const day = (iso) => (iso ? String(iso).slice(0, 10).split("-").reverse().join(".") : "?");
-const WISHES = ["Parking", "Lift", "Wi-Fi", "Workspace", "Balcony", "Fireplace", "Dishwasher", "Washing machine", "Luxury", "Modern"];
-const DATE = { type: "string", format: "date", description: "YYYY-MM-DD" };
-const obj = (properties, required = []) => ({ type: "object", additionalProperties: false, properties, required });
-const PROPERTY = { type: "string", description: "id, slug or exact title of a property; empty for the property that is open on the screen" };
-
-/** Properties that our booking calendar has taken on these dates (same rule as takenProperties in the browser). */
-async function taken(ctx, from, to) {
-  const known = new Set((await pages((a, b) => ctx.sb.from("inventory_groups").select("id,property_id").eq("active", true).order("id").range(a, b))).map((g) => g.property_id));
-  if (!known.size) return known;
-  const free = new Set(ok(await ctx.sb.rpc("find_matching_properties", { p_in: from, p_out: to, p_guests: null, p_location: null })).map((r) => r.property_id));
-  return new Set([...known].filter((id) => !free.has(id)));
-}
-const dates = (ctx, a) => { if (!a.check_in && !a.check_out) return false; const e = checkDates(a.check_in, a.check_out, ctx.today); if (e) fail(e); return true; };
-const stateOn = (p, busy) => (!isFree(p) ? "not available" : busy?.has(p.id) ? "taken on these dates in our calendar" : "no conflict in our system; the owner still has to confirm");
-const openRole = (ctx) => ctx.role === "admin" || ctx.role === "agent" || fail("This is only for agents and the admin.");
+export { ToolError };
 
 /* ---------------- properties ---------------- */
 const search_properties = {
@@ -58,12 +43,14 @@ const search_properties = {
 };
 const get_property = {
   title: "Reading the property", module: "property_search", roles: ["admin", "agent", "customer", "vendor"],
-  description: "Details of one property, or up to 4 to compare them.",
+  description: "All details of one property with its photos, or up to 4 properties to compare them.",
   schema: obj({ properties: { type: "array", items: PROPERTY, minItems: 1, maxItems: 4 } }, ["properties"]),
   async run(ctx, a) {
     const list = await ctx.catalog(), hits = a.properties.map((x) => findProperty(list, x, ctx.page)), miss = a.properties.filter((x, i) => !hits[i]);
     if (!hits.some(Boolean)) fail("No property with this name. Search for it first.");
-    return { data: { properties: hits.filter(Boolean).map((p) => facts(p, true)), not_found: miss }, cards: hits.filter(Boolean).map((p) => p.id) };
+    const good = hits.filter(Boolean), one = good.length === 1 ? good[0] : null;
+    const photos = one ? ok(await ctx.sb.from("property_images").select("url,label,sort_order").eq("property_id", one.id).order("sort_order").limit(60)).filter((x) => /^https:\/\//.test(x.url)) : [];
+    return { data: { properties: good.map((p) => ({ ...facts(p, true, ctx.role === "admin"), ...(p === one ? { photos: photos.length, photo_rooms: [...new Set(photos.map((x) => x.label).filter(Boolean))].slice(0, 20) } : {}) })), not_found: miss, note: one ? "The screen shows the photos and the card below your answer." : undefined }, cards: photos.length ? [{ photos: photos.slice(0, 24).map((x) => ({ url: x.url, label: x.label || "" })), id: one.id }, one.id] : good.map((p) => p.id) };
   },
   say: (d) => d.properties.map((p) => [`**[${p.title}](${p.link})**`, `- ${[p.type, p.place, p.size].filter(Boolean).join(", ")}`, `- Status: ${p.status}`, `- ${p.list_price_chf ? `${chf(p.list_price_chf)} for the WEF week (16 to 23 January 2027), without VAT and deposit` : "Price on request"}`, p.max_guests ? `- Up to ${p.max_guests} guests` : "", p.walk_minutes_estimate ? `- About ${p.walk_minutes_estimate} min walk to the Congress Centre` : "", p.amenities.length ? `- ${p.amenities.slice(0, 12).join(", ")}` : ""].filter(Boolean).join("\n")).join("\n\n"),
 };
@@ -180,17 +167,18 @@ const admin_overview = {
 };
 const admin_report = {
   title: "Calculating the report", module: "copilot", roles: ["admin"],
-  description: "Bookings, amounts and payments created in a period, per month, compared with the same length of time before. Only recorded figures.",
+  description: "Bookings, amounts and payments created in a period, per month, compared with the same length of time before, plus occupancy, best properties and best agents. Only recorded figures.",
   schema: obj({ from: DATE, to: { ...DATE, description: "YYYY-MM-DD, included" } }, ["from", "to"]),
   async run(ctx, a) {
     if (!(a.from <= a.to) || nightsOf(a.from, a.to) > 800) fail("Please choose a period of up to two years.");
     const len = nightsOf(a.from, a.to) + 1, before = new Date(Date.parse(`${a.from}T00:00:00Z`) - len * 864e5).toISOString().slice(0, 10), end = new Date(Date.parse(`${a.to}T00:00:00Z`) + 864e5).toISOString().slice(0, 10);
     const read = (t, cols) => pages((x, y) => ctx.sb.from(t).select(cols).gte("created_at", before).lt("created_at", end).order("created_at").order("id").range(x, y));
     const [bookings, requests] = await Promise.all([read("bookings", "id,status,total_minor,payment_received_minor,payment_status,created_at"), read("booking_requests", "id,status,created_at").catch(() => [])]);
+    const occ = (await ctx.sb.rpc("occupancy_report", { p_from: a.from, p_to: end })).data, top = (l) => (l || []).map((x) => ({ name: x.title || x.name, bookings: x.bookings, amount_chf: money(x.revenue_minor) }));
     const sum = (rows, req) => { const live = rows.filter((b) => b.status !== "Cancelled"); return { bookings: live.length, cancelled: rows.length - live.length, amount_chf: money(live.reduce((s, b) => s + b.total_minor, 0)), received_chf: money(live.reduce((s, b) => s + (b.payment_received_minor || 0), 0)), booking_requests: req.length, offers_accepted: req.filter((r) => r.status === "accepted").length }; };
     const now = (r) => r.created_at.slice(0, 10) >= a.from, months = {};
     for (const b of bookings.filter(now)) if (b.status !== "Cancelled") { const m = (months[b.created_at.slice(0, 7)] ||= { bookings: 0, amount_chf: 0 }); m.bookings++; m.amount_chf += money(b.total_minor); }
-    return { data: { from: a.from, to: a.to, period: sum(bookings.filter(now), requests.filter(now)), period_before: { from: before, ...sum(bookings.filter((r) => !now(r)), requests.filter((r) => !now(r))) }, per_month: months } };
+    return { data: { from: a.from, to: a.to, period: sum(bookings.filter(now), requests.filter(now)), period_before: { from: before, ...sum(bookings.filter((r) => !now(r)), requests.filter((r) => !now(r))) }, per_month: months, occupancy: occ ? { units_in_calendar: occ.total_units, booked_nights: occ.booked_nights, blocked_nights: occ.blocked_nights, percent: occ.occupancy_pct, arrivals: occ.arrivals, best_properties: top(occ.top_properties), best_agents: top(occ.top_agents) } : null } };
   },
   say: (d) => `${day(d.from)} to ${day(d.to)}\n- Bookings: **${d.period.bookings}** (before: ${d.period_before.bookings})\n- Amount: **${chf(d.period.amount_chf)}** (before: ${chf(d.period_before.amount_chf)})\n- Received: **${chf(d.period.received_chf)}**\n- Cancelled: ${d.period.cancelled}\n- Booking requests: ${d.period.booking_requests}, accepted offers: ${d.period.offers_accepted}`,
 };
@@ -253,7 +241,7 @@ const submit_booking_requests = {
   },
 };
 
-export const TOOLS = { search_properties, get_property, check_availability, plan_accommodation, get_proposals, get_booking_requests, get_bookings, get_documents, admin_overview, admin_report, draft_proposal, submit_booking_requests };
+export const TOOLS = { search_properties, list_properties, get_property, check_availability, plan_accommodation, get_proposals, get_booking_requests, get_bookings, get_documents, get_calendar, get_records, website_info, search_my_chats, admin_overview, admin_report, open_page, draft_proposal, add_to_proposal, send_proposal, submit_booking_requests, answer_offer, cancel_request, decide_proposal, make_offer, update_property, set_property_status, set_payment_deadline };
 for (const [name, t] of Object.entries(TOOLS)) t.name = name;
 
 /** Tools of this person: role and switches. modules: object with the keys that are on. */

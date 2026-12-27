@@ -4,8 +4,10 @@ export function fakeSb(tables, rpcs = {}) {
   const writes = [], calls = [];
   const from = (t) => {
     let rows = [...(tables[t] || [])], head = false, one = false, ins = null; const q = {
+      or: (f) => { const w = f.split(",").map((x) => x.split("%")[1]); rows = rows.filter((r) => w.some((k) => r.content.toLowerCase().includes(k))); return q; }, ilike: (k, v) => { const w = v.replace(/%/g, "").toLowerCase(); rows = rows.filter((r) => r[k].toLowerCase().includes(w)); return q; },
       select: (_, o) => { head = !!o?.head; return q; }, eq: (k, v) => { rows = rows.filter((r) => val(r, k) === v); return q; }, neq: (k, v) => { rows = rows.filter((r) => val(r, k) !== v); return q; }, in: (k, v) => { rows = rows.filter((r) => v.includes(val(r, k))); return q; },
       lt: (k, v) => { rows = rows.filter((r) => val(r, k) < v); return q; }, gte: (k, v) => { rows = rows.filter((r) => val(r, k) >= v); return q; }, order: () => q, range: (a, b) => { rows = rows.slice(a, b + 1); return q; }, limit: (n) => { rows = rows.slice(0, n); return q; },
+      update: (r) => { writes.push([t, r]); return q; }, upsert: (r) => { writes.push([t, r]); return q; },
       insert: (r) => { ins = { id: `new-${writes.length}`, ...r }; writes.push([t, r]); return q; }, single: () => { one = true; return q; },
       then: (ok) => ok(ins ? { data: one ? ins : [ins], error: null } : head ? { count: rows.length, error: null } : { data: one ? rows[0] : rows, error: null }),
     }; return q;

@@ -23,15 +23,24 @@ export default function RichText({ text }) {
   for (const raw of String(text || "").split("\n")) {
     const l = raw.trimEnd(), b = /^\s*[-*•]\s+(.*)$/.exec(l), n = /^\s*(\d+)[.)]\s+(.*)$/.exec(l), h = /^#{1,6}\s+(.*)$/.exec(l), cells = /^\s*\|(.+)\|\s*$/.exec(l);
     if (b || n) { if (para.length) flush(); if (!list || list.n !== !!n) { flush(); list = { n: !!n, start: n ? +n[1] : 1, items: [] }; } list.items.push(b ? b[1] : n[2]); }
-    else if (!l.trim()) flush();
+    else if (!l.trim()) { flush(); if (blocks.at(-1)?.rows) blocks.at(-1).closed = true; }
     else if (h) { flush(); blocks.push({ h: h[1] }); }
-    else if (cells) { if (/^[\s|:-]+$/.test(cells[1])) continue; if (!list || list.n) { flush(); list = { n: false, start: 1, items: [] }; } list.items.push(cells[1].split("|").map((c) => c.trim()).filter(Boolean).join(" · ")); }
+    else if (cells) {
+      const row = cells[1].split("|").map((c) => c.trim()), last = blocks.at(-1);
+      if (para.length || list) flush();
+      if (/^[\s|:-]+$/.test(cells[1])) { if (last?.rows) last.head = true; } else if (last?.rows && !last.closed) last.rows.push(row); else blocks.push({ rows: [row] });
+    }
     else { if (list) flush(); para.push(l); }
   }
   flush();
   return (
     <div className="space-y-2.5 break-words">
       {blocks.map((b, i) => (b.h ? <p key={i} className="font-bold">{inline(b.h)}</p>
+        : b.rows ? (
+          <div key={i} className="overflow-x-auto rounded-2xl border border-[#e0dbd0] bg-white"><table className="w-full text-left text-sm leading-snug">
+            {b.head && <thead><tr className="border-b border-[#e0dbd0] text-charcoal/60">{b.rows[0].map((c, j) => <th key={j} className="px-2.5 py-2 font-semibold sm:px-3">{inline(c)}</th>)}</tr></thead>}
+            <tbody className="divide-y divide-[#ece7da]">{b.rows.slice(b.head ? 1 : 0).map((r, k) => <tr key={k}>{r.map((c, j) => <td key={j} className={`px-2.5 py-2 align-top sm:px-3 ${/^(CHF\s)?[\d'’., %]+$/.test(c) ? "whitespace-nowrap tabular-nums" : "min-w-[56px]"}`}>{inline(c)}</td>)}</tr>)}</tbody>
+          </table></div>)
         : b.items ? (b.n ? <ol key={i} start={b.start} className="list-decimal space-y-1 pl-5 marker:text-charcoal/50">{b.items.map((x, j) => <li key={j}>{inline(x)}</li>)}</ol> : <ul key={i} className="list-disc space-y-1 pl-5 marker:text-gold">{b.items.map((x, j) => <li key={j}>{inline(x)}</li>)}</ul>)
           : <p key={i}>{b.p.map((x, j) => [j > 0 && <br key={`b${j}`} />, <span key={j}>{inline(x)}</span>])}</p>))}
     </div>
