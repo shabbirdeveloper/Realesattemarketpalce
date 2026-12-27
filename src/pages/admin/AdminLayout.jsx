@@ -13,8 +13,8 @@ import {
   Tag,
   CalendarCheck,
   Hotel,
-  Table2,
   CalendarDays,
+  CalendarClock,
   BarChart3,
   Flag,
 } from "lucide-react";
@@ -23,15 +23,15 @@ import NotificationsBell from "../../components/NotificationsBell.jsx";
 import { useAuth } from "../../context/AuthContext.jsx";
 
 const links = [
-  { to: "/admin", label: "Listings", icon: LayoutDashboard, end: true },
+  { to: "/admin", label: "Properties", icon: LayoutDashboard, end: true },
   { to: "/admin/statuses", label: "Statuses", icon: ListChecks },
   { to: "/admin/new", label: "Add Property", icon: PlusCircle },
   { to: "/admin/agents", label: "Agents", icon: Users },
   { to: "/admin/requests", label: "Requests", icon: Inbox },
-  { to: "/admin/directory", label: "Property Table", icon: Table2 },
   { to: "/admin/delegations", label: "Delegations", icon: DelegationIcon },
   { to: "/admin/price-requests", label: "Price Requests", icon: Tag },
   { to: "/admin/proposals", label: "Proposals", icon: Inbox },
+  { to: "/admin/booking-requests", label: "Booking Requests", icon: CalendarClock },
   { to: "/admin/bookings", label: "Bookings", icon: CalendarCheck },
   { to: "/admin/calendar", label: "Calendar", icon: CalendarDays },
   { to: "/admin/report", label: "Report", icon: BarChart3 },
@@ -98,7 +98,7 @@ export default function AdminLayout() {
       </aside>
 
       {/* Content */}
-      <main className="flex-1 p-5 sm:p-8">
+      <main className="min-w-0 flex-1 p-5 sm:p-8">
         {user?.email && (
           <p className="mb-6 text-sm text-charcoal/50">
             Signed in as <span className="font-medium text-charcoal">{user.email}</span>

@@ -456,3 +456,21 @@ export async function updatePropertyBookingSettings(propertyId, patch) {
   const { error } = await supabase.from("properties").update(patch).eq("id", propertyId);
   if (error) throw error;
 }
+
+/**
+ * Property ids that the booking calendar says are taken between these dates.
+ * Homes without bookable units are not listed (nothing is known about them: "to confirm").
+ */
+export async function takenProperties(checkIn, checkOut) {
+  need();
+  const known = new Set();
+  for (let from = 0; from < 20000; from += 1000) {
+    const { data, error } = await supabase.from("inventory_groups").select("id,property_id").eq("active", true).order("id").range(from, from + 999);
+    if (error) throw error;
+    (data || []).forEach((g) => known.add(g.property_id));
+    if (!data || data.length < 1000) break;
+  }
+  if (!known.size) return known;
+  const free = new Set((await findMatchingProperties(checkIn, checkOut)).map((r) => r.property_id));
+  return new Set([...known].filter((id) => !free.has(id)));
+}

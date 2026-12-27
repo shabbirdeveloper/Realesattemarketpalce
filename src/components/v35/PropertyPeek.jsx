@@ -196,7 +196,7 @@ export default function PropertyPeek({ property, onOpen, tick = null }) {
           {free && <CheckAvailabilityButton property={p} floatMessage label="Check availability" buttonClassName="inline-flex items-center gap-1.5" />}
           <button type="button" onClick={() => toggleSaved(p.id)} aria-pressed={isSaved(p.id)}>{isSaved(p.id) ? "Saved" : "Save"}</button>
           <button type="button" onClick={share}>{copied ? "Link copied" : "Share"}</button>
-          {isAdmin && <Link to={`/admin/edit/${p.slug}`} onClick={() => onOpen?.()} className="!text-[13.5px] font-semibold text-[#4b4740] hover:underline">Edit</Link>}
+          {isAdmin && <Link to={`/property/${p.slug}?edit=1`} onClick={() => onOpen?.()} className="!text-[13.5px] font-semibold text-[#4b4740] hover:underline">Edit</Link>}
           <ReportPropertyButton property={p} variant="link" className="!text-[13.5px] !font-semibold !text-[#4b4740]" />
         </p>
       </div>

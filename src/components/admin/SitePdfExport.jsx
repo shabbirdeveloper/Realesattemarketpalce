@@ -98,7 +98,7 @@ export default function SitePdfExport({ properties }) {
 
   return (
     <>
-      <button type="button" onClick={() => setOpen(true)} className="btn bg-red-500 text-white hover:bg-red-600">
+      <button type="button" onClick={() => setOpen(true)} className="btn border border-gold bg-[#f3ead7] text-charcoal hover:bg-[#ecdfc2]">
         <FileDown className="h-4 w-4" /> Download PDF
       </button>
 
@@ -107,7 +107,7 @@ export default function SitePdfExport({ properties }) {
           onClick={(e) => { if (e.target === e.currentTarget && !busy) setOpen(false); }}>
           <div className="w-full max-w-lg overflow-hidden rounded-2xl bg-cloud shadow-lift">
             <div className="flex items-center justify-between border-b border-charcoal/[0.06] bg-white px-5 py-4">
-              <h3 className="flex items-center gap-2 text-lg font-bold text-charcoal"><FileDown className="h-5 w-5 text-red-500" /> Site PDF</h3>
+              <h3 className="flex items-center gap-2 text-lg font-bold text-charcoal"><FileDown className="h-5 w-5 text-gold" /> Site PDF</h3>
               <button type="button" onClick={() => { if (!busy) setOpen(false); }} aria-label="Close"><X className="h-5 w-5 text-charcoal/50" /></button>
             </div>
 
@@ -163,7 +163,7 @@ export default function SitePdfExport({ properties }) {
                   <button type="button" onClick={() => setOpen(false)} className="btn-outline flex-1 justify-center py-2.5 text-sm">Close</button>
                 )}
                 <button type="button" onClick={start} disabled={busy || !total}
-                  className="btn flex-1 justify-center bg-red-500 py-2.5 text-sm text-white hover:bg-red-600 disabled:opacity-50">
+                  className="btn flex-1 justify-center bg-gold py-2.5 text-sm text-charcoal hover:bg-[#c7a25c] disabled:opacity-50">
                   <FileDown className="h-4 w-4" /> Download
                 </button>
               </div>

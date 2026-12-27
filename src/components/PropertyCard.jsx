@@ -99,7 +99,7 @@ function MoreMenu({ property, isAdmin }) {
         <div className="absolute bottom-[52px] right-0 z-20 w-52 rounded-2xl border border-[#e0dbd0] bg-[#fcfbf7] p-1.5 shadow-[0_18px_50px_#1a1a1a26]">
           <Link to={`/property/${property.slug}`} className={item}><ExternalLink className="h-4 w-4 text-[#765920]" /> Open property</Link>
           <button type="button" onClick={share} className={item}><Share2 className="h-4 w-4 text-[#765920]" /> Share</button>
-          {isAdmin && <Link to={`/admin/edit/${property.slug}`} className={item}><Pencil className="h-4 w-4 text-[#765920]" /> Edit (admin)</Link>}
+          {isAdmin && <Link to={`/property/${property.slug}?edit=1`} className={item}><Pencil className="h-4 w-4 text-[#765920]" /> Edit (admin)</Link>}
           <div className="px-3 py-2.5"><ReportPropertyButton property={property} variant="link" className="!text-sm !text-charcoal" /></div>
         </div>
       )}
@@ -172,7 +172,7 @@ export default function PropertyCard({ property, variant = "grid", stage = null 
           </span>
         )}
         {isAdmin && (
-          <Link to={`/admin/edit/${p.slug}`} title="Edit property (admin)"
+          <Link to={`/property/${p.slug}?edit=1`} title="Edit property (admin)"
             className="flex items-center gap-1 rounded-full bg-charcoal/85 px-2.5 py-1 text-[11px] font-bold text-white backdrop-blur transition hover:bg-gold">
             <Pencil className="h-3 w-3" /> Edit
           </Link>
@@ -207,7 +207,7 @@ export default function PropertyCard({ property, variant = "grid", stage = null 
         </AddToDelegationButton>
         {full && (
           <button type="button" onClick={pdf} aria-label={`Download PDF: ${p.title}`}
-            className="grid h-11 w-11 place-items-center rounded-full bg-[#fcfbf7] text-[#a3402e] shadow-[0_3px_14px_#0003] transition hover:scale-105">
+            className="grid h-11 w-11 place-items-center rounded-full bg-[#fcfbf7] text-[#765920] shadow-[0_3px_14px_#0003] transition hover:scale-105">
             <I d={ICON.pdf} className="h-5 w-5" />
           </button>
         )}

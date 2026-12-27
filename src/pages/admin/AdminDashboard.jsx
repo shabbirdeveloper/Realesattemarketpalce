@@ -1,169 +1,70 @@
-import { useState, useEffect } from "react";
+import { useMemo, useState } from "react";
 import { Link } from "react-router-dom";
-import { Pencil, Trash2, Plus, Star, AlertCircle } from "lucide-react";
-import { getAllProperties, deleteProperty } from "../../services/properties.js";
+import { Plus, AlertCircle, Search } from "lucide-react";
+import { useProperties } from "../../hooks/useProperties.js";
 import { isSupabaseConfigured } from "../../lib/supabase.js";
-import { imgUrl } from "../../utils/media.js";
-import { BedDouble, Bath, Users, MapPin, Car, Footprints } from "lucide-react";
-import { nearbyDistance, congressTravel } from "../../components/SpecGrid.jsx";
-import ReportPropertyButton from "../../components/ReportPropertyButton.jsx";
+import { codeSearch, vendorOf, stageGroup } from "../../utils/filterProperties.js";
+import PropertyTable from "../../components/admin/PropertyTable.jsx";
 import SitePdfExport from "../../components/admin/SitePdfExport.jsx";
 import PhotoHashCard from "../../components/admin/PhotoHashCard.jsx";
 
-/** Quick facts under the name: beds · baths · guests · Congress distance (drive / walk). */
-function Facts({ p }) {
-  const n = (v) => (Number(v) > 0 ? v : "—");
-  const km = nearbyDistance(p.nearbyPlaces, "congress") || p.distanceFromCityCenter;
-  const t = congressTravel(km);
-  const F = ({ icon: I, children, title }) => (
-    <span title={title} className="inline-flex items-center gap-1 whitespace-nowrap">
-      <I className="h-3.5 w-3.5 text-gold" />{children}
-    </span>
-  );
-  return (
-    <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-0.5 text-xs text-charcoal/65">
-      <F icon={BedDouble} title="Bedrooms">{n(p.bedrooms)}</F>
-      <F icon={Bath} title="Bathrooms">{n(p.bathrooms)}</F>
-      <F icon={Users} title="Guests">{n(p.maxGuests)}</F>
-      <F icon={MapPin} title="Congress Center">{km || "—"}</F>
-      {t && <F icon={Car} title="Drive to Congress">{t.drive}</F>}
-      {t && <F icon={Footprints} title="Walk to Congress">{t.walk}</F>}
-    </div>
-  );
-}
+/* Admin → Properties: the old "Listings" and "Property Table" in one place.
+   Shows every property, also hidden and archived ones. */
+const sel = "h-11 rounded-full border border-[#e0dbd0] bg-[#fcfbf7] px-4 text-sm font-semibold text-charcoal outline-none focus:border-charcoal";
 
 export default function AdminDashboard() {
-  const [properties, setProperties] = useState([]);
-  const [loading, setLoading] = useState(true);
-  const [busyId, setBusyId] = useState(null);
-
-  const load = () => {
-    setLoading(true);
-    getAllProperties()
-      .then(setProperties)
-      .finally(() => setLoading(false));
-  };
-
-  useEffect(load, []);
-
-  const handleDelete = async (p) => {
-    if (!window.confirm(`Delete "${p.title}"? This cannot be undone.`)) return;
-    setBusyId(p.id);
-    try {
-      await deleteProperty(p.id);
-      setProperties((prev) => prev.filter((x) => x.id !== p.id));
-    } catch (e) {
-      alert(e.message || "Delete failed.");
-    } finally {
-      setBusyId(null);
-    }
-  };
+  const { properties, loading } = useProperties();
+  const [q, setQ] = useState("");
+  const [vendor, setVendor] = useState("");
+  const [vis, setVis] = useState("");
+  const [stage, setStage] = useState("");
+  const vendors = useMemo(() => [...new Set(properties.map(vendorOf).filter(Boolean))].sort(), [properties]);
+  const rows = useMemo(() => {
+    const t = q.trim().toLowerCase();
+    const byCode = t ? codeSearch(properties, t) : null;
+    return (byCode || properties).filter((p) =>
+      (byCode || !t || t.split(/\s+/).every((w) => `${p.propertyCode || ""} ${p.vendorCode || ""} ${p.title} ${p.location} ${p.propertyType} ${p.address}`.toLowerCase().includes(w))) &&
+      (!vendor || vendorOf(p) === vendor) && (!stage || stageGroup(p.stage) === stage) &&
+      (!vis || (vis === "archived" ? !!p.archivedAt : vis === "admin" ? p.visibleAgents === false : vis === "agents" ? p.visiblePublic === false && p.visibleAgents !== false : p.visiblePublic !== false)));
+  }, [properties, q, vendor, vis, stage]);
 
   return (
     <div>
-      <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
+      <div className="mb-6 flex flex-wrap items-end justify-between gap-3">
         <div>
-          <h1 className="text-2xl font-semibold text-charcoal">Listings</h1>
-          <p className="text-sm text-charcoal/55">
-            {properties.length} {properties.length === 1 ? "property" : "properties"}
+          <h1 className="font-heading text-[34px] font-bold leading-tight tracking-[-.025em] sm:text-[40px]">Properties</h1>
+          <p className="mt-1 text-[15px] text-[#625d54]">
+            {loading && !properties.length ? "Loading…" : rows.length === properties.length ? `${properties.length} properties` : `${rows.length} of ${properties.length} properties`}
           </p>
         </div>
         <div className="flex flex-wrap gap-2">
           {properties.length > 0 && <SitePdfExport properties={properties} />}
-          <Link to="/admin/new" className="btn-primary">
-            <Plus className="h-4 w-4" />
-            Add Property
-          </Link>
+          <Link to="/admin/new" className="btn-primary"><Plus className="h-4 w-4" /> Add property</Link>
         </div>
       </div>
 
-      {isSupabaseConfigured && <PhotoHashCard />}
-
-      {!isSupabaseConfigured && (
-        <div className="mb-6 flex items-start gap-2 rounded-xl bg-gold/10 px-4 py-3 text-sm text-gold">
+      {isSupabaseConfigured ? <PhotoHashCard /> : (
+        <div className="mb-6 flex items-start gap-2 rounded-xl bg-gold/10 px-4 py-3 text-sm text-[#765920]">
           <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
-          Read-only preview using sample data. Connect Supabase (.env) to add,
-          edit, and delete real listings.
+          Read-only preview using sample data. Connect Supabase (.env) to add, edit, and delete real listings.
         </div>
       )}
 
-      {loading ? (
-        <p className="text-charcoal/50">Loading…</p>
-      ) : (
-        <div className="overflow-hidden rounded-2xl border border-charcoal/[0.06] bg-white">
-          <table className="w-full text-sm">
-            <thead className="border-b border-charcoal/[0.06] bg-cloud text-left text-xs uppercase tracking-wide text-charcoal/50">
-              <tr>
-                <th className="px-4 py-3 font-medium">Property</th>
-                <th className="hidden px-4 py-3 font-medium sm:table-cell">Location</th>
-                <th className="hidden px-4 py-3 font-medium md:table-cell">Price</th>
-                <th className="hidden px-4 py-3 font-medium md:table-cell">Status</th>
-                <th className="px-4 py-3 text-right font-medium">Actions</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-charcoal/[0.06]">
-              {properties.map((p) => (
-                <tr key={p.id} className="hover:bg-cloud/50">
-                  <td className="px-4 py-3">
-                    <div className="flex items-center gap-3">
-                      <img
-                        src={imgUrl(p.gallery[0])}
-                        alt=""
-                        className="h-11 w-14 rounded-lg object-cover"
-                      />
-                      <div>
-                        <div className="flex items-center gap-1.5 font-medium text-charcoal">
-                          {p.title}
-                          {p.featured && (
-                            <Star className="h-3.5 w-3.5 fill-gold text-gold" />
-                          )}
-                        </div>
-                        <div className="text-xs text-charcoal/45">
-                          {p.propertyType}
-                          {p.vendorCode && <span className="ml-1.5 rounded bg-cloud px-1.5 py-0.5 font-medium text-charcoal/70">{p.vendorCode}</span>}
-                        </div>
-                        <Facts p={p} />
-                      </div>
-                    </div>
-                  </td>
-                  <td className="hidden px-4 py-3 text-charcoal/70 sm:table-cell">
-                    {p.location}
-                  </td>
-                  <td className="hidden px-4 py-3 text-charcoal/70 md:table-cell">
-                    {p.price}
-                  </td>
-                  <td className="hidden px-4 py-3 md:table-cell">
-                    <span className="rounded-full bg-cloud px-2.5 py-1 text-xs font-medium text-charcoal">
-                      {p.status}
-                    </span>
-                  </td>
-                  <td className="px-4 py-3">
-                    <div className="flex justify-end gap-2">
-                      <ReportPropertyButton property={p} variant="icon"
-                        className="!h-9 !w-9 !rounded-lg border border-charcoal/10 !shadow-none hover:!scale-100" />
-                      <Link
-                        to={`/admin/edit/${p.slug}`}
-                        className="flex h-9 w-9 items-center justify-center rounded-lg border border-charcoal/10 text-charcoal transition hover:border-gold hover:text-gold"
-                        aria-label="Edit"
-                      >
-                        <Pencil className="h-4 w-4" />
-                      </Link>
-                      <button
-                        onClick={() => handleDelete(p)}
-                        disabled={busyId === p.id || !isSupabaseConfigured}
-                        className="flex h-9 w-9 items-center justify-center rounded-lg border border-charcoal/10 text-charcoal transition hover:border-red-500 hover:text-red-600 disabled:opacity-40"
-                        aria-label="Delete"
-                      >
-                        <Trash2 className="h-4 w-4" />
-                      </button>
-                    </div>
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      )}
+      <div className="mb-5 flex flex-wrap gap-2">
+        <label className="flex h-11 w-full items-center gap-2 rounded-full border border-[#e0dbd0] bg-[#fcfbf7] px-4 focus-within:border-charcoal sm:w-80">
+          <Search className="h-4 w-4 text-gold" />
+          <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search name, code or street…" className="w-full border-0 bg-transparent text-sm outline-none focus:ring-0" />
+        </label>
+        <select value={vendor} onChange={(e) => setVendor(e.target.value)} aria-label="Vendor" className={sel}><option value="">All vendors</option>{vendors.map((v) => <option key={v}>{v}</option>)}</select>
+        <select value={stage} onChange={(e) => setStage(e.target.value)} aria-label="Status" className={sel}>
+          {[["", "All statuses"], ["available", "Available"], ["offered", "Offered"], ["reserved", "Reserved"], ["sold", "Sold out"], ["next", "Next year"]].map(([k, t]) => <option key={k} value={k}>{t}</option>)}
+        </select>
+        <select value={vis} onChange={(e) => setVis(e.target.value)} aria-label="Visible to" className={sel}>
+          {[["", "Visible to: all"], ["public", "Everyone"], ["agents", "Agents only"], ["admin", "Admin only"], ["archived", "Archived"]].map(([k, t]) => <option key={k} value={k}>{t}</option>)}
+        </select>
+      </div>
+
+      {loading && !properties.length ? <p className="text-charcoal/50">Loading…</p> : <PropertyTable rows={rows} />}
     </div>
   );
 }

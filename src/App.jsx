@@ -58,9 +58,9 @@ const ProposalPropertyPage = lazy(() => import("./pages/ProposalPropertyPage.jsx
 const SharedPropertyPage = lazy(() => import("./pages/SharedPropertyPage.jsx"));
 const SharedSelectionPage = lazy(() => import("./pages/SharedSelectionPage.jsx"));
 const AllocationListPage = lazy(() => import("./pages/AllocationListPage.jsx"));
-const AdminDirectory = lazy(() => import("./pages/admin/AdminDirectory.jsx"));
 const AdminCalendar = lazy(() => import("./pages/admin/AdminCalendar.jsx"));
 const AdminReport = lazy(() => import("./pages/admin/AdminReport.jsx"));
+const AdminBookingRequests = lazy(() => import("./pages/admin/AdminBookingRequests.jsx"));
 const AdminProposals = lazy(() => import("./pages/admin/AdminProposals.jsx"));
 const DelegationDocsPage = lazy(() => import("./pages/DelegationDocsPage.jsx"));
 const AdminPropertyReports = lazy(() => import("./pages/admin/AdminPropertyReports.jsx"));
@@ -200,10 +200,11 @@ export default function App() {
                 <Route path="bookings" element={<AgentBookings admin />} />
                 <Route path="booking-setup" element={<AdminInventory />} />
                 <Route path="delegations" element={<AdminDelegations />} />
-                <Route path="directory" element={<AdminDirectory />} />
+                <Route path="directory" element={<Navigate to="/admin" replace />} />
                 <Route path="calendar" element={<AdminCalendar />} />
                 <Route path="report" element={<AdminReport />} />
                 <Route path="proposals" element={<AdminProposals />} />
+                <Route path="booking-requests" element={<AdminBookingRequests />} />
                 <Route path="property-reports" element={<AdminPropertyReports />} />
                 <Route path="statuses" element={<AdminStatuses />} />
               </Route>

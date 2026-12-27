@@ -7,7 +7,6 @@ import {
   Building2,
   CalendarCheck,
   FileText,
-  Table2,
   CalendarDays,
   BarChart3,
   Menu,
@@ -56,7 +55,6 @@ const adminNavLinks = [
   { to: "/concierge", label: "Concierge", icon: ConciergeBell, wide: true },
   { to: "/events", label: "Events", icon: CalendarHeart, wide: true },
   { to: "/admin/delegations", label: "Delegations", icon: DelegationIcon },
-  { to: "/admin/directory", label: "Property Table", icon: Table2 },
   { to: "/admin/bookings", label: "Bookings", icon: CalendarCheck },
   { to: "/admin/report", label: "Report", icon: BarChart3, mid: true },
 ];

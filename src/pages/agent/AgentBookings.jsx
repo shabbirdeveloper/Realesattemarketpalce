@@ -8,6 +8,7 @@ import {
 import { getAllProperties } from "../../services/properties.js";
 import { supabase } from "../../lib/supabase.js";
 import { Link } from "react-router-dom";
+import MyRequests from "../../components/booking/MyRequests.jsx";
 import SpecGrid, { nearbyDistance, congressTravel } from "../../components/SpecGrid.jsx";
 
 export default function AgentBookings({ admin = false }) {
@@ -88,6 +89,7 @@ export default function AgentBookings({ admin = false }) {
       <h1 className="mb-6 font-serif text-2xl font-bold text-charcoal">
         {admin ? "All Bookings" : "My Bookings"}
       </h1>
+      {!admin && <MyRequests agentId={agent?.id} />}
       {rows.length === 0 ? (
         <div className="card-luxe p-10 text-center text-charcoal/55">No bookings yet.</div>
       ) : (

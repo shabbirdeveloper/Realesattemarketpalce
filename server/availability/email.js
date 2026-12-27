@@ -26,22 +26,27 @@ const count = (v) => {
  * Subject:  Verfügbarkeit: [Objekt], [n] Schlafzimmer, [n] Badezimmer
  * Body:     the client-approved text, in German only (Swiss spelling: "Grüsse").
  */
-export function buildAvailabilityEmail(property, senderName) {
+const swissDate = (iso) => { const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(iso || "")); return m ? `${m[3]}.${m[2]}.${m[1]}` : ""; };
+/** period: { from, to } (ISO dates) → the asked dates are written into the text (booking requests). */
+export function buildAvailabilityEmail(property, senderName, period = null) {
   const name = cleanLine(property?.title) || "Objekt";
   const beds = count(property?.bedrooms);
   const baths = count(property?.bathrooms);
   const sender = cleanLine(senderName, 80);
+  const a = swissDate(period?.from), b = swissDate(period?.to);
+  const dates = a && b ? `${a} bis ${b}` : "";
 
   // "Schlafzimmer" / "Badezimmer" are the same for 1 and for more
   const subject = `Verfügbarkeit: ${name}, ${beds} Schlafzimmer, ${baths} Badezimmer`;
   const text = [
     "Sehr geehrte Damen und Herren",
     "",
-    "Gerne möchten wir prüfen, ob die folgende Unterkunft während des WEF verfügbar ist.",
+    dates ? "Gerne möchten wir prüfen, ob die folgende Unterkunft im gewünschten Zeitraum verfügbar ist." : "Gerne möchten wir prüfen, ob die folgende Unterkunft während des WEF verfügbar ist.",
     "",
     `Objekt: ${name}`,
     `Schlafzimmer: ${beds}`,
     `Badezimmer: ${baths}`,
+    ...(dates ? [`Gewünschter Zeitraum: ${dates}`] : []),
     "",
     "Für eine kurze Rückmeldung zur Verfügbarkeit sowie Fotos und Preisangaben für unseren Kunden wären wir Ihnen dankbar.",
     "",

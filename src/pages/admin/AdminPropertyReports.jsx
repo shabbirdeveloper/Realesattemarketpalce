@@ -54,7 +54,7 @@ export function ReportRow({ r, cover, onChange, onDelete }) {
         <small className="mt-1 block text-[12.5px] text-[#8a8478]">
           {fmt(r.created_at)}{who ? ` · by ${who}${r.reporter_role ? ` (${r.reporter_role})` : ""}` : ""}
           {r.status === "resolved" ? " · Fixed" : r.status === "dismissed" ? " · Checked, nothing wrong" : ""}
-          {p?.slug && <> · <Link to={`/admin/edit/${p.slug}`} className="font-semibold text-[#765920] underline underline-offset-2">Edit listing</Link></>}
+          {p?.slug && <> · <Link to={`/property/${p.slug}?edit=1`} className="font-semibold text-[#765920] underline underline-offset-2">Edit listing</Link></>}
           {" · "}
           <button type="button" onClick={() => onDelete(r)} className="font-semibold text-[#8a8478] underline underline-offset-2 hover:text-red-600">Delete</button>
         </small>

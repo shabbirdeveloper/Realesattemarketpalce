@@ -44,6 +44,22 @@ function writeStored(uid, data) {
 /** Call after admin edits so the next screen reloads the list. */
 export function refreshProperties() { _cache = null; _promise = null; }
 
+/* An admin edit shows on every screen at once, without loading the whole list again. */
+const _listListeners = new Set();
+function setList(next) {
+  _cache = next;
+  if (_cacheUser) writeStored(_cacheUser, next);
+  _listListeners.forEach((f) => f(next));
+}
+export function patchProperty(id, patch) {
+  const list = _cache || (_cacheUser ? readStored(_cacheUser) : null);
+  if (list) setList(list.map((p) => (p.id === id ? { ...p, ...patch } : p)));
+}
+export function dropProperty(id) {
+  const list = _cache || (_cacheUser ? readStored(_cacheUser) : null);
+  if (list) setList(list.filter((p) => p.id !== id));
+}
+
 /** Load all properties with loading/error state (cached per signed-in user). */
 export function useProperties() {
   const { user: authUser } = useAuth();
@@ -71,6 +87,11 @@ export function useProperties() {
       .finally(() => active && setLoading(false));
     return () => { active = false; };
   }, [uid]);
+
+  useEffect(() => {
+    _listListeners.add(setProperties);
+    return () => { _listListeners.delete(setProperties); };
+  }, []);
 
   // Restricted agents: only their assigned properties exist for them.
   const { user, agent } = useAuth();
@@ -175,5 +196,7 @@ export function useProperty(slug) {
     };
   }, [slug]);
 
-  return { property, loading, error, complete };
+  /** after an edit on the page itself */
+  const patch = (changes) => setProperty((p) => (p ? { ...p, ...changes } : p));
+  return { property, loading, error, complete, patch };
 }

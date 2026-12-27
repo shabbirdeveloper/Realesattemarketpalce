@@ -1,6 +1,6 @@
 import DelegationIcon from "../components/DelegationIcon.jsx";
-import { useState, useEffect, useRef } from "react";
-import { useParams, Link, useNavigate } from "react-router-dom";
+import { cloneElement, useState, useEffect, useRef } from "react";
+import { useParams, Link, useNavigate, useSearchParams } from "react-router-dom";
 import {
   ArrowLeft,
   Share2,
@@ -25,6 +25,9 @@ import {
   ParkingSquare,
   FileDown,
 } from "lucide-react";
+import { InlineProvider, useInline, Ed } from "../components/admin/InlineEditor.jsx";
+import { propertyTypes } from "../data/sampleProperties.js";
+import { ACTIVE_LOCATIONS } from "../config/locations.js";
 import { useAuth } from "../context/AuthContext.jsx";
 import PropertyCard from "../components/PropertyCard.jsx";
 import { useProperty, useProperties } from "../hooks/useProperties.js";
@@ -134,13 +137,14 @@ const Tool = ({ children, ...p }) => (
   </button>
 );
 
+const Dash = () => <span className="font-medium text-charcoal/40">—</span>;
 function Rows({ rows }) {
   return (
     <dl>
       {rows.map(([k, v]) => (
         <div key={k} className="flex justify-between gap-5 border-b border-[#e0dbd0] py-[15px] last:border-0">
           <dt className="text-charcoal/60">{k}</dt>
-          <dd className="text-right font-semibold">{v || <span className="font-medium text-charcoal/40">—</span>}</dd>
+          <dd className="text-right font-semibold">{v?.props?.k ? cloneElement(v, {}, v.props.children || <Dash />) : v || <Dash />}</dd>
         </div>
       ))}
     </dl>
@@ -154,12 +158,29 @@ const Block = ({ title, children, id }) => (
   </div>
 );
 
+/** Admin: turn the values on this page into fields (no other page opens). */
+function EditButton({ ready }) {
+  const c = useInline();
+  if (c?.on) return <span className="flex h-[46px] items-center rounded-full bg-gold px-4 text-sm font-bold text-charcoal">Editing</span>;
+  return (
+    <button type="button" onClick={c?.open} disabled={!ready} title="Edit on this page (admin)"
+      className="flex h-[46px] items-center gap-1.5 rounded-full bg-charcoal px-4 text-sm font-bold text-white shadow-[0_2px_10px_#0003] transition hover:bg-gold disabled:opacity-60">
+      <Pencil className="h-4 w-4" /> Edit
+    </button>
+  );
+}
+/** Shown while editing, also when the value is still empty. */
+const WhenEditing = ({ children, or = null }) => (useInline()?.on ? children : or);
+const WhenEditingNot = ({ children }) => (useInline()?.on ? null : children);
+const TOWN_OPTIONS = ACTIVE_LOCATIONS.slice(1);
+
 /* ============================================================ */
 export default function PropertyDetailPage() {
   const { slug } = useParams();
   const navigate = useNavigate();
   const [pickFormat, pdfPicker] = usePdfFormat(); // Landscape / Portrait (mobile) choice
-  const { property, loading, error } = useProperty(slug);
+  const { property, loading, error, complete, patch } = useProperty(slug);
+  const [query] = useSearchParams();
   const { properties: allProperties } = useProperties();
   const { isSaved, toggleSaved } = useSaved();
   const { user, role } = useAuth();
@@ -265,6 +286,7 @@ export default function PropertyDetailPage() {
   const mapQuery = addr || `${property.location}, Switzerland`;
 
   return (
+    <InlineProvider property={property} allowed={role === "admin" && complete} start={query.get("edit") === "1"} onSaved={patch}>
     <div className="-mt-[66px] pb-[150px] md:-mt-[92px] lg:pb-0">
       {pdfPicker}
       {/* ================= COMPACT TITLE BAR (after scrolling, v28) ================= */}
@@ -283,7 +305,7 @@ export default function PropertyDetailPage() {
             className="!h-[42px] !w-[42px] !bg-[#1d5c4a] !text-white !shadow-none [&_img]:brightness-0 [&_img]:invert" />
           {full && (
             <button type="button" onClick={downloadPdf} aria-label="Download PDF" title="Download PDF"
-              className="grid h-[42px] w-[42px] place-items-center rounded-full border border-[#e0dbd0] bg-white text-[#b0432c] transition hover:border-[#b0432c]">
+              className="grid h-[42px] w-[42px] place-items-center rounded-full border border-[#e0dbd0] bg-white text-[#765920] transition hover:border-gold">
               <FileDown className="h-5 w-5" />
             </button>
           )}
@@ -325,12 +347,7 @@ export default function PropertyDetailPage() {
             <ArrowLeft className="h-5 w-5" />
           </Link>
           <span className="flex-1" />
-          {role === "admin" && (
-            <Link to={`/admin/edit/${property.slug}`} title="Edit property (admin)"
-              className="flex h-[46px] items-center gap-1.5 rounded-full bg-charcoal px-4 text-sm font-bold text-white shadow-[0_2px_10px_#0003] transition hover:bg-gold">
-              <Pencil className="h-4 w-4" /> Edit
-            </Link>
-          )}
+          {role === "admin" && <EditButton ready={complete} />}
           <ReportPropertyButton property={property} variant="icon" className="!h-[46px] !w-[46px] !bg-[#fcfbf7] shadow-[0_2px_10px_#0003]" />
           <Tool onClick={handleShare} aria-label="Share"><Share2 className="h-5 w-5" /></Tool>
           <Tool onClick={() => toggleSaved(property.id)} aria-pressed={saved} aria-label={saved ? "Remove from wishlist" : "Save to wishlist"}>
@@ -342,13 +359,14 @@ export default function PropertyDetailPage() {
         <div className="absolute inset-x-0 bottom-0 z-[2] hidden px-[max(24px,calc((100vw-1240px)/2))] pb-[60px] md:block">
           <p className="mb-3 flex flex-wrap items-center gap-2 text-[15px] font-bold">
             <StageBadge stage={stage} />
-            WEF rental{property.propertyType ? ` · ${property.propertyType}` : ""}
-            {property.vendorCode ? ` · ${property.vendorCode}` : ""}
+            WEF rental
+            <Ed k="propertyType" as="select" options={propertyTypes} label="Type">{property.propertyType ? ` · ${property.propertyType}` : ""}</Ed>
+            <Ed k="vendorCode" label="Vendor code" placeholder="Vendor code" className="w-28">{property.vendorCode ? ` · ${property.vendorCode}` : ""}</Ed>
           </p>
           <h1 className="max-w-[18ch] text-[clamp(44px,6.4vw,92px)] font-extrabold leading-[0.98] tracking-[-0.042em]">
-            {property.title}
+            <Ed k="title" label="Name" className="w-[min(820px,80vw)] !text-[clamp(28px,3.6vw,52px)]">{property.title}</Ed>
           </h1>
-          <p className="mt-3.5 text-[clamp(16px,1.5vw,20px)] font-medium">{subAddr}</p>
+          <p className="mt-3.5 text-[clamp(16px,1.5vw,20px)] font-medium"><Ed k="address" label="Address" placeholder="Street 1, 7270 Davos Platz" className="w-[min(560px,80vw)]">{subAddr}</Ed></p>
           <div className="mt-5 inline-block">
             <CheckAvailabilityButton property={property} className="max-w-[420px]" buttonClassName="inline-flex items-center justify-center gap-2 rounded-full bg-gold font-bold text-charcoal transition hover:bg-[#c7a25c] px-11 py-4 text-base" />
           </div>
@@ -358,7 +376,10 @@ export default function PropertyDetailPage() {
       {/* ================= PHONE TITLE SHEET ================= */}
       <section className="relative z-[3] -mt-7 rounded-t-[28px] border-b border-[#e0dbd0] bg-cloud px-5 pb-6 pt-[26px] text-center md:hidden">
         <StageBadge stage={stage} className="mb-3.5" />
-        <h1 className="mb-3 text-[32px] font-extrabold leading-tight tracking-[-0.03em]">{property.title}</h1>
+        <h1 className="mb-3 text-[32px] font-extrabold leading-tight tracking-[-0.03em]"><Ed k="title" label="Name" className="w-full text-center !text-[24px]">{property.title}</Ed></h1>
+        <WhenEditing>
+          <div className="mb-2 grid gap-2"><Ed k="address" label="Address" placeholder="Address" className="w-full" /><div className="flex gap-2"><Ed k="propertyType" as="select" options={propertyTypes} label="Type" className="flex-1" /><Ed k="vendorCode" label="Vendor code" placeholder="Vendor code" className="w-32" /></div></div>
+        </WhenEditing>
         <p className="font-medium text-charcoal/60">
           {property.propertyType ? `Entire ${property.propertyType.toLowerCase()} · ` : ""}{subAddr}
         </p>
@@ -369,9 +390,9 @@ export default function PropertyDetailPage() {
       <section className="bg-[#17392f] text-white">
         <div className="mx-auto grid max-w-[1288px] grid-cols-3 gap-x-4 gap-y-5 px-5 py-[22px] md:grid-cols-6 md:gap-6 md:px-6 md:py-[26px]">
           {[
-            [property.bedrooms ?? "–", "Bedrooms"],
-            [property.bathrooms ?? "–", "Bathrooms"],
-            [property.maxGuests ?? "–", "Guests"],
+            [<Ed key="b" k="bedrooms" as="number" label="Bedrooms" className="w-20 !text-2xl">{property.bedrooms ?? "–"}</Ed>, "Bedrooms"],
+            [<Ed key="c" k="bathrooms" as="number" label="Bathrooms" className="w-20 !text-2xl">{property.bathrooms ?? "–"}</Ed>, "Bathrooms"],
+            [<Ed key="g" k="maxGuests" as="number" label="Guests" className="w-20 !text-2xl">{property.maxGuests ?? "–"}</Ed>, "Guests"],
             [NIGHTS, `Nights, ${CHECK_IN.replace(" 2027", "")} – ${CHECK_OUT}`],
           ].map(([v, t]) => (
             <div key={t} className="min-w-0">
@@ -403,7 +424,7 @@ export default function PropertyDetailPage() {
           {full && (
             <button type="button" onClick={downloadPdf}
               className="inline-flex min-h-[48px] flex-none items-center gap-2 rounded-full border border-[#e0dbd0] bg-[#fcfbf7] px-5 text-[15px] font-semibold text-charcoal transition hover:border-charcoal">
-              <Download className="h-[18px] w-[18px] text-[#a3402e]" /> Download PDF
+              <Download className="h-[18px] w-[18px] text-[#765920]" /> Download PDF
             </button>
           )}
           <button type="button" onClick={() => toggleSaved(property.id)} aria-pressed={saved}
@@ -475,7 +496,18 @@ export default function PropertyDetailPage() {
           ) : (
             <>
               {/* v30: walking and driving time first */}
+              <WhenEditing>
+                <Block title="Distances">
+                  <div className="grid max-w-[560px] gap-3">
+                    {[["km_congress", "Congress Centre"], ["km_promenade", "Promenade"]].map(([k, t]) => (
+                      <label key={k} className="flex items-center justify-between gap-4 font-semibold">{t}<Ed k={k} label={t} placeholder="1.2 km" className="w-40 text-right" /></label>
+                    ))}
+                    <p className="text-[13px] text-[#8a8478]">Walking and driving times are worked out from the distance.</p>
+                  </div>
+                </Block>
+              </WhenEditing>
               {(congress || promenade) && (
+                <WhenEditingNot>
                 <Block title="Distances">
                   <div className="grid max-w-[560px] gap-4">
                     {[["Congress Centre", congress], ["Promenade", promenade]].filter(([, km]) => km).map(([name, km]) => {
@@ -495,8 +527,17 @@ export default function PropertyDetailPage() {
                     <p className="text-[13px] text-[#8a8478]">Approximate times.</p>
                   </div>
                 </Block>
+                </WhenEditingNot>
               )}
               <Block title={`About this ${(property.propertyType || "property").toLowerCase()}`}>
+                <WhenEditing>
+                  <div className="grid gap-3">
+                    <span className="text-sm font-bold">Short text</span><Ed k="shortDescription" as="area" rows={3} label="Short text" />
+                    <span className="text-sm font-bold">Description</span><Ed k="fullDescription" as="area" rows={9} label="Description" />
+                    <span className="text-sm font-bold">Highlights <small className="font-medium text-charcoal/60">(one per line)</small></span><Ed k="highlights" as="area" rows={4} label="Highlights" />
+                  </div>
+                </WhenEditing>
+                <WhenEditingNot>
                 {property.shortDescription && (
                   <p className="max-w-[62ch] text-[clamp(18px,1.7vw,21px)]">{property.shortDescription}</p>
                 )}
@@ -510,9 +551,12 @@ export default function PropertyDetailPage() {
                     ))}
                   </ul>
                 )}
+                </WhenEditingNot>
               </Block>
 
+              <WhenEditing><Block title="What this place offers"><p className="mb-2 text-sm text-charcoal/60">One per line. “Elevator” and “Parking” also set the Lift and Parking facts above.</p><Ed k="amenities" as="area" rows={8} label="Amenities" /></Block></WhenEditing>
               {property.amenities?.length > 0 && (
+                <WhenEditingNot>
                 <Block title="What this place offers">
                   <ul className="grid grid-cols-1 gap-x-6 gap-y-5 font-medium sm:grid-cols-2">
                     {property.amenities.map((a) => (
@@ -523,6 +567,7 @@ export default function PropertyDetailPage() {
                     ))}
                   </ul>
                 </Block>
+                </WhenEditingNot>
               )}
 
               <Block>
@@ -534,20 +579,20 @@ export default function PropertyDetailPage() {
                       ["Drive to Congress", travel?.drive],
                       ["Walk to Congress", travel?.walk],
                       ["Promenade", promenade],
-                      ["Area", property.location],
+                      ["Area", <Ed key="l" k="location" as="select" options={TOWN_OPTIONS} label="Area" className="max-w-[190px]">{property.location}</Ed>],
                     ]} />
                   </div>
                   <div>
                     <h2 className="mb-[22px] text-[clamp(24px,2.6vw,34px)] font-bold tracking-[-0.025em]">Features</h2>
                     <Rows rows={[
                       ["Type", property.propertyType],
-                      ["Size", property.size],
-                      ["Furnishing", property.furnished],
-                      ["Parking", parkingText],
+                      ["Size", <Ed key="size" k="size" label="Size" className="w-36 text-right" placeholder="120 m²">{property.size}</Ed>],
+                      ["Furnishing", <Ed key="furnished" k="furnished" label="Furnishing" className="w-36 text-right">{property.furnished}</Ed>],
+                      ["Parking", <Ed key="p" k="parking" label="Parking" className="w-36 text-right">{parkingText}</Ed>],
                       ["Lift", liftText],
-                      ["Floor", property.floor],
-                      ["Heating", property.heating],
-                      ["Year built", property.yearBuilt],
+                      ["Floor", <Ed key="floor" k="floor" label="Floor" as="number" className="w-20 text-right">{property.floor}</Ed>],
+                      ["Heating", <Ed key="heating" k="heating" label="Heating" className="w-36 text-right">{property.heating}</Ed>],
+                      ["Year built", <Ed key="yearBuilt" k="yearBuilt" label="Year built" as="number" className="w-24 text-right">{property.yearBuilt}</Ed>],
                     ]} />
                   </div>
                 </div>
@@ -567,12 +612,13 @@ export default function PropertyDetailPage() {
           </p>
           <small className="hidden text-sm text-charcoal/60 lg:block">WEF rental price</small>
           <p className="hidden text-[29px] font-extrabold leading-tight tracking-[-0.03em] lg:block">
-            {full ? priceText : <span className="flex items-center gap-2"><Lock className="h-5 w-5 text-gold" /> Agents only</span>}
+            {full ? <Ed k="price" label="Price" placeholder="CHF 25'000 or Price on request" className="w-full !text-[22px]">{priceText}</Ed> : <span className="flex items-center gap-2"><Lock className="h-5 w-5 text-gold" /> Agents only</span>}
           </p>
           <small className="mb-1 hidden text-sm text-charcoal/60 lg:block">
             {full ? "WEF week, per stay" : "Register to see prices, photos and full details."}
           </small>
 
+          <WhenEditing><label className="mt-3 block text-sm font-bold lg:hidden">WEF rental price<Ed k="price" label="Price" className="mt-1 block w-full py-2" /></label></WhenEditing>
           <div className="my-[18px] grid grid-cols-2 overflow-hidden rounded-[14px] border border-[#b5ad9d] bg-[#fcfbf7] lg:mb-3.5">
             <div className="border-r border-[#b5ad9d] px-3.5 py-[11px]">
               <b className="block text-xs">Check-in</b><span className="text-[15px]">{CHECK_IN}</span>
@@ -591,7 +637,7 @@ export default function PropertyDetailPage() {
           <div className="mt-3.5 grid grid-cols-2 gap-2">
             <AddToDelegationButton property={property} variant="button" className="w-full justify-center whitespace-nowrap px-3 py-3 text-sm" />
             {full && (
-              <button type="button" onClick={downloadPdf} className="btn w-full justify-center whitespace-nowrap bg-red-500 px-3 py-3 text-sm text-white hover:bg-red-600">
+              <button type="button" onClick={downloadPdf} className="btn-outline w-full justify-center whitespace-nowrap px-3 py-3 text-sm">
                 <Download className="h-4 w-4" /> PDF
               </button>
             )}
@@ -726,5 +772,6 @@ export default function PropertyDetailPage() {
         <Lightbox photos={photos} start={lightbox} title={property.title} onClose={() => setLightbox(null)} />
       )}
     </div>
+    </InlineProvider>
   );
 }

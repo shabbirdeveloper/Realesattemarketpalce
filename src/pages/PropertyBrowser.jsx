@@ -16,6 +16,7 @@ import {
   Camera,
   ArrowUpDown,
   AlignJustify,
+  Table2,
 } from "lucide-react";
 import PropertyCard from "../components/PropertyCard.jsx";
 import StageBadge from "../components/StageBadge.jsx";
@@ -45,6 +46,7 @@ import { imgUrl } from "../utils/media.js";
 import { SearchResults, findProperties } from "../components/NavbarSearch.jsx";
 import Ic from "../components/v35/Ic.jsx";
 import CompactList from "../components/v35/CompactList.jsx";
+import PropertyTable from "../components/admin/PropertyTable.jsx";
 import SelectBar from "../components/v35/SelectBar.jsx";
 import { ServiceRow } from "../components/v35/ServiceParts.jsx";
 import { useOfferFlow, useRequestPaste } from "../hooks/useOfferFlow.jsx";
@@ -341,7 +343,7 @@ export default function PropertyBrowser({ withHero = true, syncUrl = false, titl
   const clear = () => setFilters({ ...defaultFilters, sort: filters.sort });
 
   const [view, setView] = useState(() => localStorage.getItem("sp_view") || "grid");
-  const switchView = (v) => { setView(v); localStorage.setItem("sp_view", v); if (v === "compact" || v === "map") setPicking(false); };
+  const switchView = (v) => { setView(v); localStorage.setItem("sp_view", v); if (["compact", "map", "table"].includes(v)) setPicking(false); };
   const cardOf = (p, variant) => (picking ? (
     <div key={p.id} role="checkbox" tabIndex={0} aria-checked={inSel.has(p.id)} aria-label={`Select ${p.title}`} className="pickwrap"
       onClick={() => pick(p.id)} onKeyDown={(e) => { if (e.key === " " || e.key === "Enter") { e.preventDefault(); pick(p.id); } }}>
@@ -589,7 +591,7 @@ export default function PropertyBrowser({ withHero = true, syncUrl = false, titl
           onDrop={(e) => { setDragging(false); if (!user || !e.dataTransfer?.files?.length) return; e.preventDefault(); const f = imageOf(e.dataTransfer); if (f) pickPhoto(f); }}
           className={`${dragging ? "outline-dashed outline-[3px] outline-offset-4 outline-gold" : ""} relative z-10 mx-auto ${withHero ? "-mt-[42px] md:-mt-[86px]" : ""} w-[calc(100%-40px)] max-w-[1180px] animate-fadeUp rounded-[24px] border border-[#e0dbd0] bg-[#fcfbf7] px-2.5 pb-1.5 pt-2.5 shadow-[0_18px_50px_#1a1a1a26] md:w-[min(1180px,calc(100%-64px))] md:rounded-[26px] md:px-3 md:pt-3`}
         >
-          <div className="grid grid-cols-2 items-stretch lg:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)_minmax(0,1fr)_minmax(0,1fr)_auto]">
+          <div className="grid grid-cols-2 items-stretch lg:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)_minmax(0,.9fr)_minmax(0,.9fr)_auto]">
             {/* Search with live results */}
             <div ref={searchRef} className="relative col-span-2 lg:col-span-1">
               <Cell label="Search">
@@ -707,11 +709,18 @@ export default function PropertyBrowser({ withHero = true, syncUrl = false, titl
             </Cell>
 
             {/* v30: one gold Search button at the end of the first row */}
-            <div className="col-span-2 flex items-center p-1 lg:col-span-1 lg:p-0">
+            <div className="col-span-2 flex items-center gap-2 p-1 lg:col-span-1 lg:p-0">
               <button type="submit"
                 className="inline-flex h-[52px] w-full items-center justify-center gap-2.5 rounded-[18px] bg-gold px-[30px] text-[15px] font-bold text-charcoal transition hover:bg-[#c7a25c] lg:h-[68px] lg:w-auto">
                 <Search className="h-[18px] w-[18px]" /> Search
               </button>
+              {/* client, 26 Dec: guided planner next to the normal search */}
+              {canOffer && full && (
+                <button type="button" onClick={() => flow.ask()} title="Plan the accommodation for a delegation, question by question"
+                  className="inline-flex h-[52px] w-full items-center justify-center gap-2 whitespace-nowrap rounded-[18px] bg-charcoal px-5 text-[15px] font-bold text-white transition hover:bg-black lg:h-[68px] lg:w-auto">
+                  <Ic n="ask" className="h-5 w-5 fill-none stroke-gold stroke-2" /> Smart Finder
+                </button>
+              )}
             </div>
           </div>
 
@@ -733,21 +742,10 @@ export default function PropertyBrowser({ withHero = true, syncUrl = false, titl
                 </select>
               </label>
             </div>
-            {canOffer && full && (
-              <button
-                type="button"
-                onClick={() => flow.ask()}
-                title="Paste a client's WhatsApp or email and see the homes that fit"
-                className="flex min-h-[44px] flex-1 items-center justify-center gap-2 border-r border-[#e0dbd0] px-2 text-sm font-semibold hover:underline hover:underline-offset-4 md:ml-auto md:flex-none md:border-0 md:px-0"
-              >
-                <Ic n="ask" className="h-5 w-5 fill-none stroke-current stroke-2" />
-                Client request
-              </button>
-            )}
             <button
               type="button"
               onClick={() => (user ? setDrawer(true) : navigate("/agent/login"))}
-              className={`flex min-h-[44px] items-center justify-center gap-2 px-2 text-sm font-semibold hover:underline hover:underline-offset-4 md:px-0 ${canOffer && full ? "flex-1 md:flex-none" : "md:ml-auto"}`}
+              className="flex min-h-[44px] items-center justify-center gap-2 px-2 text-sm font-semibold hover:underline hover:underline-offset-4 md:ml-auto md:px-0"
             >
               <SlidersHorizontal className="h-[18px] w-[18px]" />
               More filters
@@ -787,15 +785,15 @@ export default function PropertyBrowser({ withHero = true, syncUrl = false, titl
           {canOffer && !loading && (
             <div className="v35 flex shrink-0 gap-2">
               <button type="button" className="vpill selbtn lg:!hidden" aria-pressed={view === "compact"} onClick={() => switchView(view === "compact" ? "grid" : "compact")}><Ic n="compact" /><span>Compact</span></button>
-              {view !== "compact" && view !== "map" && (
+              {!["compact", "map", "table"].includes(view) && (
                 <button type="button" className="vpill selbtn" aria-pressed={picking} onClick={() => setPicking(!picking)}><Ic n="pick" /><span>{picking ? "Done" : "Select"}</span></button>
               )}
             </div>
           )}
         </div>
 
-        <div className="lg:grid lg:grid-cols-[250px_minmax(0,1fr)] lg:items-start lg:gap-11">
-          <aside className="hidden lg:block" aria-label="Filters">
+        <div className={view === "table" ? "" : "lg:grid lg:grid-cols-[250px_minmax(0,1fr)] lg:items-start lg:gap-11"}>
+          <aside className={`hidden ${view === "table" ? "" : "lg:block"}`} aria-label="Filters">
             <FilterPanel
               filters={filters} set={set} toggleType={toggleType} counts={counts}
               full={full} sliderMax={sliderMax} clear={clear} active={active}
@@ -809,13 +807,13 @@ export default function PropertyBrowser({ withHero = true, syncUrl = false, titl
               <button
                 type="button"
                 onClick={() => setDrawer(true)}
-                className="inline-flex min-h-[46px] flex-none items-center gap-2 rounded-full border border-[#b5ad9d] bg-[#fcfbf7] px-[17px] text-sm font-semibold hover:border-charcoal lg:hidden"
+                className={`inline-flex min-h-[46px] flex-none items-center gap-2 rounded-full border border-[#b5ad9d] bg-[#fcfbf7] px-[17px] text-sm font-semibold hover:border-charcoal ${view === "table" ? "" : "lg:hidden"}`}
               >
                 <SlidersHorizontal className="h-[18px] w-[18px]" />
                 Filters
                 {active > 0 && <b className="min-w-[20px] rounded-full bg-[#765920] px-1 text-center text-xs leading-5 text-white">{active}</b>}
               </button>
-              <label className={`${view === "compact" ? "hidden" : "flex"} min-w-0 flex-1 items-center gap-2.5 rounded-full border border-[#b5ad9d] bg-[#fcfbf7] pl-[18px] pr-2 text-sm font-semibold text-charcoal/60 focus-within:border-charcoal lg:max-w-xs lg:flex-none`}>
+              <label className={`${view === "compact" || view === "table" ? "hidden" : "flex"} min-w-0 flex-1 items-center gap-2.5 rounded-full border border-[#b5ad9d] bg-[#fcfbf7] pl-[18px] pr-2 text-sm font-semibold text-charcoal/60 focus-within:border-charcoal lg:max-w-xs lg:flex-none`}>
                 Sort by
                 <select
                   value={filters.sort}
@@ -835,7 +833,7 @@ export default function PropertyBrowser({ withHero = true, syncUrl = false, titl
                 {view === "map" ? "List" : "Map"}
               </button>
               <div className="ml-auto hidden rounded-full bg-mist p-1 lg:flex" role="group" aria-label="Layout">
-                {[["list", ListIcon, "List"], ["grid", LayoutGrid, "Grid"], ["compact", AlignJustify, "Compact"], ["map", MapIcon, "Map"]].map(([v, Icon, t]) => (
+                {[["list", ListIcon, "List"], ["grid", LayoutGrid, "Grid"], ["compact", AlignJustify, "Compact"], ...(role === "admin" ? [["table", Table2, "Table"]] : []), ["map", MapIcon, "Map"]].map(([v, Icon, t]) => (
                   <button
                     key={v}
                     type="button"
@@ -873,6 +871,8 @@ export default function PropertyBrowser({ withHero = true, syncUrl = false, titl
               </div>
             ) : view === "map" ? (
               <PropertyMap properties={results} showPrice={full} />
+            ) : view === "table" && role === "admin" ? (
+              <PropertyTable rows={results} />
             ) : view === "compact" ? (
               <CompactList properties={results} all={visible} />
             ) : view === "list" ? (
@@ -885,7 +885,7 @@ export default function PropertyBrowser({ withHero = true, syncUrl = false, titl
               </div>
             )}
 
-            {user && !loading && view !== "map" && view !== "compact" && shown < results.length && (
+            {user && !loading && !["map", "compact", "table"].includes(view) && shown < results.length && (
               <div ref={moreRef} className="v35">
                 <div className="gmore">
                   <p>Showing {shown} of {results.length} properties</p>

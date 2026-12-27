@@ -16,6 +16,7 @@ import {
   revokeShareLink, chf, findMatchingProperties,
 } from "../../services/booking.js";
 import { getAllProperties } from "../../services/properties.js";
+import SubmitRequests from "../../components/booking/SubmitRequests.jsx";
 import SpecGrid from "../../components/SpecGrid.jsx";
 import { locations } from "../../data/sampleProperties.js";
 
@@ -533,6 +534,10 @@ export default function AgentDelegationDetail() {
           </div>
 
           {d.proposal_status === "approved" && (
+            <SubmitRequests delegationId={d.id} items={selected.filter((i) => i.status === "selected")} />
+          )}
+          {/* properties set to "instant" can still be booked directly */}
+          {d.proposal_status === "approved" && selected.some((i) => i.status === "selected") && selected.every((i) => i.properties?.booking_mode === "instant") && (
             <div className="mt-4">
               <button disabled={busy === "book"} onClick={doBook}
                 className="btn w-full justify-center bg-charcoal text-white hover:bg-gold sm:w-auto">

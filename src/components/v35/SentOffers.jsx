@@ -106,7 +106,7 @@ export default function SentOffers() {
             <h2 title={`Offers you sent by email or WhatsApp. Each one is valid for ${VALID_DAYS} days.`}>Sent offers</h2>
             <span className="vcount">{offers === null ? "Loading…" : due ? `${due} to follow up today` : list.length ? "Nothing to follow up today" : "Offers you send appear here"}</span>
           </div>
-          <button type="button" className="vbtn gold" onClick={() => flow.ask()}><Ic n="ask" />Client request</button>
+          <button type="button" className="vbtn gold" onClick={() => flow.ask()}><Ic n="ask" />Smart Finder</button>
         </div>
         {list.length > 0 ? (
           <div className="stgrid">
@@ -145,7 +145,7 @@ export default function SentOffers() {
               );
             })}
           </div>
-        ) : offers !== null && <div className="vempty"><p>Paste a client’s message, or select properties, and send your first offer.</p></div>}
+        ) : offers !== null && <div className="vempty"><p>Plan with the Smart Finder, or select properties, and send your first offer.</p></div>}
       </section>
       {flow.ui}
       {follow && <Follow o={follow} list={still(follow)} onClose={() => setFollow(null)} onDone={(p) => { save(follow, { ...p, fu: today() }, "Marked as followed up"); setFollow(null); }} />}

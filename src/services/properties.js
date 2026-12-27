@@ -289,6 +289,38 @@ export async function updateProperty(id, input) {
   return id;
 }
 
+/* Fields that can be edited in place on the property page: UI name → column */
+const INLINE = {
+  title: "title", address: "address", location: "location", propertyType: "property_type", price: "price", numericPrice: "numeric_price",
+  bedrooms: "bedrooms", bathrooms: "bathrooms", maxGuests: "max_guests", size: "size", numericSize: "numeric_size", parking: "parking", furnished: "furnished",
+  floor: "floor", heating: "heating", yearBuilt: "year_built", shortDescription: "short_description", fullDescription: "full_description",
+  highlights: "highlights", amenities: "amenities", vendorCode: "vendor_code", propertyCode: "property_code", featured: "featured",
+};
+/**
+ * Save only the changed fields of a property. places: { congress: "1.2 km", promenade: "0.8 km" } (only the changed ones).
+ * The database checks the permission (row-level security); the change is written to the audit log (schema_inline_fix30.sql).
+ */
+export async function savePropertyFields(id, changes, places = {}) {
+  if (!isSupabaseConfigured) throw new Error("Connect Supabase (.env) to save changes.");
+  const row = {};
+  for (const [k, v] of Object.entries(changes)) if (INLINE[k]) row[INLINE[k]] = v;
+  if (Object.keys(row).length) {
+    const { data, error } = await supabase.from("properties").update(row).eq("id", id).select("id");
+    if (error) throw error;
+    if (!data?.length) throw new Error("You are not allowed to change this property.");
+  }
+  const NAMES = { congress: "Congress Centre", promenade: "Promenade 63" };
+  for (const [key, distance] of Object.entries(places)) {
+    const { data: found, error } = await supabase.from("nearby_places").select("id,type,name").eq("property_id", id);
+    if (error) throw error;
+    const hit = (found || []).find((n) => `${n.type || ""} ${n.name || ""}`.toLowerCase().includes(key));
+    const r = hit
+      ? distance ? await supabase.from("nearby_places").update({ distance }).eq("id", hit.id) : await supabase.from("nearby_places").delete().eq("id", hit.id)
+      : distance ? await supabase.from("nearby_places").insert({ property_id: id, type: "Landmark", name: NAMES[key], distance, sort_order: key === "congress" ? 0 : 1 }) : {};
+    if (r.error) throw r.error;
+  }
+}
+
 export async function deleteProperty(id) {
   const { error } = await supabase.from("properties").delete().eq("id", id);
   if (error) throw error;

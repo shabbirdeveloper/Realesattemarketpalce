@@ -1,20 +1,19 @@
-import { useCallback, useEffect, useRef, useState } from "react";
-import ClientRequest from "../components/v35/ClientRequest.jsx";
+import { useCallback, useEffect, useState } from "react";
+import SmartFinder from "../components/v35/SmartFinder.jsx";
 import SelectedPanel from "../components/SelectedPanel.jsx";
 import { clearSelected, addSelected } from "../utils/selection.js";
 
-/** Client request → Send offer, usable on any page: const { ask, send, ui } = useOfferFlow(); */
+/** Smart Finder → Send offer, usable on any page: const { ask, send, ui } = useOfferFlow(); ask(text) starts from a client's message. */
 export function useOfferFlow({ onSent } = {}) {
   const [view, setView] = useState(null); // null | { k: "ask", text } | { k: "send", request }
-  const last = useRef(""); // the message stays while the page is open, so "Client request" can be reopened
   const close = useCallback(() => setView(null), []);
-  const ask = useCallback((text) => { if (typeof text === "string") last.current = text; setView({ k: "ask", text: last.current }); }, []);
+  const ask = useCallback((text) => setView({ k: "ask", text: typeof text === "string" ? text : "" }), []);
   /** ids: replace the ticked properties (omit to use what is ticked) */
   const send = useCallback((ids, request = null) => {
     if (Array.isArray(ids)) { clearSelected(); addSelected(ids); }
     setView({ k: "send", request });
   }, []);
-  const ui = view?.k === "ask" ? <ClientRequest initial={view.text} onClose={close} onSend={send} />
+  const ui = view?.k === "ask" ? <SmartFinder initial={view.text} onClose={close} onSend={send} />
     : view?.k === "send" ? <SelectedPanel request={view.request} onClose={close} onSent={onSent} /> : null;
   return { ask, send, ui, open: !!view };
 }
