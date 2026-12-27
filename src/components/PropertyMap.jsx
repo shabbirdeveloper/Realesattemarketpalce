@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { supabase, isSupabaseConfigured } from "../lib/supabase.js";
 import { useAuth } from "../context/AuthContext.jsx";
 import { imgUrl } from "../utils/media.js";
+import { locate, wrongPoint, isChecked, CHECKED, STREET_ONLY, NONE } from "../utils/locate.js";
 
 /*
  * Map of properties with one pin each (Leaflet + OpenStreetMap, both free).
@@ -40,19 +41,19 @@ export function loadLeaflet() {
   return leafletPromise;
 }
 
-// { ok: { [property_id]: [lat, lng] }, tried: Set<property_id> } — one read per visit
+// { ok: { [property_id]: [lat, lng] }, tried: Set<property_id>, sure: Set (checked or set by hand; admins only) } — one read per visit
 let geoCache = null;
 /** A point was changed on a property page: read the points again next time. */
 export const forgetPoints = () => { geoCache = null; };
-async function loadPoints(force = false) {
+async function loadPoints(force = false, admin = false) {
   if (geoCache && !force) return geoCache;
-  if (!isSupabaseConfigured) return { ok: {}, tried: new Set() };
+  if (!isSupabaseConfigured) return { ok: {}, tried: new Set(), sure: new Set() };
   // the API returns at most 1000 rows per request → read page by page
   const data = [];
   for (let from = 0; from < 20000; from += 1000) {
     const { data: rows, error } = await supabase
       .from("property_geo")
-      .select("property_id,lat,lng,status")
+      .select(admin ? "property_id,lat,lng,status,query" : "property_id,lat,lng,status")
       .order("property_id", { ascending: true })
       .range(from, from + 999);
     if (error) throw error;
@@ -60,12 +61,13 @@ async function loadPoints(force = false) {
     if (!rows || rows.length < 1000) break;
   }
   const ok = {};
-  const tried = new Set();
+  const tried = new Set(), sure = new Set();
   for (const r of data) {
     tried.add(r.property_id);
+    if (isChecked(r.query)) sure.add(r.property_id);
     if (r.status === "ok" && r.lat != null && r.lng != null) ok[r.property_id] = [r.lat, r.lng];
   }
-  geoCache = { ok, tried };
+  geoCache = { ok, tried, sure };
   return geoCache;
 }
 
@@ -80,11 +82,6 @@ export async function geocode(q) {
   const j = await r.json();
   return Array.isArray(j) && j[0] ? { lat: +j[0].lat, lng: +j[0].lon } : null;
 }
-const queriesFor = (p) =>
-  [p.address, p.address && p.location ? `${p.address}, ${p.location}` : null]
-    .filter(Boolean)
-    .map((s) => (/switzerland|schweiz/i.test(s) ? s : `${s}, Switzerland`));
-
 const esc = (s) =>
   String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 
@@ -114,7 +111,7 @@ export default function PropertyMap({ properties, showPrice = false, className =
       let g = null;
       let err = null;
       for (let t = 0; t < 2 && !g; t++) {
-        try { g = await loadPoints(); } catch (e) { err = e; await sleep(1200); }
+        try { g = await loadPoints(false, isAdmin); } catch (e) { err = e; await sleep(1200); }
       }
       if (off) return;
       if (g) { setGeo(g); return; }
@@ -124,15 +121,15 @@ export default function PropertyMap({ properties, showPrice = false, className =
         setError("Map points are not set up yet.");
         setDetail(msg);
       } else {
-        setGeo({ ok: {}, tried: new Set(), failed: true });
+        setGeo({ ok: {}, tried: new Set(), sure: new Set(), failed: true });
         setDetail(msg || "the map points could not be read");
       }
     })();
     return () => { off = true; };
-  }, []);
+  }, [isAdmin]);
 
   const placed = useMemo(
-    () => (points ? properties.filter((p) => points[p.id]) : []),
+    () => (points ? properties.filter((p) => points[p.id] && !wrongPoint([points[p.id][1], points[p.id][0]], p.address)) : []),
     [points, properties]
   );
 
@@ -207,32 +204,31 @@ export default function PropertyMap({ properties, showPrice = false, className =
   }, [placed, points, showPrice]);
 
   const missing = properties.length - placed.length;
-  const untried = geo ? properties.filter((p) => !geo.tried.has(p.id)) : [];
+  const untried = geo ? properties.filter((p) => !geo.sure?.has(p.id)) : []; // not checked against the address register yet
   const notFound = geo ? properties.filter((p) => geo.tried.has(p.id) && !geo.ok[p.id]) : [];
 
-  // Admin: look up each untried address once (1 per second, OpenStreetMap's limit) and store it
+  // Admin: check each address once in the Swiss address register and store the exact house.
+  // Points set by hand are never touched; a point is only replaced by a better one.
   const findPoints = async () => {
     const todo = untried;
     const failed = [];
     setRun({ done: 0, total: todo.length, failed });
     for (let i = 0; i < todo.length; i++) {
       const p = todo[i];
-      let hit = null;
-      let used = null;
-      for (const q of queriesFor(p)) {
-        used = q;
-        hit = await geocode(q).catch(() => null);
-        await sleep(1100);
-        if (hit) break;
-      }
-      const row = hit
-        ? { property_id: p.id, lat: hit.lat, lng: hit.lng, status: "ok", query: used }
-        : { property_id: p.id, lat: null, lng: null, status: "not_found", query: used };
-      const { error: e } = await supabase.from("property_geo").upsert(row);
-      if (e || !hit) failed.push(p);
+      const old = geo.ok[p.id];
+      const keep = old && !wrongPoint([old[1], old[0]], p.address);
+      const hit = await locate(p.address, p.title, p.location).catch(() => null);
+      await sleep(1100); // the place search allows one question per second
+      const text = p.address || p.title || "", house = hit?.level === "house";
+      const at = house || (hit && !keep) ? [hit.at[1], hit.at[0]] : keep ? old : [null, null];
+      const { error: e } = await supabase.from("property_geo").upsert({
+        property_id: p.id, lat: at[0], lng: at[1], status: at[0] == null ? "not_found" : "ok",
+        query: `${house ? CHECKED : at[0] == null ? NONE : STREET_ONLY}${text}`,
+      });
+      if (e || (!hit && !keep)) failed.push(p);
       setRun({ done: i + 1, total: todo.length, failed: [...failed] });
     }
-    const g = await loadPoints(true).catch(() => null);
+    const g = await loadPoints(true, true).catch(() => null);
     if (g) setGeo(g);
     setRun((r) => (r ? { ...r, finished: true } : r));
   };
@@ -267,20 +263,20 @@ export default function PropertyMap({ properties, showPrice = false, className =
         <div className="mt-3 rounded-[14px] border border-[#e0dbd0] bg-[#fcfbf7] px-4 py-3 text-sm">
           {!run && (
             <div className="flex flex-wrap items-center justify-between gap-3">
-              <span>Admin: {untried.length} {untried.length === 1 ? "property needs" : "properties need"} a map point. It takes about {Math.ceil((untried.length * 1.2) / 60)} min; keep this page open.</span>
+              <span>Admin: {untried.length} {untried.length === 1 ? "property is" : "properties are"} not checked with the Swiss address register yet. Pins move to the exact house where the address has a house number. It takes about {Math.ceil((untried.length * 1.2) / 60)} min; keep this page open.</span>
               <button type="button" onClick={findPoints} className="rounded-full bg-charcoal px-4 py-2 font-bold text-white hover:bg-gold">
-                Find map points
+                Check all pins
               </button>
             </div>
           )}
-          {run && !run.finished && <span>Finding map points… {run.done} of {run.total}</span>}
-          {run?.finished && <span>Done: {run.total - run.failed.length} placed, {run.failed.length} could not be placed.</span>}
+          {run && !run.finished && <span>Checking the pins… {run.done} of {run.total}</span>}
+          {run?.finished && <span>Done: {run.total - run.failed.length} on the map, {run.failed.length} could not be placed.</span>}
         </div>
       )}
 
       {isAdmin && geo && !geo.failed && !error && notFound.length > 0 && (
         <details className="mt-2 text-sm text-charcoal/60">
-          <summary className="cursor-pointer">{notFound.length} {notFound.length === 1 ? "address" : "addresses"} could not be placed</summary>
+          <summary className="cursor-pointer">{notFound.length} {notFound.length === 1 ? "address" : "addresses"} could not be placed. Open the property and use “Set the exact point”.</summary>
           <ul className="mt-1 list-disc pl-5">
             {notFound.map((p) => <li key={p.id}>{p.title} — {p.address || "no address"}</li>)}
           </ul>

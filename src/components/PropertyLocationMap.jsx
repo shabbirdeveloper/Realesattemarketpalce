@@ -3,20 +3,60 @@ import { Search, Navigation, Loader2, X, Footprints, Car, MapPin, Crosshair } fr
 import { supabase, isSupabaseConfigured } from "../lib/supabase.js";
 import { useAuth } from "../context/AuthContext.jsx";
 import { geocode, forgetPoints } from "./PropertyMap.jsx";
+import { imgUrl } from "../utils/media.js";
+import { maskAddress } from "../utils/address.js";
+import { locate, wrongPoint, BY_HAND, CHECKED, STREET_ONLY } from "../utils/locate.js";
 import { nearbyDistance } from "../utils/nearby.js";
-import { PLACES, trip, townPoint, parseKm, kmText, minText } from "../utils/mapRoute.js";
+import { PLACES, km, trip, townPoint, parseKm, kmText, minText } from "../utils/mapRoute.js";
 import { loadMapLibre, mapStyle, showPhoto } from "../utils/mapEngine.js";
 
 /**
  * "Where you'll be": the Swiss map (swisstopo) in the site's colours with the property,
  * the way to Davos and to Klosters, and a list of distances. Pick a place in the list,
  * or type one, and the map shows only that way.
+ * The property is the round photo with its name; every line carries its kilometres.
  * No exact point yet → the middle of the town is shown and named as approximate; an admin
  * can put the pin on the right house. No WebGL / no network → the Google map as before.
  */
 const HOUSE = '<svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V21h14V9.5"/><path d="M10 21v-6h4v6"/></svg>';
 const FIRST = ["congress", "klosters"];
-const swiss = (s) => (/switzerland|schweiz/i.test(s) ? s : `${s}, Switzerland`);
+
+/** The property: its photo (or a house) with the name under it. */
+function homePin(property, exact, up) {
+  const el = document.createElement("div");
+  el.className = `rb-home${exact ? "" : " area"}${up ? " up" : ""}`;
+  const face = document.createElement("span");
+  const src = exact && property.gallery?.[0] ? imgUrl(property.gallery[0], 200) : "";
+  if (src) {
+    const img = document.createElement("img");
+    img.alt = "";
+    img.onerror = () => { face.innerHTML = HOUSE; };
+    img.src = src;
+    face.append(img);
+  } else face.innerHTML = HOUSE;
+  const name = document.createElement("b");
+  name.textContent = property.title || "This property";
+  el.append(face, name);
+  if (!exact) { const i = document.createElement("i"); i.textContent = "approximate area"; name.append(i); }
+  return el;
+}
+/** Kilometres written on the line. */
+function badge(text) {
+  const el = document.createElement("div");
+  el.className = "rb-km";
+  el.textContent = text;
+  return el;
+}
+/** The spot halfway along a line. */
+function middle(line) {
+  const part = line.slice(1).map((p, i) => km(line[i], p));
+  let left = part.reduce((a, b) => a + b, 0) / 2;
+  for (let i = 0; i < part.length; i++) {
+    if (left <= part[i]) { const t = part[i] ? left / part[i] : 0; return [0, 1].map((n) => line[i][n] + t * (line[i + 1][n] - line[i][n])); }
+    left -= part[i];
+  }
+  return line[line.length - 1];
+}
 
 /** Marker element with a name and a distance (text only, never HTML from outside). */
 function pill(name, text, side) {
@@ -36,7 +76,7 @@ export default function PropertyLocationMap({ property, mapQuery }) {
   const map = useRef(null);
   const marks = useRef([]);
   const pinRef = useRef(null);
-  const [home, setHome] = useState(undefined); // { at: [lng, lat], exact } | undefined while loading
+  const [home, setHome] = useState(undefined); // { at: [lng, lat], exact, street } | undefined while loading
   const [ready, setReady] = useState(false);
   const [broken, setBroken] = useState(false);
   const [photo, setPhoto] = useState(false);
@@ -55,29 +95,27 @@ export default function PropertyLocationMap({ property, mapQuery }) {
     setPick(null);
     setMove(null);
     (async () => {
-      let pt = null;
+      let pt = null, street = false;
       if (isSupabaseConfigured && property?.id) {
-        const { data } = await supabase.from("property_geo").select("lat,lng,status").eq("property_id", property.id).maybeSingle();
-        if (data?.status === "ok" && data.lat != null) pt = [Number(data.lng), Number(data.lat)];
+        const { data } = await supabase.from("property_geo").select(isAdmin ? "lat,lng,status,query" : "lat,lng,status").eq("property_id", property.id).maybeSingle();
+        if (data?.status === "ok" && data.lat != null) { pt = [Number(data.lng), Number(data.lat)]; street = String(data.query || "").startsWith(STREET_ONLY); }
       }
-      // non-admins only ever send the address WITHOUT the house number (the same text they see)
-      const look = isAdmin ? property?.address : mapQuery;
-      if (!pt && look) {
-        const hit = await geocode(swiss(look)).catch(() => null);
-        if (hit) {
-          pt = [hit.lng, hit.lat];
-          // admins keep it (full address), so the listings map gets the pin too
-          if (isAdmin && isSupabaseConfigured) {
-            supabase.from("property_geo").upsert({ property_id: property.id, lat: hit.lat, lng: hit.lng, status: "ok", query: property.address }).then(() => {}, () => {});
-          }
-        }
+      // a point that only came from the word "Davos" is not the house
+      if (pt && !wrongPoint(pt, property?.address)) return { at: pt, exact: true, street };
+      // non-admins only ever send the texts WITHOUT the house number (the same they see)
+      const say = (t) => (isAdmin ? t : maskAddress(t));
+      const hit = await locate(say(property?.address), say(property?.title), property?.location);
+      if (!hit) return null;
+      // admins keep an exact house, so the listings map gets the pin too
+      if (isAdmin && isSupabaseConfigured && hit.level === "house") {
+        supabase.from("property_geo").upsert({ property_id: property.id, lat: hit.at[1], lng: hit.at[0], status: "ok", query: `${CHECKED}${property.address || property.title}` }).then(forgetPoints, () => {});
       }
-      return pt;
-    })().catch(() => null).then((pt) => {
-      if (!off) setHome(pt ? { at: pt, exact: true } : { at: townPoint(property?.location, property?.address, mapQuery), exact: false });
+      return { at: hit.at, exact: true, street: hit.level === "street" };
+    })().catch(() => null).then((h) => {
+      if (!off) setHome(h || { at: townPoint(property?.title, property?.location, property?.address, mapQuery), exact: false });
     });
     return () => { off = true; };
-  }, [property?.id, property?.address, property?.location, isAdmin, mapQuery]);
+  }, [property?.id, property?.address, property?.title, property?.location, isAdmin, mapQuery]);
 
   // 2) distances: a km saved on the property wins, so the page never shows two different numbers
   const rows = useMemo(() => {
@@ -128,22 +166,30 @@ export default function PropertyLocationMap({ property, mapQuery }) {
     marks.current.forEach((x) => x.remove());
     marks.current = [];
     const show = chosen ? [chosen] : rows.filter((r) => FIRST.includes(r.id));
-    const pin = document.createElement("div");
-    pin.className = home.exact ? "rb-home" : "rb-home area";
-    pin.innerHTML = home.exact ? HOUSE : "";
-    pin.title = home.exact ? property.title : `Approximate area of ${property.title}`;
-    marks.current.push(new L.Marker({ element: pin }).setLngLat(home.at).addTo(m));
-    for (const r of show) {
-      const side = r.at[0] >= home.at[0] - 0.0005 ? "right" : "left";
-      const el = pill(r.short, `${kmText(r.km)} · ${r.walk && r.walk <= 20 ? `${minText(r.walk)} walk` : `${minText(r.drive)} drive`}`, side);
-      marks.current.push(new L.Marker({ element: el }).setLngLat(r.at).addTo(m));
-    }
-    m.getSource("way")?.setData({ type: "FeatureCollection", features: show.map((r) => ({ type: "Feature", properties: { road: r.road }, geometry: { type: "LineString", coordinates: r.line } })) });
     const all = [home.at, ...show.flatMap((r) => r.line)];
     const b = all.reduce((x, p) => x.extend(p), new L.LngLatBounds(home.at, home.at));
     const wide = box.current.clientWidth > 760;
-    m.fitBounds(b, { padding: wide ? { top: 112, bottom: 70, left: 410, right: 180 } : { top: 84, bottom: 48, left: 44, right: 156 }, maxZoom: 16, duration: 900 });
-  }, [ready, home, rows, chosen, move, property?.title]);
+    // room for the names: each on the side away from the property, its own name above it when a line goes south
+    const sideOf = (r) => (r.at[0] >= home.at[0] - 0.0005 ? "right" : "left");
+    const onLeft = show.some((r) => sideOf(r) === "left"), onRight = show.some((r) => sideOf(r) === "right");
+    const up = show.some((r) => r.at[1] < home.at[1] - 0.0003);
+    const view = { padding: wide ? { top: up ? 130 : 112, bottom: up ? 60 : 110, left: onLeft ? 540 : 440, right: 190 }
+      : { top: up ? 150 : 92, bottom: up ? 50 : 92, left: onLeft ? 150 : 84, right: onRight ? 156 : 84 }, maxZoom: 16 };
+    const zoom = m.cameraForBounds(b, view)?.zoom ?? 12;
+    const px = (d) => (d * 1000 * 512 * 2 ** zoom) / (40075016 * Math.cos((home.at[1] * Math.PI) / 180)); // km → pixels
+    for (const r of show) {
+      const long = px(km(home.at, r.at)) > 150; // room for the kilometres on the line itself
+      const time = r.walk && r.walk <= 20 ? `${minText(r.walk)} walk` : `${minText(r.drive)} drive`;
+      const el = pill(r.short, long ? time : `${kmText(r.km)} · ${time}`, sideOf(r));
+      marks.current.push(new L.Marker({ element: el }).setLngLat(r.at).addTo(m));
+      if (long) marks.current.push(new L.Marker({ element: badge(kmText(r.km)) }).setLngLat(middle(r.line)).addTo(m));
+    }
+    m.getSource("way")?.setData({ type: "FeatureCollection", features: show.map((r) => ({ type: "Feature", properties: { road: r.road }, geometry: { type: "LineString", coordinates: r.line } })) });
+    // last, so the property lies on top of everything
+    marks.current.push(new L.Marker({ element: homePin(property, home.exact, up) }).setLngLat(home.at).addTo(m));
+    m.fitBounds(b, { ...view, duration: 900 });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [ready, home, rows, chosen, move, property?.id, property?.title]);
 
   // 5) map / photo
   useEffect(() => { if (ready && map.current) showPhoto(map.current, photo); }, [photo, ready]);
@@ -158,7 +204,7 @@ export default function PropertyLocationMap({ property, mapQuery }) {
     m.getSource("way")?.setData({ type: "FeatureCollection", features: [] });
     const el = document.createElement("div");
     el.className = "rb-home moving";
-    el.innerHTML = HOUSE;
+    el.innerHTML = `<span>${HOUSE}</span>`;
     const pin = new L.Marker({ element: el, draggable: true }).setLngLat(home.at).addTo(m);
     pinRef.current = pin;
     const keep = () => { const p = pin.getLngLat(); setMove([p.lng, p.lat]); };
@@ -173,7 +219,7 @@ export default function PropertyLocationMap({ property, mapQuery }) {
     setSaving(true);
     setErr("");
     try {
-      const { error } = await supabase.from("property_geo").upsert({ property_id: property.id, lat: move[1], lng: move[0], status: "ok", query: "set by hand" });
+      const { error } = await supabase.from("property_geo").upsert({ property_id: property.id, lat: move[1], lng: move[0], status: "ok", query: BY_HAND });
       if (error) throw error;
       forgetPoints();
       setHome({ at: move, exact: true });
@@ -241,6 +287,7 @@ export default function PropertyLocationMap({ property, mapQuery }) {
               <b className="text-[17px]">How far is it?</b>
               {chosen && ready && <button type="button" onClick={() => { setPick(null); setErr(""); }} className="text-[13.5px] font-semibold text-[#765920] hover:underline">Davos and Klosters</button>}
             </div>
+            {home?.street && <p className="px-4 pt-1 text-[13px] leading-snug text-[#625d54]">The pin shows the street, not the exact house.</p>}
             {home && !home.exact && <p className="px-4 pt-1 text-[13px] leading-snug text-[#625d54]">The exact point is not on the map yet. The circle is the middle of {property.location || "the town"}, so distances can differ a little.</p>}
             <ul className="mt-2">
               {rows.map((r) => (
@@ -267,12 +314,17 @@ export default function PropertyLocationMap({ property, mapQuery }) {
               </button>
             </form>
             {err && <p className="px-4 pb-3 text-sm font-semibold text-[#b42318]" role="alert">{err}</p>}
-            {(chosen || (isAdmin && ready)) && (
+            {isAdmin && ready && home && (home.street || !home.exact) && (
+              <button type="button" onClick={() => { setErr(""); setPick(null); setMove(home.at); }} className="mx-3 mb-3 flex h-11 w-[calc(100%-24px)] items-center justify-center gap-2 rounded-full bg-[#b8924a] text-sm font-bold text-charcoal hover:bg-[#a9843f]">
+                <Crosshair className="h-4 w-4" />Set the exact point
+              </button>
+            )}
+            {(chosen || (isAdmin && ready && home?.exact && !home.street)) && (
               <div className="flex flex-wrap gap-x-5 gap-y-1 border-t border-[#e6dfd1] px-4 py-3 text-[13.5px] font-semibold text-[#765920]">
                 {chosen && <a href={route} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1.5 hover:underline"><Navigation className="h-4 w-4" />Route in Google Maps</a>}
-                {isAdmin && ready && home && (
+                {isAdmin && ready && home?.exact && !home.street && (
                   <button type="button" onClick={() => { setErr(""); setPick(null); setMove(home.at); }} className="inline-flex items-center gap-1.5 hover:underline">
-                    {home.exact ? <MapPin className="h-4 w-4" /> : <Crosshair className="h-4 w-4" />}{home.exact ? "Move the pin" : "Set the exact point"}
+                    <MapPin className="h-4 w-4" />Move the pin
                   </button>
                 )}
               </div>

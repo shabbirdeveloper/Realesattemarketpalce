@@ -59,3 +59,46 @@ test("the photo lies under the names; names are readable on it and go back", () 
   assert.equal(set["place_city text-color"], "#1a1a1a");
   assert.equal(set["place_city text-halo-width"], 1);
 });
+
+/* ---------- finding the house ---------- */
+import { streetOf, townOnly, lookup, locate, wrongPoint, isChecked } from "../../src/utils/locate.js";
+const answer = (register, osm) => { const asked = []; globalThis.fetch = async (u) => {
+  const q = new URL(u); asked.push(q);
+  const reg = q.host === "api3.geo.admin.ch";
+  return { ok: true, json: async () => (reg ? { results: register(q.searchParams.get("searchText")).map(([label, lat, lon]) => ({ attrs: { label, lat, lon } })) } : osm || []) };
+}; return asked; };
+
+test("streets and town names are told apart", () => {
+  assert.deepEqual(streetOf("Talstr. 15 A, Davos"), { street: "Talstrasse", no: "15a" });
+  assert.deepEqual(streetOf("Scalettastrasse Studio, Davos Platz"), { street: "Scalettastrasse", no: "" });
+  assert.equal(streetOf("7270 Davos Platz"), null);
+  assert.ok(townOnly("Davos, Switzerland") && townOnly("7270 Davos Platz") && townOnly(""));
+  assert.ok(!townOnly("Casa Mele, Davos"));
+});
+test("the town alone is never looked up and is not a point", async () => {
+  const asked = answer(() => [], [{ lat: "46.79", lon: "9.82", class: "amenity", type: "post_box" }]);
+  assert.equal(await lookup("Davos, Switzerland"), null);
+  assert.equal(asked.length, 0);
+  assert.ok(wrongPoint([9.8236892, 46.796198], "Davos, Switzerland"));
+  assert.ok(!wrongPoint([9.8236892, 46.796198], "Promenade 63, Davos"));
+  assert.ok(!wrongPoint([9.8291, 46.8019], "Davos, Switzerland"));
+});
+test("exact house; other streets, other towns and other numbers are refused", async () => {
+  answer(() => [["Hohe Promenade 63 <b>7260 Davos Dorf</b>", 46.8057, 9.8332], ["Promenade 63 <b>7270 Davos Platz</b>", 46.79652, 9.82156], ["Promenade 63 <b>7000 Chur</b>", 46.85, 9.53]]);
+  assert.deepEqual(await lookup("Promenade 63, 7270 Davos Platz"), { at: [9.82156, 46.79652], level: "house" });
+  assert.equal((await lookup("Promenade 64, Davos")).level, "street");
+});
+test("a property whose address is only the town is found by the street in its name", async () => {
+  answer(() => [["Scalettastrasse 1a <b>7270 Davos Platz</b>", 46.80147, 9.82858], ["Scalettastrasse 1 <b>7270 Davos Platz</b>", 46.80181, 9.82894]]);
+  const h = await locate("Davos, Switzerland", "Scalettastrasse Studio, Davos Platz", "Davos");
+  assert.equal(h.level, "street");
+  assert.ok(Math.abs(h.at[0] - 9.8287) < 0.001);
+  const asked = answer(() => [], [{ lat: "46.8", lon: "9.83", class: "tourism", type: "hotel" }]);
+  assert.equal(await locate("Davos", "Modern apartment with view", "Davos"), null);
+  assert.equal(asked.length, 0);
+  assert.equal((await locate("Davos", "Casa Mele", "Davos")).level, "house");
+});
+test("points set by hand or checked are left alone", () => {
+  assert.ok(isChecked("set by hand") && isChecked("swiss: x") && isChecked("street: x") && isChecked("none: x"));
+  assert.ok(!isChecked("Promenade 63, Davos, Switzerland") && !isChecked(null));
+});

@@ -762,10 +762,19 @@
 .rb-map-num small{display:flex;justify-content:flex-end;gap:10px;font-size:12.5px;font-weight:500;color:#625d54}
 .rb-map-num small span{display:inline-flex;align-items:center;gap:4px}
 .rb-map-num svg{width:13px;height:13px;color:#765920}
-.rb-home{display:grid;place-items:center;width:46px;height:46px;border-radius:50%;background:#1a1a1a;border:3px solid #fff;box-shadow:0 0 0 7px #b8924a40,0 6px 18px #1a140859;z-index:3}
-.rb-home svg{width:22px;height:22px}
-.rb-home.area{width:92px;height:92px;background:#b8924a33;border:2px solid #b8924a;box-shadow:none;z-index:1}
-.rb-home.moving{background:#b8924a;cursor:grab}
+.rb-home{width:0;height:0;z-index:5}
+.rb-home>span{position:absolute;left:-31px;top:-31px;display:grid;place-items:center;width:62px;height:62px;overflow:hidden;border-radius:50%;background:#1a1a1a;border:4px solid #fff;box-shadow:0 0 0 3px #b8924a,0 8px 22px #1a140866}
+.rb-home img{width:100%;height:100%;object-fit:cover}
+.rb-home svg{width:26px;height:26px}
+.rb-home>b{position:absolute;top:41px;left:0;max-width:210px;width:max-content;transform:translateX(-50%);padding:6px 13px;border-radius:13px;background:#fff;color:#1a1a1a;font-size:13.5px;font-weight:700;line-height:1.3;text-align:center;box-shadow:0 0 0 1.5px #b8924a,0 6px 18px #1a140833}
+.rb-home>b i{display:block;font-size:12px;font-style:normal;font-weight:500;color:#625d54}
+.rb-home.area>span{left:-46px;top:-46px;width:92px;height:92px;background:#b8924a33;border:2px solid #b8924a;box-shadow:none}
+.rb-home.area svg{width:0}
+.rb-home.area>b{top:54px}
+.rb-home.up>b{top:auto;bottom:41px}
+.rb-home.area.up>b{top:auto;bottom:54px}
+.rb-home.moving>span{background:#b8924a;cursor:grab}
+.rb-km{z-index:4;padding:5px 12px;border-radius:999px;background:#b8924a;border:2.5px solid #fff;color:#1a1a1a;font-size:15px;font-weight:800;line-height:1.25;white-space:nowrap;box-shadow:0 5px 16px #1a14084d;font-variant-numeric:tabular-nums}
 .rb-place{width:0;height:0;z-index:2}
 .rb-place em{position:absolute;left:-9px;top:-9px;width:18px;height:18px;border-radius:50%;background:#fff;border:5px solid #b8924a;box-shadow:0 2px 8px #1a140859}
 .rb-place span{position:absolute;top:-23px;left:18px;padding:6px 13px 7px;border-radius:13px;background:#1a1a1a;color:#fff;white-space:nowrap;box-shadow:0 6px 18px #1a140840;font-family:inherit}
@@ -776,6 +785,7 @@
 .rb-map .maplibregl-ctrl-group{border-radius:14px;overflow:hidden;box-shadow:0 4px 16px #1a140826}
 .rb-map .maplibregl-ctrl-group button{width:38px;height:38px}
 .rb-map .maplibregl-ctrl-attrib{font-size:11px;background:#fcfbf7d9}
+@media (max-width:767px){.rb-home>b{max-width:150px;font-size:12.5px}}
 @media (min-width:768px){
   .rb-map{margin-bottom:44px}
   .rb-map-stage{height:600px}
