@@ -1,9 +1,9 @@
-/** The assistant's own sign: a small house with a spark. */
+/** The assistant's sign: the sparks people know from AI tools. */
 export default function AiMark({ size = 26, className = "" }) {
+  const star = (x, y, r) => { const k = r * 0.17; return `M${x} ${y - r}C${x + k} ${y - k * 1.6} ${x + k * 1.6} ${y - k} ${x + r} ${y}C${x + k * 1.6} ${y + k} ${x + k} ${y + k * 1.6} ${x} ${y + r}C${x - k} ${y + k * 1.6} ${x - k * 1.6} ${y + k} ${x - r} ${y}C${x - k * 1.6} ${y - k} ${x - k} ${y - k * 1.6} ${x} ${y - r}Z`; };
   return (
-    <svg viewBox="0 0 28 28" width={size} height={size} fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" className={className}>
-      <path d="M4.5 13.5L13 6l3 2.6M7 12v9.5h13V16" />
-      <path d="M21.5 4.2c.5 2.9 1.4 3.8 4.3 4.3-2.9.5-3.8 1.4-4.3 4.3-.5-2.9-1.4-3.8-4.3-4.3 2.9-.5 3.8-1.4 4.3-4.3z" fill="currentColor" strokeWidth="1" />
+    <svg viewBox="0 0 28 28" width={size} height={size} fill="currentColor" aria-hidden="true" className={className}>
+      <path d={star(11.5, 16, 10.5)} /><path d={star(22.5, 6, 5)} />
     </svg>
   );
 }

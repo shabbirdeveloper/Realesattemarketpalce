@@ -4,7 +4,7 @@ One engine for everything. React + Vite, Vercel functions, Supabase (the project
 
 ```mermaid
 flowchart TB
-  U[Chat button, every page] -->|login of the person| A[/api/ai/chat/]
+  U[Chat button, bottom right, every page] -->|login of the person| A[/api/ai/chat/]
   D[Add Property, paper clip] -->|admin| X[/api/ai/extract/]
   E[(system_events)] --> W[/api/worker, every 2 min/]
   M[ai_monitor, every 15 min, plain SQL] --> N[Reminders]

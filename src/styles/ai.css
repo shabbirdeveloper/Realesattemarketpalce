@@ -1,13 +1,14 @@
 /* AI assistant: place of the button and the panel. The rest is Tailwind. */
-.aifab { --up: 24px; --x: 24px; position: fixed; z-index: 45; left: calc(var(--x) + env(safe-area-inset-left, 0px)); bottom: calc(var(--up) + env(safe-area-inset-bottom, 0px)); width: 60px; height: 60px; border-radius: 50%; display: grid; place-items: center; color: #e9cf98; background: #1a1a1a; border: 1px solid #b8924a; box-shadow: 0 10px 28px -8px #1a1a1a80; transition: transform .2s, color .2s, bottom .2s, left .25s }
-.aifab.aituck { left: -26px } .aifab.aituck > svg { transform: translateX(11px) } .aifab.aituck .aidot { right: -9px } .aifab.aituck:focus-visible { left: calc(var(--x) + env(safe-area-inset-left, 0px)) }
+.aifab { --up: 24px; --x: 24px; position: fixed; z-index: 45; right: calc(var(--x) + env(safe-area-inset-right, 0px)); bottom: calc(var(--up) + env(safe-area-inset-bottom, 0px)); width: 60px; height: 60px; border-radius: 50%; display: grid; place-items: center; color: #e9cf98; background: #1a1a1a; border: 1px solid #b8924a; box-shadow: 0 10px 28px -8px #1a1a1a80; transition: transform .2s, color .2s, bottom .2s, right .25s }
+.aifab.aituck { right: -26px } .aifab.aituck > .aiface { transform: translateX(-10px) scale(.82) } .aifab.aituck .aidot { right: auto; left: -9px } .aifab.aituck:focus-visible { right: calc(var(--x) + env(safe-area-inset-right, 0px)) }
+.aiface { display: grid; justify-items: center; gap: 1px; transition: transform .25s } .aiface b { font: 800 11px/1 Montserrat, system-ui, sans-serif; letter-spacing: .06em; padding-left: .06em }
 .aifab:hover { transform: translateY(-2px); color: #fff }
 .aifab:focus-visible { outline: 3px solid #b8924a; outline-offset: 3px }
 .aifab::after { content: ""; position: absolute; inset: -1px; border-radius: 50%; border: 2px solid #b8924a; opacity: 0; animation: airing 2.4s ease-out 1.5s 2 }
 @keyframes airing { from { opacity: .7; transform: scale(1) } to { opacity: 0; transform: scale(1.45) } }
 .aidot { position: absolute; top: -3px; right: -3px; min-width: 22px; height: 22px; padding: 0 5px; border-radius: 11px; display: grid; place-items: center; font-size: 12px; font-weight: 700; color: #fff; background: #b3261e; border: 2px solid #efece5 }
-.aitip { position: absolute; left: calc(100% + 12px); white-space: nowrap; padding: 8px 13px; border-radius: 99px; font-size: 13.5px; font-weight: 600; color: #fff; background: #1a1a1a; opacity: 0; visibility: hidden; transform: translateX(-4px); transition: opacity .15s, transform .15s; pointer-events: none }
-.aipanel { position: fixed; z-index: 95; left: 24px; bottom: 96px; width: min(420px, calc(100vw - 48px)); height: min(680px, calc(100dvh - 190px)); display: flex; flex-direction: column; overflow: hidden; background: #fcfbf7; color: #1a1a1a; border: 1px solid #e0dbd0; border-radius: 24px; box-shadow: 0 30px 70px -20px #1a1a1a66; animation: aiin .2s ease-out }
+.aitip { position: absolute; right: calc(100% + 12px); white-space: nowrap; padding: 8px 13px; border-radius: 99px; font-size: 13.5px; font-weight: 600; color: #fff; background: #1a1a1a; opacity: 0; visibility: hidden; transform: translateX(4px); transition: opacity .15s, transform .15s; pointer-events: none }
+.aipanel { position: fixed; z-index: 95; right: 24px; bottom: 96px; width: min(420px, calc(100vw - 48px)); height: min(680px, calc(100dvh - 190px)); display: flex; flex-direction: column; overflow: hidden; background: #fcfbf7; color: #1a1a1a; border: 1px solid #e0dbd0; border-radius: 24px; box-shadow: 0 30px 70px -20px #1a1a1a66; animation: aiin .2s ease-out }
 .aipanel[hidden] { display: none }
 .aipanel.aiwide { width: min(760px, calc(100vw - 48px)); height: calc(100dvh - 130px) }
 @keyframes aiin { from { opacity: 0; transform: translateY(12px) } to { opacity: 1; transform: none } }
@@ -16,7 +17,6 @@
 @keyframes aidots { 0%, 60%, 100% { opacity: .3 } 30% { opacity: 1 } }
 @media (hover: hover) { .aifab:hover .aitip, .aifab:focus-visible .aitip { opacity: 1; visibility: visible; transform: none } .aifab[aria-expanded="true"] .aitip { display: none } }
 @media (min-width: 1024px) {
-  .aifab.aiside { --x: 280px } .aifab.aiside.aituck { left: 262px; opacity: .55 } .aipanel.aiside { left: 280px; width: min(420px, calc(100vw - 304px)) } .aipanel.aiside.aiwide { width: min(760px, calc(100vw - 304px)) }
   .aifab.aifoot { --up: 104px } .aipanel.aifoot { bottom: 176px; height: min(680px, calc(100dvh - 270px)) }
 }
 @media (max-width: 1023px) {

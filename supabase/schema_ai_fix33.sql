@@ -38,7 +38,7 @@ create table if not exists public.ai_modules (
 );
 insert into public.ai_modules (key, title, about, pos, enabled, roles, blocked) values
   ('assistant',       'AI assistant (main switch)', 'Off: no AI anywhere. The website works as before.', 1, true, '{admin,agent}', ''),
-  ('chat',            'Floating chat', 'The round button at the bottom left.', 2, true, '{admin,agent}', ''),
+  ('chat',            'Floating chat', 'The round button at the bottom right.', 2, true, '{admin,agent}', ''),
   ('interactive',     'Free questions', 'Off: only the ready-made questions, without AI cost.', 3, true, '{admin,agent}', ''),
   ('autonomous',      'Automatic checks', 'Reads vendor mails and checks proposals and contracts by itself.', 4, true, '{admin}', ''),
   ('proactive',       'Monitoring', 'Reminders for deadlines and open work. Plain queries, no AI cost.', 5, true, '{admin,agent}', ''),

@@ -34,7 +34,7 @@ export function ToastProvider({ children }) {
   return (
     <ToastContext.Provider value={api}>
       {children}
-      <div className="pointer-events-none fixed bottom-5 right-5 z-[100] flex w-full max-w-xs flex-col gap-2">
+      <div className="pointer-events-none fixed bottom-24 right-5 z-[100] flex w-full max-w-xs flex-col gap-2">
         {toasts.map((t) => {
           const Icon = t.type === "error" ? AlertCircle : CheckCircle2;
           const color =
