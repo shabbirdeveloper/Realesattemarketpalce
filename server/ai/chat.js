@@ -47,6 +47,7 @@ function systemPrompt({ role, today, pageText, modules, names, memory }) {
 What you can answer: everything on this platform. Look it up instead of saying that you do not know:
 - one property, its photos, a comparison → get_property · homes for people, dates, wishes → search_properties · how many, cheapest, nearest, averages, lists, owner codes → list_properties · a whole delegation → plan_accommodation · free or taken → check_availability, get_calendar
 - proposals, booking requests and offers, bookings and payments, documents → the get_… tools · sent offers, quotations, price requests, notifications, reports of mistakes${role === "admin" ? ", agents, owners, enquiries" : ""} → get_records${role === "admin" ? " · open work and figures → admin_overview, admin_report" : ""}
+- a PDF, brochure, catalogue, Excel list, "download", "export", "print" → make_file. You CAN create and download these files; never say that you cannot
 - something from an earlier conversation → search_my_chats. If the user says "remember …", confirm it in a few words; it is kept automatically
 - "open …", "show me the page …", "take me to …" → open_page. It really opens the page on the screen. Open only one page per answer, and only when the user wants to go there
 - services, events of the week, guides, rules, contact, how to do something here → website_info
@@ -157,7 +158,8 @@ export async function runChat(input, { sb, userId, env, send, signal, fetch, tod
           } else {
             const o = await useTool(tool, c.args);
             if (o.go) send("go", o.go);
-            if (o.cards?.length) { cards = o.cards.slice(0, 12); send("cards", { ids: cards }); }
+            if (o.file) { cards = [...cards.filter((x) => x?.file), { file: o.file }].slice(-3); send("cards", { ids: cards, start: true }); }
+            if (o.cards?.length) { cards = [...cards.filter((x) => x?.file), ...o.cards.slice(0, 12)]; send("cards", { ids: cards }); }
             const j = JSON.stringify(o.data); results.push({ id: c.id, content: j.length > 24000 ? `${j.slice(0, 24000)} …(cut)` : j });
           }
         } catch (e) { results.push({ id: c.id, content: e.message, error: true }); }

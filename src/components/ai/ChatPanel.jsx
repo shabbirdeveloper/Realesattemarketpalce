@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
-import { ArrowUp, ArrowUpRight, Check, Copy, History, Loader2, Maximize2, Minimize2, Minus, Paperclip, RotateCcw, Search, Square, SquarePen, Trash2, X } from "lucide-react";
+import { ArrowUp, ArrowUpRight, Check, Copy, Download, History, Loader2, Maximize2, Mic, Minimize2, Minus, Paperclip, RotateCcw, Search, Square, SquarePen, Trash2, Volume2, VolumeX, X } from "lucide-react";
 import { chat, conversation as openConversation, conversations, deleteConversation, dismissAlert, readDocument, rejectAction, searchConversations } from "../../services/ai.js";
 import { wakeWorker } from "../../services/bookingRequests.js";
 import { useProperties, patchProperty, updatePropertyFlag } from "../../hooks/useProperties.js";
@@ -9,7 +9,9 @@ import { cdn } from "../../config/cloudinary.js";
 import { chf, rentOf, sizeCode, townOf } from "../../utils/homes.js";
 import AiMark from "./AiMark.jsx";
 import RichText from "./RichText.jsx";
+import FileCard, { saveCsv, tableOf } from "./FileCard.jsx";
 import { VISITOR, suggestions } from "./suggest.js";
+import { LANGS, canSpeak, savedLang, unlockSpeech, useListening, useSpeaking } from "./voice.js";
 
 const ICON = "grid h-9 w-9 shrink-0 place-items-center rounded-full text-charcoal/70 transition hover:bg-[#efece5] hover:text-charcoal";
 const CHIP = "rounded-full border border-[#b5ad9d] bg-white px-3.5 py-2 text-left text-sm font-semibold transition hover:border-charcoal disabled:opacity-50";
@@ -28,9 +30,10 @@ function Photos({ set, admin }) {
 }
 
 /** Property cards: always our own data, never what the AI wrote. */
-function Cards({ ids: all, admin }) {
+function Cards({ ids: all, role, start }) {
+  const admin = role === "admin", files = all.filter((x) => x?.file?.ids?.length);
   const sets = all.filter((x) => x?.photos?.length), ids = all.filter((x) => typeof x === "string" && !sets.some((s) => s.id === x));
-  return <>{sets.map((s) => <Photos key={s.id} set={s} admin={admin} />)}{ids.length > 0 && <CardRow ids={ids} />}</>;
+  return <>{files.map((x, i) => <FileCard key={`${x.file.kind}${x.file.ids[0]}${x.file.ids.length}${i}`} f={x.file} start={start} role={role} />)}{sets.map((s) => <Photos key={s.id} set={s} admin={admin} />)}{ids.length > 0 && <CardRow ids={ids} />}</>;
 }
 function CardRow({ ids }) {
   const { properties, loading } = useProperties(), list = ids.map((id) => properties.find((p) => p.id === id)).filter(Boolean);
@@ -102,8 +105,11 @@ export default function ChatPanel({ open, place, uid, state, page, onHide, onCha
   const navigate = useNavigate(), store = `rb_ai_conv_${uid}`;
   const [msgs, setMsgs] = useState([]), [conv, setConv] = useState(null), [text, setText] = useState(""), [busy, setBusy] = useState(""), [view, setView] = useState("chat"), [wide, setWide] = useState(false), [copied, setCopied] = useState("");
   const stop = useRef(null), list = useRef(null), box = useRef(null), panel = useRef(null), file = useRef(null), stick = useRef(true);
+  const voice = useSpeaking(), [lang, setLang] = useState(savedLang);
+  const ear = useListening({ onText: setText, onDone: (words) => { setText(""); if (words) ask(words, true); } });
   const modules = state?.modules || [], role = state?.role, free = modules.includes("interactive"), tips = useMemo(() => suggestions({ role, modules, page }), [role, modules.join(), page?.type, page?.id]); // eslint-disable-line react-hooks/exhaustive-deps
 
+  useEffect(() => { if (!open) { voice.stop(); ear.stop(false); } }, [open]); // eslint-disable-line react-hooks/exhaustive-deps
   const show = useCallback(async (id) => {
     setView("chat"); setConv(id); setMsgs([]); setBusy("Loading the conversation…"); stick.current = true;
     try { setMsgs(await openConversation(id)); } catch { setConv(null); } setBusy("");
@@ -117,18 +123,19 @@ export default function ChatPanel({ open, place, uid, state, page, onHide, onCha
   useEffect(() => { const l = list.current; if (l && stick.current) l.scrollTop = msgs.length ? l.scrollHeight : 0; }, [msgs, busy, open, view]);
   useEffect(() => { const b = box.current; if (b) { b.style.height = "auto"; b.style.height = `${Math.min(140, b.scrollHeight)}px`; } }, [text]);
 
-  const fresh = () => { stop.current?.abort(); try { localStorage.setItem(store, "new"); } catch { /* off */ } setMsgs([]); setConv(null); setBusy(""); setView("chat"); setText(""); };
-  const run = async (body, asked) => {
+  const fresh = () => { stop.current?.abort(); voice.stop(); ear.stop(false); try { localStorage.setItem(store, "new"); } catch { /* off */ } setMsgs([]); setConv(null); setBusy(""); setView("chat"); setText(""); };
+  const run = async (body, asked, aloud = false) => {
     if (busy) return;
+    voice.stop(); ear.clear(); let full = "";
     const id = key(), c = new AbortController(); stop.current = c; stick.current = true;
     let later = null; // on a phone the chat covers the page: step aside when the answer is finished
     const put = (f) => setMsgs((m) => m.map((x) => (x.key === id ? { ...x, ...f(x) } : x)));
     setMsgs((m) => [...m, ...(asked ? [{ key: key(), role: "user", text: asked }] : []), { key: id, role: "assistant", text: "", cards: [], again: body.action === "confirm" ? null : { body, asked } }]); setBusy("Thinking…");
     await chat({ ...body, conversation: conv, page }, (e) => {
       if (e.event === "start") setConv(e.conversation);
-      else if (e.event === "text") { setBusy(" "); put((x) => ({ text: x.text + e.t })); }
+      else if (e.event === "text") { full += e.t; setBusy(" "); put((x) => ({ text: x.text + e.t })); }
       else if (e.event === "tool") setBusy(`${e.t}…`);
-      else if (e.event === "cards") put(() => ({ cards: e.ids }));
+      else if (e.event === "cards") put((x) => ({ cards: e.ids, start: x.start || !!e.start }));
       else if (e.event === "confirm") put(() => ({ confirm: { id: e.id, title: e.title, details: e.details, expires: e.expires, state: "pending" } }));
       else if (e.event === "go") { const safe = /^\/(?!\/|api)[\w\-/.%?=&+]*$/.test(e.path); if (e.path === "smart-finder") later = finder; else if (safe && document.querySelector('[aria-label="Editing this property"]')) put(() => ({ go: { ...e, wait: true } })); else if (safe) { navigate(e.path); put(() => ({ go: e })); if (!window.matchMedia("(min-width: 768px)").matches) later = onHide; } }
       else if (e.event === "done") { if (e.patch) { const { id: pid, ...rest } = e.patch; patchProperty(pid, rest); } if (e.flag) updatePropertyFlag(e.flag.id, { status: e.flag.status }); if (e.wake) wakeWorker(); if (e.basket) window.dispatchEvent(new Event("basket-changed")); if (body.action === "confirm") setMsgs((m) => m.map((x) => (x.confirm?.id === body.approval ? { ...x, confirm: { ...x.confirm, state: e.ok ? "executed" : "failed" } } : x))); }
@@ -136,12 +143,14 @@ export default function ChatPanel({ open, place, uid, state, page, onHide, onCha
     }, c.signal);
     if (c.signal.aborted) put((x) => ({ stopped: true, text: x.text }));
     if (stop.current === c) { stop.current = null; setBusy(""); }
+    if (aloud && full.trim() && !c.signal.aborted) voice.say(id, full);
     onChange?.();
     // a long answer: show its beginning, not its end
     setTimeout(() => { const l = list.current, q = [...(l?.querySelectorAll("[data-q]") || [])].at(-1); if (q && stick.current && l.scrollHeight - q.offsetTop > l.clientHeight) { stick.current = false; l.scrollTo({ top: q.offsetTop - l.offsetTop - 12, behavior: "smooth" }); } }, 60);
-    if (later && !c.signal.aborted) setTimeout(later, 900);
+    if (later && !c.signal.aborted && !aloud) setTimeout(later, 900);
   };
-  const ask = (t) => { const v = t.trim(); if (!v) return; setText(""); run({ action: "ask", text: v }, v); };
+  const ask = (t, aloud = false) => { const v = t.trim(); if (!v) return; setText(""); run({ action: "ask", text: v }, v, aloud); };
+  const listen = (l = lang) => { voice.stop(); unlockSpeech(); setText(""); ear.start(l); };
   const finder = () => { onHide(); if (/^\/(listings)?$/.test(window.location.pathname)) window.dispatchEvent(new Event("open-smart-finder")); else { try { sessionStorage.setItem("rb_open_finder", "1"); } catch { /* off */ } navigate("/listings"); } };
   const tap = (s) => (s.to ? navigate(s.to) : s.finder ? finder() : s.quick ? run({ action: "quick", key: s.quick }, s.label) : ask(s.ask));
   const retry = (m) => { setMsgs((x) => x.filter((y) => y.key !== m.key)); run(m.again.body); };
@@ -189,13 +198,13 @@ export default function ChatPanel({ open, place, uid, state, page, onHide, onCha
               : (
                 <div key={m.key} className="space-y-3">
                   {m.text && (m.failed ? <p className="text-charcoal/60">{m.text}</p> : <RichText text={m.text} />)}
-                  {m.cards?.length > 0 && <Cards ids={m.cards} admin={role === "admin"} />}
+                  {m.cards?.length > 0 && <Cards ids={m.cards} role={role} start={m.start} />}
                   {m.found?.length > 0 && <Found list={m.found} onUse={(p) => { onHide(); navigate("/admin/new", { state: { fill: p } }); }} />}
                   {m.go && <div><Link to={m.go.path} className="inline-flex items-center gap-2 rounded-full border border-[#b5ad9d] bg-white px-3.5 py-2 text-sm font-semibold hover:border-charcoal"><ArrowUpRight className="h-4 w-4" />{m.go.wait ? `Open ${m.go.name} (your changes are not saved yet)` : m.go.name}</Link></div>}
                   {m.confirm && <ConfirmCard c={m.confirm} busy={!!busy} onYes={(id) => run({ action: "confirm", approval: id })} onNo={(id) => rejectAction(id).catch(() => {})} />}
                   {m.stopped && <p className="text-sm text-charcoal/50">Stopped</p>}
                   {m.error && <div role="alert" className="rounded-2xl bg-red-50 px-4 py-3 text-sm text-red-800">{m.error}{m.again && !["NOT_ALLOWED", "LIMIT_HOUR", "LIMIT_DAY", "LIMIT_BUDGET", "MODULE_OFF", "NO_PROVIDER", "NO_SETUP"].includes(m.code) && <button type="button" onClick={() => retry(m)} disabled={!!busy} className="ml-2 inline-flex items-center gap-1 font-bold underline underline-offset-2"><RotateCcw className="h-3.5 w-3.5" />Try again</button>}</div>}
-                  {m.text && !m.failed && !(busy && m === last) && <button type="button" onClick={() => copy(m)} className="-mt-1 inline-flex items-center gap-1.5 rounded-full py-1 pr-2 text-[13px] font-semibold text-charcoal/50 hover:text-charcoal">{copied === m.key ? <><Check className="h-3.5 w-3.5" />Copied</> : <><Copy className="h-3.5 w-3.5" />Copy</>}</button>}
+                  {m.text && !m.failed && !(busy && m === last) && <div className="-mt-1 flex gap-3"><button type="button" onClick={() => copy(m)} className="inline-flex items-center gap-1.5 rounded-full py-1 pr-2 text-[13px] font-semibold text-charcoal/50 hover:text-charcoal">{copied === m.key ? <><Check className="h-3.5 w-3.5" />Copied</> : <><Copy className="h-3.5 w-3.5" />Copy</>}</button>{tableOf(m.text) && <button type="button" onClick={() => saveCsv(tableOf(m.text), "table")} className="inline-flex items-center gap-1.5 rounded-full py-1 pr-2 text-[13px] font-semibold text-charcoal/50 hover:text-charcoal"><Download className="h-3.5 w-3.5" />Excel</button>}{canSpeak() && <button type="button" onClick={() => (voice.who === m.key ? voice.stop() : voice.say(m.key, m.text))} className={`inline-flex items-center gap-1.5 rounded-full py-1 pr-2 text-[13px] font-semibold ${voice.who === m.key ? "text-charcoal" : "text-charcoal/50 hover:text-charcoal"}`}>{voice.who === m.key ? <><VolumeX className="h-3.5 w-3.5" />Stop reading</> : <><Volume2 className="h-3.5 w-3.5" />Read aloud</>}</button>}</div>}
                 </div>
               )))}
             {busy && busy !== " " && <p className="aityping flex items-center gap-2 text-sm text-charcoal/60" role="status"><span><i /><i /><i /></span>{busy}</p>}
@@ -203,11 +212,20 @@ export default function ChatPanel({ open, place, uid, state, page, onHide, onCha
           </div>
 
           {uid && (
-            <form className="border-t border-[#e0dbd0] p-3" onSubmit={(e) => { e.preventDefault(); if (!busy) ask(text); }}>
+            <form className="border-t border-[#e0dbd0] p-3" onSubmit={(e) => { e.preventDefault(); if (ear.on) ear.stop(); else if (!busy) ask(text); }}>
+              {ear.on && (
+                <div className="mb-2 flex items-center gap-3 rounded-2xl bg-[#f3ead7] px-3.5 py-2.5 text-sm" role="status">
+                  <span className="aiear" aria-hidden="true"><i /><i /><i /><i /></span><b className="flex-1">Listening…</b>
+                  <select aria-label="Language you speak" value={lang} onChange={(e) => { setLang(e.target.value); ear.saveLang(e.target.value); listen(e.target.value); }} className="rounded-full border border-[#cdb27a] bg-white py-1.5 pl-3 pr-7 text-sm font-semibold">{LANGS.map(([k, t]) => <option key={k} value={k}>{t}</option>)}</select>
+                  <button type="button" onClick={() => ear.stop(false)} className="font-semibold underline underline-offset-2">Cancel</button>
+                </div>
+              )}
+              {ear.error && <p role="alert" className="mb-2 rounded-2xl bg-red-50 px-3.5 py-2.5 text-sm text-red-800">{ear.error}</p>}
               <div className="flex items-end gap-1.5 rounded-[24px] border border-[#cfc8b8] bg-white p-1.5 pl-2 focus-within:border-charcoal">
                 {modules.includes("extraction") && <><input ref={file} type="file" hidden accept=".pdf,.csv,.txt,.md,image/jpeg,image/png,image/webp" onChange={(e) => upload(e.target.files?.[0])} /><button type="button" disabled={!!busy} className={ICON} aria-label="Read a property document" title="Read a property document (PDF, photo, CSV)" onClick={() => file.current?.click()}><Paperclip className="h-[18px] w-[18px]" /></button></>}
-                <textarea ref={box} rows={1} value={text} maxLength={6000} disabled={!free} aria-label="Your question" placeholder={free ? "Ask a question…" : "Please choose one of the questions above"} onChange={(e) => setText(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing && window.matchMedia("(hover: hover)").matches) { e.preventDefault(); if (!busy) ask(text); } }}
+                <textarea ref={box} rows={1} value={text} maxLength={6000} disabled={!free} readOnly={ear.on} aria-label="Your question" placeholder={ear.on ? "Speak now…" : free ? "Ask a question…" : "Please choose one of the questions above"} onChange={(e) => setText(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing && window.matchMedia("(hover: hover)").matches) { e.preventDefault(); if (ear.on) ear.stop(); else if (!busy) ask(text); } }}
                   className="max-h-[140px] min-h-[40px] flex-1 resize-none border-0 bg-transparent px-2 py-2 text-base leading-6 outline-none focus:ring-0" />
+                {free && !(busy && stop.current) && <button type="button" disabled={!!busy} onClick={() => (ear.on ? ear.stop() : listen())} aria-pressed={ear.on} aria-label={ear.on ? "Finish and send" : "Speak"} title={ear.on ? "Finish and send" : "Speak"} className={`grid h-10 w-10 shrink-0 place-items-center rounded-full transition disabled:opacity-40 ${ear.on ? "bg-[#b3261e] text-white" : "text-charcoal/70 hover:bg-[#efece5] hover:text-charcoal"}`}><Mic className="h-[19px] w-[19px]" /></button>}
                 {busy && stop.current ? <button type="button" onClick={() => stop.current?.abort()} aria-label="Stop" title="Stop" className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-charcoal text-white"><Square className="h-3.5 w-3.5 fill-current" /></button>
                   : <button aria-label="Send" title="Send" disabled={!text.trim() || !!busy} className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-gold text-charcoal transition hover:bg-[#c7a25c] disabled:opacity-40">{busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <ArrowUp className="h-5 w-5" />}</button>}
               </div>

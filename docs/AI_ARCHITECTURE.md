@@ -34,6 +34,7 @@ flowchart TB
 
 ## Tools
 Read: `search_properties`, `list_properties` (counts, prices, groups over all properties), `get_property` (with photos), `get_calendar`, `get_records` (sent offers, quotations, price requests, notifications, reports; admin: agents, owners, enquiries), `website_info` (texts of the pages, events, guides, how-to), `check_availability`, `plan_accommodation` (Smart Finder rules), `get_proposals`, `get_booking_requests`, `get_bookings`, `get_documents`, `admin_overview`, `admin_report`.
+`make_file` prepares a PDF brochure or catalogue (same design as the site) or an Excel list (CSV); the browser of the person creates and downloads it.
 `open_page` opens a page of the own role on the screen, `/listings` also with filters. It does not leave a page with unsaved edits.
 With confirmation, agent: `draft_proposal`, `add_to_proposal`, `send_proposal`, `submit_booking_requests`, `answer_offer`, `cancel_request`.
 With confirmation, admin: `decide_proposal`, `make_offer` (or "not available"), `update_property`, `set_property_status`, `set_payment_deadline`.
@@ -42,6 +43,9 @@ Add one: entry in `TOOLS` with `module`, `roles`, `schema` and `run`, or `prepar
 
 ## Memory (`server/ai/memory.js`)
 The chat opens where the person stopped, also on another device (7 days); "New conversation" starts fresh, closing keeps it. A conversation sends its last 24 messages. From other conversations of the same person: messages with "remember" and the last 8 questions, and the tool `search_my_chats`. Deleting a conversation deletes its memory; all chats are deleted after the time in the AI Center.
+
+## Voice (`src/components/ai/voice.js`)
+Microphone button: the browser turns speech into text and the question is sent; the answer is then read aloud. "Read aloud" under every answer. Browser functions only, so no key and no cost. Listening works in Chrome, Edge and Safari; the browser may send the sound to its maker's speech service (Google, Microsoft, Apple). We store no sound. Actions still need a tap on Confirm.
 
 ## API
 `POST /api/ai/chat`, JSON, `Authorization: Bearer <Supabase token>`. Body `{action:"ask",text,conversation?,page?}`, `{action:"quick",key}`, `{action:"confirm",approval}`, `{action:"test"}` (admin).
@@ -61,7 +65,7 @@ Before real use the client should check the data processing terms of the AI serv
 
 ## Limits of this version
 - Not built, because the business function is missing: buyback, signatures, price suggestions. The switches exist and are locked.
-- No voice, no Excel files (save as CSV or PDF).
+- No Excel files (save as CSV or PDF).
 - "Stop" ends the answer on the screen. The server may finish it in the background.
 - A visitor without a login gets links to pages, no AI: the platform is private.
 - Conversations are private; the admin sees only counts.

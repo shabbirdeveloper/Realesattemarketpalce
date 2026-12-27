@@ -16,7 +16,7 @@ import { compute, withDefaults } from "../../src/utils/delegationDocs.js";
 import { REQUEST_STATUS, listPrice } from "../../src/utils/requests.js";
 import { facts, findProperty, isFree, pages } from "./catalog.js";
 import { ToolError, fail, ok, money, day, WISHES, DATE, obj, PROPERTY, taken, dates, stateOn, openRole } from "./toolkit.js";
-import { list_properties, get_calendar, get_records, website_info } from "./tools-site.js";
+import { list_properties, make_file, get_calendar, get_records, website_info } from "./tools-site.js";
 import { search_my_chats } from "./memory.js";
 import { open_page, answer_offer, cancel_request, add_to_proposal, send_proposal, decide_proposal, make_offer, update_property, set_property_status, set_payment_deadline } from "./tools-do.js";
 
@@ -241,7 +241,7 @@ const submit_booking_requests = {
   },
 };
 
-export const TOOLS = { search_properties, list_properties, get_property, check_availability, plan_accommodation, get_proposals, get_booking_requests, get_bookings, get_documents, get_calendar, get_records, website_info, search_my_chats, admin_overview, admin_report, open_page, draft_proposal, add_to_proposal, send_proposal, submit_booking_requests, answer_offer, cancel_request, decide_proposal, make_offer, update_property, set_property_status, set_payment_deadline };
+export const TOOLS = { search_properties, list_properties, get_property, make_file, check_availability, plan_accommodation, get_proposals, get_booking_requests, get_bookings, get_documents, get_calendar, get_records, website_info, search_my_chats, admin_overview, admin_report, open_page, draft_proposal, add_to_proposal, send_proposal, submit_booking_requests, answer_offer, cancel_request, decide_proposal, make_offer, update_property, set_property_status, set_payment_deadline };
 for (const [name, t] of Object.entries(TOOLS)) t.name = name;
 
 /** Tools of this person: role and switches. modules: object with the keys that are on. */

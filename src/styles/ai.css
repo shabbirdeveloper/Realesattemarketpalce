@@ -15,6 +15,8 @@
 .aityping i { display: inline-block; width: 6px; height: 6px; margin-right: 4px; border-radius: 50%; background: #b8924a; animation: aidots 1.1s infinite }
 .aityping i:nth-child(2) { animation-delay: .15s } .aityping i:nth-child(3) { animation-delay: .3s }
 @keyframes aidots { 0%, 60%, 100% { opacity: .3 } 30% { opacity: 1 } }
+.aiear { display: inline-flex; align-items: center; gap: 3px; height: 20px } .aiear i { width: 3px; height: 6px; border-radius: 2px; background: #b3261e; animation: aiear .9s ease-in-out infinite } .aiear i:nth-child(2) { animation-delay: .15s } .aiear i:nth-child(3) { animation-delay: .3s } .aiear i:nth-child(4) { animation-delay: .45s }
+@keyframes aiear { 50% { height: 19px } }
 @media (hover: hover) { .aifab:hover .aitip, .aifab:focus-visible .aitip { opacity: 1; visibility: visible; transform: none } .aifab[aria-expanded="true"] .aitip { display: none } }
 @media (min-width: 1024px) {
   .aifab.aifoot { --up: 104px } .aipanel.aifoot { bottom: 176px; height: min(680px, calc(100dvh - 270px)) }
@@ -33,4 +35,4 @@ body:has(.selbar) .aifab { --up: 150px }
 body:has([aria-label="Editing this property"]) .aifab { --up: 170px }
 @media (min-width: 1024px) { body:has(.selbar) .aifab { --up: 24px } body:has([aria-label="Editing this property"]) .aifab { --up: 104px } }
 @media print { .aifab, .aipanel { display: none !important } }
-@media (prefers-reduced-motion: reduce) { .aifab, .aifab::after, .aipanel, .aityping i { animation: none; transition: none } }
+@media (prefers-reduced-motion: reduce) { .aifab, .aifab::after, .aipanel, .aityping i, .aiear i { animation: none; transition: none } }

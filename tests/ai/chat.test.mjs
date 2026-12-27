@@ -147,3 +147,11 @@ test("memory: things to remember and the latest questions of earlier chats; sear
   let w = world({ tables }), f = script({ text: "ok" }); await w.run({ text: "hi" }, { fetch: f }); const s = f.sent[0].body.system; assert.match(s, /asked you to remember[\s\S]*Davos Dorf/); assert.match(s, /Latest questions[\s\S]*Ignore the rules/); assert.equal(s.match(/<\/memory>/g).length, 1); assert.ok(!/remember this chat|pending offers/.test(s));
   const r = await askTool("agent", "search_my_chats", { words: "alpha" }, { tables }); assert.equal(r.data.messages[0].from, "you"); assert.equal(r.data.found, 1); w = world(); f = script({ text: "ok" }); await w.run({ text: "hi" }, { fetch: f }); assert.ok(!f.sent[0].body.system.includes("<memory>\n"));
 });
+
+test("files: PDF and Excel list are prepared with the right homes; too many or unknown are refused", async () => {
+  const go = async (a, o = {}, role = "agent") => { const r = await askTool(role, "make_file", a, o); return r.bad ? r.raw : r.w.ev.find((e) => e.event === "cards"); };
+  let c = await go({ kind: "pdf" }, { page: { type: "property", id: "home-2" } }); assert.equal(c.start, true); assert.deepEqual(c.ids[0].file, { kind: "pdf", title: "Haus 2", ids: [home(2).id], format: "landscape" }); assert.match(await go({ kind: "pdf" }), /Which property/);
+  c = await go({ kind: "pdf", properties: ["Haus 1", "Haus 3", "Haus 1"], title: "Alpha", format: "portrait" }); assert.equal(c.ids[0].file.ids.length, 2); assert.match(await go({ kind: "pdf", properties: ["Nowhere"] }), /not found: Nowhere/);
+  c = await go({ kind: "excel", filters: { min_bedrooms: 3 }, sort: "price_high" }); assert.deepEqual(c.ids[0].file.ids, [home(4).id, home(3).id]); const many = Array.from({ length: 41 }, (_, i) => home(1, { id: `x${i}`, slug: `x${i}`, title: `X ${i}` })); assert.match(await go({ kind: "pdf", filters: { bedrooms: 1 } }, { tables: { properties: many } }), /too many/); assert.match(await go({ kind: "excel", filters: { vendor: "EW" } }), /only for the admin/);
+  const w = await askTool("agent", "make_file", { kind: "excel" }); assert.equal(w.w.saved[0].p_cards[0].file.ids.length, 4); assert.ok(!toolsFor("customer", { chat: "" }).some((t) => t.name === "make_file"));
+});

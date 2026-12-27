@@ -18,22 +18,33 @@ const GROUPS = {
 const MISSING = { price: (p) => !rentOf(p), bedrooms: (p) => !isStudio(p) && !n0(p.bedrooms), bathrooms: (p) => !n0(p.bathrooms), max_guests: (p) => !n0(p.maxGuests), congress_distance: (p) => congressKm(p) == null, amenities: (p) => !p.amenities.length, description: (p) => !String(p.shortDescription || "").trim() };
 const SORT = { price_low: (p) => rentOf(p), price_high: (p) => (rentOf(p) == null ? null : -rentOf(p)), nearest: congressKm, bedrooms: (p) => -n0(p.bedrooms), guests: (p) => -n0(p.maxGuests), newest: (p) => (p.createdAt ? -Date.parse(p.createdAt) : null), name: (p) => p.title };
 
+const FILTERS = {
+  status: { type: "string", enum: ["any", "available", "offered", "reserved", "sold", "next"], description: "default any" }, town: { type: "string", enum: TOWNS }, type: { type: "string", maxLength: 40, description: "Apartment, Chalet, Hotel, Office, Shop, …" },
+  bedrooms: int("exactly"), min_bedrooms: int("at least"), min_bathrooms: int("at least"), min_guests: int("sleeps at least", 1000), min_price_chf: int("list price of the WEF week", 1e8), max_price_chf: int("list price of the WEF week", 1e8), max_walk_minutes: int("to the Congress Centre", 600),
+  amenity: { type: "string", maxLength: 40, description: "one word, e.g. parking, lift, sauna, balcony, wifi" }, words: { type: "string", maxLength: 80, description: "words in the name or description" }, vendor: { type: "string", maxLength: 20, description: "owner code, e.g. EW (admin only)" }, missing: { type: "string", enum: Object.keys(MISSING) },
+  check_in: DATE, check_out: DATE,
+};
+/** All properties of the person that fit the filters. */
+async function filtered(ctx, a) {
+  if ((a.vendor || a.group_by === "vendor") && ctx.role !== "admin") fail("Owner codes are only for the admin.");
+  const busy = dates(ctx, a) ? await taken(ctx, a.check_in, a.check_out) : null, low = (s) => String(s || "").toLowerCase(), min = (v, n) => n === undefined || n0(v) >= n;
+  const amen = (p) => { const w = low(a.amenity); return /park|garage/.test(w) ? hasParking(p) : /lift|elevator/.test(w) ? hasLift(p) : hasAmenity(p, new RegExp(/wi-?fi|internet/.test(w) ? "wi-?fi|wlan|internet" : w.replace(/[^\p{L}\p{N} ]/gu, "."), "i")); };
+  const list = (await ctx.catalog()).filter((p) => !(ctx.role === "admin" && p.archivedAt) && !busy?.has(p.id) && (!a.status || a.status === "any" || stageGroup(p.stage) === a.status) && (!a.town || townOf(p) === a.town || low(p.location) === low(a.town)) && (!a.type || low(p.propertyType).includes(low(a.type)) || (low(a.type) === "studio" && isStudio(p)))
+    && (a.bedrooms === undefined || (a.bedrooms === 0 ? isStudio(p) : Math.floor(n0(p.bedrooms)) === a.bedrooms)) && min(p.bedrooms, a.min_bedrooms) && min(p.bathrooms, a.min_bathrooms) && min(p.maxGuests, a.min_guests) && (a.min_price_chf === undefined || (rentOf(p) ?? -1) >= a.min_price_chf) && (a.max_price_chf === undefined || (rentOf(p) ?? Infinity) <= a.max_price_chf)
+    && (a.max_walk_minutes === undefined || (walk(p) ?? Infinity) <= a.max_walk_minutes) && (!a.amenity || amen(p) === true) && (!a.words || low(a.words).split(/\s+/).every((w) => low(`${p.title} ${p.location} ${p.propertyType} ${p.shortDescription} ${p.highlights.join(" ")}`).includes(w))) && (!a.vendor || vendor(p) === a.vendor.trim().toUpperCase() || low(p.vendorCode) === low(a.vendor.trim())) && (!a.missing || MISSING[a.missing](p)));
+  return { list, busy };
+}
+const sortBy = (list, key) => { const by = SORT[key || "name"]; return [...list].sort((x, y) => { const u = by(x), v = by(y); return u == null ? 1 : v == null ? -1 : typeof u === "string" ? u.localeCompare(v, "de", { numeric: true }) : u - v; }); };
+
 export const list_properties = {
   title: "Counting and sorting the properties", module: "property_search", roles: ["admin", "agent", "customer", "vendor"],
   description: "Exact counts, prices and lists over ALL properties: how many, cheapest, most expensive, nearest, biggest, newest, average price, with a certain amenity, by owner code (admin), with missing details. Use it for 'how many', 'which is the …', 'list all …'. 'group_by' gives a table with counts and prices. Page through long lists with 'skip'.",
   schema: obj({
-    status: { type: "string", enum: ["any", "available", "offered", "reserved", "sold", "next"], description: "default any" }, town: { type: "string", enum: TOWNS }, type: { type: "string", maxLength: 40, description: "Apartment, Chalet, Hotel, Office, Shop, …" },
-    bedrooms: int("exactly"), min_bedrooms: int("at least"), min_bathrooms: int("at least"), min_guests: int("sleeps at least", 1000), min_price_chf: int("list price of the WEF week", 1e8), max_price_chf: int("list price of the WEF week", 1e8), max_walk_minutes: int("to the Congress Centre", 600),
-    amenity: { type: "string", maxLength: 40, description: "one word, e.g. parking, lift, sauna, balcony, wifi" }, words: { type: "string", maxLength: 80, description: "words in the name or description" }, vendor: { type: "string", maxLength: 20, description: "owner code, e.g. EW (admin only)" }, missing: { type: "string", enum: Object.keys(MISSING) },
-    check_in: DATE, check_out: DATE, group_by: { type: "string", enum: Object.keys(GROUPS) }, sort: { type: "string", enum: Object.keys(SORT) }, limit: { type: "integer", minimum: 1, maximum: 25 }, skip: int("for the next page", 5000),
+    ...FILTERS,
+    group_by: { type: "string", enum: Object.keys(GROUPS) }, sort: { type: "string", enum: Object.keys(SORT) }, limit: { type: "integer", minimum: 1, maximum: 25 }, skip: int("for the next page", 5000),
   }),
   async run(ctx, a) {
-    if ((a.vendor || a.group_by === "vendor") && ctx.role !== "admin") fail("Owner codes are only for the admin.");
-    const busy = dates(ctx, a) ? await taken(ctx, a.check_in, a.check_out) : null, low = (s) => String(s || "").toLowerCase(), min = (v, n) => n === undefined || n0(v) >= n;
-    const amen = (p) => { const w = low(a.amenity); return /park|garage/.test(w) ? hasParking(p) : /lift|elevator/.test(w) ? hasLift(p) : hasAmenity(p, new RegExp(/wi-?fi|internet/.test(w) ? "wi-?fi|wlan|internet" : w.replace(/[^\p{L}\p{N} ]/gu, "."), "i")); };
-    let list = (await ctx.catalog()).filter((p) => !(ctx.role === "admin" && p.archivedAt) && !busy?.has(p.id) && (!a.status || a.status === "any" || stageGroup(p.stage) === a.status) && (!a.town || townOf(p) === a.town || low(p.location) === low(a.town)) && (!a.type || low(p.propertyType).includes(low(a.type)) || (low(a.type) === "studio" && isStudio(p)))
-      && (a.bedrooms === undefined || (a.bedrooms === 0 ? isStudio(p) : Math.floor(n0(p.bedrooms)) === a.bedrooms)) && min(p.bedrooms, a.min_bedrooms) && min(p.bathrooms, a.min_bathrooms) && min(p.maxGuests, a.min_guests) && (a.min_price_chf === undefined || (rentOf(p) ?? -1) >= a.min_price_chf) && (a.max_price_chf === undefined || (rentOf(p) ?? Infinity) <= a.max_price_chf)
-      && (a.max_walk_minutes === undefined || (walk(p) ?? Infinity) <= a.max_walk_minutes) && (!a.amenity || amen(p) === true) && (!a.words || low(a.words).split(/\s+/).every((w) => low(`${p.title} ${p.location} ${p.propertyType} ${p.shortDescription} ${p.highlights.join(" ")}`).includes(w))) && (!a.vendor || vendor(p) === a.vendor.trim().toUpperCase() || low(p.vendorCode) === low(a.vendor.trim())) && (!a.missing || MISSING[a.missing](p)));
+    const { list, busy } = await filtered(ctx, a);
     const stats = (l) => { const q = l.map(rentOf).filter((x) => x != null).sort((x, y) => x - y); return { count: l.length, with_price: q.length, lowest_chf: q[0] ?? null, average_chf: q.length ? Math.round(q.reduce((s, x) => s + x, 0) / q.length) : null, highest_chf: q.at(-1) ?? null }; };
     const out = { ...stats(list), prices: "list price of the WEF week, 7 nights, without VAT and deposit", dates: busy ? `without the ones taken in our calendar from ${a.check_in} to ${a.check_out}` : "no dates checked" };
     if (a.group_by) {
@@ -41,12 +52,29 @@ export const list_properties = {
       out.group_by = a.group_by; out.groups = [...g].map(([k, l]) => ({ group: k, ...stats(l) })).sort((x, y) => (a.group_by === "bedrooms" ? String(x.group).localeCompare(String(y.group), "en", { numeric: true }) : y.count - x.count)).slice(0, 60);
       if (!a.sort && !a.limit) return { data: out };
     }
-    const by = SORT[a.sort || "name"], sorted = [...list].sort((x, y) => { const u = by(x), v = by(y); return u == null ? 1 : v == null ? -1 : typeof u === "string" ? u.localeCompare(v, "de", { numeric: true }) : u - v; }), skip = a.skip || 0, shown = sorted.slice(skip, skip + (a.limit || 10));
+    const sorted = sortBy(list, a.sort), skip = a.skip || 0, shown = sorted.slice(skip, skip + (a.limit || 10));
     out.shown = `${shown.length ? skip + 1 : 0} to ${skip + shown.length} of ${list.length}`;
     out.properties = shown.map((p) => ({ id: p.id, title: p.title, link: `/property/${p.slug}`, place: townOf(p), type: p.propertyType || null, size: sizeCode(p) || null, max_guests: n0(p.maxGuests) || null, list_price_chf: rentOf(p), walk_minutes_estimate: walk(p), status: STAGE[p.stage] || p.stage, ...(ctx.role === "admin" && p.vendorCode ? { vendor_code: p.vendorCode } : {}) }));
     return { data: out, cards: shown.slice(0, 12).map((p) => p.id) };
   },
   say: (d) => (d.groups ? `**${d.count} properties**\n\n| ${{ bedrooms: "Bedrooms", town: "Place", type: "Kind", status: "Status", vendor: "Owner code" }[d.group_by]} | Number | From | Average |\n|---|---|---|---|\n${d.groups.map((g) => `| ${g.group} | ${g.count} | ${g.lowest_chf ? chf(g.lowest_chf) : "on request"} | ${g.average_chf ? chf(g.average_chf) : ""} |`).join("\n")}\n\nList prices for the WEF week, without VAT and deposit.` : `${d.count} properties, shown ${d.shown}`),
+};
+
+const SIZE = { pdf: 40, excel: 1000 };
+export const make_file = {
+  title: "Preparing the file", module: "chat", roles: ["admin", "agent"],
+  description: "Create a file and download it on the user's device: kind 'pdf' = our brochure of one property or a catalogue of up to 40 (all photos, details, location); kind 'excel' = a table of properties that opens in Excel (up to 1000). Give 'properties', or 'filters' for a whole list. Use it whenever the user asks for a PDF, brochure, download, export, print version or Excel list. For contracts, invoices and quotations open the page with open_page (documents, quotations): they are downloaded there.",
+  schema: obj({ kind: { type: "string", enum: ["pdf", "excel"] }, properties: { type: "array", items: PROPERTY, minItems: 1, maxItems: 40 }, filters: obj(FILTERS), sort: { type: "string", enum: Object.keys(SORT) }, title: { type: "string", maxLength: 80, description: "title of the catalogue or the list" }, format: { type: "string", enum: ["landscape", "portrait"], description: "pdf only: landscape = A4 (default), portrait = for the phone" } }, ["kind"]),
+  async run(ctx, a) {
+    let list;
+    if (a.properties) { const all = await ctx.catalog(), hit = a.properties.map((x) => findProperty(all, x, ctx.page)), miss = a.properties.filter((x, i) => !hit[i]); if (miss.length) fail(`Property not found: ${miss.join(", ")}`); list = [...new Set(hit)]; }
+    else if (a.filters && Object.keys(a.filters).length) list = sortBy((await filtered(ctx, a.filters)).list, a.sort);
+    else if (a.kind === "excel") list = sortBy((await filtered(ctx, {})).list, a.sort);
+    else { const p = findProperty(await ctx.catalog(), "", ctx.page); if (!p) fail("Which property?"); list = [p]; }
+    if (!list.length) fail("No property fits."); if (list.length > SIZE[a.kind]) fail(`${list.length} properties are too many for one file. At most ${SIZE[a.kind]}. Ask the user to narrow it down${a.kind === "pdf" ? "; the admin can export the whole catalogue under Admin → Properties" : ""}.`);
+    const title = (a.title || (list.length === 1 ? list[0].title : "Properties")).replace(/[\u0000-\u001f]/g, " ").trim(), file = { kind: a.kind, title, ids: list.map((p) => p.id), format: a.format || "landscape" };
+    return { data: { started: true, kind: a.kind, title, properties: list.length, note: "The download starts on the user's device now; the card below shows the progress and a button to download again." }, file };
+  },
 };
 
 export const get_calendar = {
