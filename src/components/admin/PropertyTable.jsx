@@ -5,7 +5,9 @@ import { supabase, isSupabaseConfigured } from "../../lib/supabase.js";
 import { deleteProperty } from "../../services/properties.js";
 import { patchProperty, dropProperty } from "../../hooks/useProperties.js";
 import { imgUrl } from "../../utils/media.js";
-import { NAT, rentOf, n0, congressKm } from "../../utils/homes.js";
+import { NAT, rentOf, n0, congressKm, hasLift } from "../../utils/homes.js";
+import { bathText, checkEnsuite, floorFact, floorKind, roomError } from "../../utils/rooms.js";
+import { FloorSelect } from "../FloorFields.jsx";
 import StageBadge from "../StageBadge.jsx";
 import ReportPropertyButton from "../ReportPropertyButton.jsx";
 
@@ -23,6 +25,8 @@ const COLS = [
   ["beds", "Beds", (p) => n0(p.bedrooms)],
   ["baths", "Baths", (p) => n0(p.bathrooms)],
   ["guests", "Guests", (p) => n0(p.maxGuests)],
+  ["lift", "Lift", (p) => { const l = hasLift(p); return l == null ? null : l ? "Yes" : "No"; }],
+  ["floor", "Floor / Floors", (p) => (floorFact(p) ? (floorKind(p.propertyType) === "floor" ? p.floorNumber : p.numberOfFloors) : null)],
   ["km", "Congress", congressKm],
   ["price", "Price", rentOf],
 ];
@@ -54,7 +58,7 @@ export default function PropertyTable({ rows, onPatch, onRemove }) {
   const write = async (p, row, patch) => {
     setErr("");
     const { data, error } = await supabase.from("properties").update(row).eq("id", p.id).select("id");
-    if (error || !data?.length) { setErr(`${p.title}: ${error?.message || "you are not allowed to change this property."}`); return false; }
+    if (error || !data?.length) { setErr(`${p.title}: ${(error && (roomError(error.message) || (/floor_number|number_of_floors|ensuite_bathrooms/.test(error.message) && "run supabase/schema_rooms_fix34.sql in the Supabase SQL Editor first.") || error.message)) || "you are not allowed to change this property."}`); return false; }
     patchProperty(p.id, patch);
     onPatch?.(p.id, patch);
     return true;
@@ -63,6 +67,14 @@ export default function PropertyTable({ rows, onPatch, onRemove }) {
     const code = el.value.trim() || null;
     if (code === (p.propertyCode || null)) return;
     write(p, { property_code: code }, { propertyCode: code }).then((ok) => { if (!ok) el.value = p.propertyCode || ""; });
+  };
+  const COLUMN = { floorNumber: "floor_number", numberOfFloors: "number_of_floors" };
+  const setFloor = (p, k, v) => write(p, { [COLUMN[k]]: v }, { [k]: v });
+  const saveEnsuite = (p, el) => {
+    const t = el.value.trim(), now = p.ensuiteBathrooms ?? "", back = () => { el.value = now; };
+    if (t === String(now)) return;
+    const bad = checkEnsuite(t, p.bathrooms); if (bad) { setErr(`${p.title}: ${bad}`); back(); return; }
+    const v = t === "" ? null : Number(t); write(p, { ensuite_bathrooms: v }, { ensuiteBathrooms: v }).then((ok) => { if (!ok) back(); });
   };
   const setVis = (p, v) => write(p, { visible_public: v === "public", visible_agents: v !== "admin" }, { visiblePublic: v === "public", visibleAgents: v !== "admin" });
   const makeLink = async (p, days) => {
@@ -88,7 +100,7 @@ export default function PropertyTable({ rows, onPatch, onRemove }) {
       for (const p of chosen) {
         const c = (p.nearbyPlaces || []).find((x) => `${x.type} ${x.name}`.toLowerCase().includes("congress"));
         out.push({
-          code: p.propertyCode || null, title: p.title, bedrooms: p.bedrooms, congress: c ? `${c.distance} to Congress Center` : null,
+          code: p.propertyCode || null, title: p.title, bedrooms: p.bedrooms, bathrooms: bathText(p), floor: floorFact(p)?.line || "", congress: c ? `${c.distance} to Congress Center` : null,
           description: p.shortDescription || p.fullDescription || "", price: p.price, link: await makeLink(p, 180).catch(() => null), // the link is optional
         });
       }
@@ -127,7 +139,7 @@ export default function PropertyTable({ rows, onPatch, onRemove }) {
       {err && <p role="alert" className="mb-3 rounded-xl bg-[#fbece8] px-4 py-3 text-sm font-semibold text-[#8e3323]">{err}</p>}
 
       <div className="overflow-x-auto rounded-[20px] border border-[#e0dbd0] bg-[#fcfbf7]">
-        <table className="w-full min-w-[1080px] text-sm">
+        <table className="w-full min-w-[1250px] text-sm">
           <thead>
             <tr className="border-b border-[#e0dbd0] bg-[#f1ece2] text-[12px] text-[#625d54]">
               <th className="py-1.5 pl-4 pr-1"><input type="checkbox" aria-label="Select all shown" className="h-4 w-4 accent-[#1a1a1a]" checked={shown.length > 0 && shown.every((p) => sel[p.id])}
@@ -165,8 +177,17 @@ export default function PropertyTable({ rows, onPatch, onRemove }) {
                   <td className="whitespace-nowrap px-3 py-2.5 text-[#4b4740]">{p.location}</td>
                   <td className="px-3 py-2.5 text-[#4b4740]">{p.propertyType}</td>
                   <td className="px-3 py-2.5">{n0(p.bedrooms) || "–"}</td>
-                  <td className="px-3 py-2.5">{n0(p.bathrooms) || "–"}</td>
+                  <td className="px-3 py-2.5">
+                    <span className="block">{n0(p.bathrooms) || "–"}</span>
+                    {n0(p.bathrooms) > 0 && <label className="mt-0.5 flex items-center gap-1 whitespace-nowrap text-[11.5px] text-[#6b665c]">En-suite
+                      <input key={p.ensuiteBathrooms ?? "x"} defaultValue={p.ensuiteBathrooms ?? ""} placeholder="–" inputMode="numeric" maxLength={3} aria-label={`En-suite bathrooms of ${p.title}`} title="Type and leave the field to save"
+                        onBlur={(e) => saveEnsuite(p, e.target)} onKeyDown={(e) => { if (e.key === "Enter") e.currentTarget.blur(); }}
+                        className="h-[20px] w-8 rounded border border-transparent bg-[#f3ead7] px-1 text-center text-[11.5px] font-bold text-[#5f4717] outline-none placeholder:text-[#765920]/40 focus:border-gold focus:bg-white" /></label>}
+                  </td>
                   <td className="px-3 py-2.5">{n0(p.maxGuests) || "–"}</td>
+                  <td className="px-3 py-2.5 text-[#4b4740]">{hasLift(p) == null ? "–" : hasLift(p) ? "Yes" : "No"}</td>
+                  <td className="px-3 py-2.5"><FloorSelect type={p.propertyType} floorNumber={p.floorNumber} numberOfFloors={p.numberOfFloors} onChange={(k, v) => setFloor(p, k, v)} aria-label={`${floorKind(p.propertyType) === "floors" ? "Number of Floors" : "Floor"} of ${p.title}`}
+                    title={floorKind(p.propertyType) === "floors" ? "Number of Floors" : "Floor"} className={`h-8 w-[128px] cursor-pointer rounded-lg border border-[#e0dbd0] bg-white px-2 text-[13px] ${floorFact(p) ? "font-semibold text-charcoal" : "text-[#6b665c]"}`} /></td>
                   <td className="whitespace-nowrap px-3 py-2.5 text-[#4b4740]">{km != null ? `${km} km` : "–"}</td>
                   <td className="whitespace-nowrap px-3 py-2.5 font-semibold">{p.price || "–"}</td>
                   <td className="px-3 py-2.5"><StageBadge stage={p.stage || "available"} className="!px-2.5 !py-1 !text-[11.5px]" /></td>

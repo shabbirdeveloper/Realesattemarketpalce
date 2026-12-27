@@ -26,6 +26,8 @@ import {
   FileDown,
 } from "lucide-react";
 import { InlineProvider, useInline, Ed } from "../components/admin/InlineEditor.jsx";
+import { EnsuiteLine, FloorIcon, FloorPlace } from "../components/FloorFields.jsx";
+import { floorFact } from "../utils/rooms.js";
 import { propertyTypes } from "../data/sampleProperties.js";
 import { ACTIVE_LOCATIONS } from "../config/locations.js";
 import { useAuth } from "../context/AuthContext.jsx";
@@ -170,6 +172,14 @@ function EditButton({ ready }) {
   );
 }
 /** Shown while editing, also when the value is still empty. */
+/** One fact with an icon in the green band. */
+const IconFact = ({ icon: Icon, v, t }) => (
+  <div className="min-w-0">
+    <Icon className="mb-1.5 h-6 w-6 text-[#f1dcae]" strokeWidth={1.6} />
+    <b className="block text-[17px] font-bold leading-tight text-[#f1dcae]">{v || "–"}</b>
+    <span className="text-[13px] text-[#dbe6e0] md:text-[15px]">{t}</span>
+  </div>
+);
 const WhenEditing = ({ children, or = null }) => (useInline()?.on ? children : or);
 const WhenEditingNot = ({ children }) => (useInline()?.on ? null : children);
 const TOWN_OPTIONS = ACTIVE_LOCATIONS.slice(1);
@@ -247,6 +257,7 @@ export default function PropertyDetailPage() {
   // "No" only when amenities were filled in and the item is not among them.
   const amen = (property.amenities || []).map((x) => String(x).toLowerCase());
   const hasAmen = amen.length > 0;
+  const floor = floorFact(property); // floor of an apartment or number of floors of a house; null = not entered
   const liftText = amen.some((x) => /elevator|^lift$|passenger lift/.test(x)) ? "Yes" : hasAmen ? "No" : null;
   const parkingText = property.parking || (amen.includes("parking") ? "Yes" : hasAmen ? "No" : null);
 
@@ -388,28 +399,22 @@ export default function PropertyDetailPage() {
 
       {/* ================= FACTS BAND (v28: deep green, 6 facts) ================= */}
       <section className="bg-[#17392f] text-white">
-        <div className="mx-auto grid max-w-[1288px] grid-cols-3 gap-x-4 gap-y-5 px-5 py-[22px] md:grid-cols-6 md:gap-6 md:px-6 md:py-[26px]">
+        <div className="mx-auto grid max-w-[1288px] grid-cols-3 gap-x-4 gap-y-5 px-5 py-[22px] md:grid-cols-[repeat(auto-fit,minmax(118px,1fr))] md:gap-6 md:px-6 md:py-[26px]">
           {[
             [<Ed key="b" k="bedrooms" as="number" label="Bedrooms" className="w-20 !text-2xl">{property.bedrooms ?? "–"}</Ed>, "Bedrooms"],
-            [<Ed key="c" k="bathrooms" as="number" label="Bathrooms" className="w-20 !text-2xl">{property.bathrooms ?? "–"}</Ed>, "Bathrooms"],
+            [<Ed key="c" k="bathrooms" as="number" label="Bathrooms" className="w-20 !text-2xl">{property.bathrooms ?? "–"}</Ed>, property.bathrooms === 1 ? "Bathroom" : "Bathrooms", <EnsuiteLine key="e" property={property} className="text-[12.5px] text-[#b9cbc2] md:text-[13.5px]" />],
             [<Ed key="g" k="maxGuests" as="number" label="Guests" className="w-20 !text-2xl">{property.maxGuests ?? "–"}</Ed>, "Guests"],
             [NIGHTS, `Nights, ${CHECK_IN.replace(" 2027", "")} – ${CHECK_OUT}`],
-          ].map(([v, t]) => (
+          ].map(([v, t, sub]) => (
             <div key={t} className="min-w-0">
               <b className="block text-[clamp(24px,3.2vw,40px)] font-extrabold leading-[1.1] tracking-[-0.04em] text-[#f1dcae]">{v}</b>
               <span className="text-[13px] leading-snug text-[#dbe6e0] md:text-[15px]">{t}</span>
+              {sub}
             </div>
           ))}
-          {[
-            [ArrowUpDown, liftText, "Lift"],
-            [ParkingSquare, parkingText, "Parking"],
-          ].map(([Icon, v, t]) => (
-            <div key={t} className="min-w-0">
-              <Icon className="mb-1.5 h-6 w-6 text-[#f1dcae]" strokeWidth={1.6} />
-              <b className="block truncate text-[17px] font-bold leading-tight text-[#f1dcae]">{v || "–"}</b>
-              <span className="text-[13px] text-[#dbe6e0] md:text-[15px]">{t}</span>
-            </div>
-          ))}
+          <IconFact icon={ArrowUpDown} v={liftText} t="Lift" />
+          <FloorPlace property={property} className="w-full max-w-[150px] !text-[15px]" render={(t, v) => <IconFact icon={FloorIcon} v={v} t={t} />} />
+          <IconFact icon={ParkingSquare} v={parkingText} t="Parking" />
         </div>
       </section>
 
@@ -590,7 +595,7 @@ export default function PropertyDetailPage() {
                       ["Furnishing", <Ed key="furnished" k="furnished" label="Furnishing" className="w-36 text-right">{property.furnished}</Ed>],
                       ["Parking", <Ed key="p" k="parking" label="Parking" className="w-36 text-right">{parkingText}</Ed>],
                       ["Lift", liftText],
-                      ["Floor", <Ed key="floor" k="floor" label="Floor" as="number" className="w-20 text-right">{property.floor}</Ed>],
+                      ...(floor ? [[floor.label, floor.value]] : []),
                       ["Heating", <Ed key="heating" k="heating" label="Heating" className="w-36 text-right">{property.heating}</Ed>],
                       ["Year built", <Ed key="yearBuilt" k="yearBuilt" label="Year built" as="number" className="w-24 text-right">{property.yearBuilt}</Ed>],
                     ]} />

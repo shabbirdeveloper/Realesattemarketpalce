@@ -75,11 +75,11 @@ test("fast enough for 1,700 homes and 60 delegates", () => {
 });
 
 /* ---------- editing in place ---------- */
-const prop = { ...home("Haus", 3, 20000, 0.5), floor: 2, highlights: ["View"], amenities: ["Wi-Fi"], nearbyPlaces: [{ type: "Landmark", name: "Congress Centre", distance: "0.5 km" }] };
+const prop = { ...home("Haus", 3, 20000, 0.5), floorNumber: 2, highlights: ["View"], amenities: ["Wi-Fi"], nearbyPlaces: [{ type: "Landmark", name: "Congress Centre", distance: "0.5 km" }] };
 test("inline edit: nothing changed → nothing saved", () => { const d = P.diffOf(prop, P.draftOf(prop)); assert.equal(d.count, 0); assert.deepEqual(d.changes, {}); });
 test("inline edit: only the changed fields, cleaned and typed", () => {
-  const d = P.diffOf(prop, { ...P.draftOf(prop), title: " Haus Süd ", bedrooms: "4", price: "33000", amenities: "Wi-Fi\nSauna\n\nSauna", floor: "", km_congress: "0,7 km", km_promenade: "800 m" });
-  assert.deepEqual(d.changes, { title: "Haus Süd", bedrooms: 4, price: "CHF 33'000", numericPrice: 33000, amenities: ["Wi-Fi", "Sauna"], floor: null });
+  const d = P.diffOf(prop, { ...P.draftOf(prop), title: " Haus Süd ", bedrooms: "4", price: "33000", amenities: "Wi-Fi\nSauna\n\nSauna", floorNumber: "", km_congress: "0,7 km", km_promenade: "800 m" });
+  assert.deepEqual(d.changes, { title: "Haus Süd", bedrooms: 4, price: "CHF 33'000", numericPrice: 33000, amenities: ["Wi-Fi", "Sauna"], floorNumber: null });
   assert.deepEqual(d.places, { congress: "0,7 km", promenade: "800 m" }); assert.deepEqual(d.errors, {});
   const near = P.applyPlaces(prop, d.places); assert.equal(near[0].distance, "0,7 km"); assert.equal(near[1].name, "Promenade 63");
 });

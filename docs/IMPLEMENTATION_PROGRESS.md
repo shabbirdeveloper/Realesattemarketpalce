@@ -43,7 +43,7 @@ Files, API and variables: AI_ARCHITECTURE.md. Migration: fix33.
 Contract and signature (7), My Bookings with contract and invoice tabs (8), buyback (9).
 
 ## Test result (27 December 2026)
-`npm test`: 93 passed, 0 failed. `npm ci` + `npm run build`: ok.
+`npm test`: 99 passed, 0 failed. `npm ci` + `npm run build`: ok.
 No real mail was sent and no real AI service was called: the answers of Anthropic and OpenAI were imitated after their documentation.
 
 ## Not verified yet

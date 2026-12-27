@@ -1,6 +1,7 @@
 /* Rules for editing a property in place: what each field looks like as text, how it is checked and saved. Pure functions (tested). */
 import { priceOf } from "../../utils/filterProperties.js";
-import { nearbyDistance } from "../SpecGrid.jsx";
+import { nearbyDistance } from "../../utils/nearby.js";
+import { checkEnsuite, checkFloor, checkFloors } from "../../utils/rooms.js";
 
 const text = (max, { required = false, label = "This field" } = {}) => ({
   from: (v) => String(v ?? ""),
@@ -34,7 +35,9 @@ export const FIELDS = {
   size: text(40, { label: "Size" }),
   furnished: text(40, { label: "Furnishing" }),
   parking: text(80, { label: "Parking" }),
-  floor: whole("Floor", -5, 200),
+  floorNumber: { ...whole("Floor", -5, 150), check: checkFloor },
+  numberOfFloors: { ...whole("Number of Floors", 1, 60), check: checkFloors },
+  ensuiteBathrooms: { ...whole("En-suite bathrooms", 0, 200), check: () => "" }, // checked against all bathrooms below
   heating: text(80, { label: "Heating" }),
   yearBuilt: whole("Year built", 1200, 2100),
   shortDescription: text(1200, { label: "Short text" }),
@@ -59,6 +62,11 @@ export function diffOf(p, draft) {
     if (draft[k] === was[k]) continue;
     const e = f.check(draft[k]);
     if (e) errors[k] = e; else changes[k] = f.to(draft[k]);
+  }
+  // en-suite is part of all bathrooms: checked when one of the two is changed
+  if (draft.ensuiteBathrooms !== was.ensuiteBathrooms || draft.bathrooms !== was.bathrooms) {
+    const e = checkEnsuite(draft.ensuiteBathrooms, draft.bathrooms);
+    if (e) { errors.ensuiteBathrooms = e; delete changes.ensuiteBathrooms; }
   }
   if ("price" in changes) changes.numericPrice = priceOf({ price: changes.price });
   if ("size" in changes) changes.numericSize = Number((String(changes.size || "").match(/\d+([.,]\d+)?/) || ["0"])[0].replace(",", ".")) || 0;

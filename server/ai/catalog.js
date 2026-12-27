@@ -3,9 +3,11 @@
  * in the shape the shared rules (planner.js, homes.js, clientRequest.js) expect.
  * Kept for two minutes per person, so a conversation does not read everything again and again.
  */
+import { bathText, ensuiteOf, floorFact, roomsOfRow } from "../../src/utils/rooms.js";
 import { priceParts, congressKm, walkMin, carMin, hasLift, hasParking, townOf, isFree, isStudio, rentOf, sizeCode, WEEK } from "../../src/utils/homes.js";
 
-const COLS = "id,slug,title,location,address,price,numeric_price,property_type,short_description,bedrooms,bathrooms,max_guests,size,distance_from_city_center,parking,floor,visible_agents,archived_at,created_at,vendor_code,property_code,amenities,highlights,nearby:nearby_places(type,name,distance)";
+const COLS = "id,slug,title,location,address,price,numeric_price,property_type,short_description,bedrooms,bathrooms,max_guests,size,distance_from_city_center,parking,visible_agents,archived_at,created_at,vendor_code,property_code,amenities,highlights,nearby:nearby_places(type,name,distance)";
+const ROOMS = ",floor_number,number_of_floors,ensuite_bathrooms"; // schema_rooms_fix34.sql; works without it too
 const cache = new Map();
 
 export async function pages(make, max = 20000) {
@@ -24,7 +26,7 @@ export async function loadCatalog(sb, userId, role, now = Date.now()) {
   const hit = cache.get(userId);
   if (hit && now - hit.at < 120000) return hit.list;
   const [rows, stages, flags, restricted] = await Promise.all([
-    pages((a, b) => sb.from("properties").select(COLS).order("id").range(a, b)),
+    pages((a, b) => sb.from("properties").select(COLS + ROOMS).order("id").range(a, b)).catch((e) => { if (!/floor_number|number_of_floors|ensuite/.test(e.message)) throw e; return pages((a, b) => sb.from("properties").select(COLS).order("id").range(a, b)); }),
     sb.rpc("property_stages").then((r) => r.data || [], () => []),
     pages((a, b) => sb.from("property_flags").select("property_id,sale_status").order("property_id").range(a, b)).catch(() => []),
     role === "admin" ? false : sb.from("agents").select("restricted").eq("user_id", userId).limit(1).then((r) => !!r.data?.[0]?.restricted),
@@ -32,7 +34,7 @@ export async function loadCatalog(sb, userId, role, now = Date.now()) {
   const stage = Object.fromEntries(stages.map((r) => [r.property_id, r.stage])), sale = Object.fromEntries(flags.map((r) => [r.property_id, r.sale_status]));
   const list = rows.filter((r) => role === "admin" || restricted || (r.visible_agents !== false && !r.archived_at)).map((r) => ({
     id: r.id, slug: r.slug, title: r.title, location: r.location, address: r.address, price: r.price, numericPrice: r.numeric_price, propertyType: r.property_type, shortDescription: r.short_description,
-    bedrooms: r.bedrooms, bathrooms: r.bathrooms, maxGuests: r.max_guests, size: r.size, distanceFromCityCenter: r.distance_from_city_center, parking: r.parking, floor: r.floor,
+    bedrooms: r.bedrooms, bathrooms: r.bathrooms, maxGuests: r.max_guests, size: r.size, distanceFromCityCenter: r.distance_from_city_center, parking: r.parking, ...roomsOfRow(r),
     visibleAgents: restricted || (r.visible_agents ?? true), archivedAt: r.archived_at, amenities: r.amenities || [], highlights: r.highlights || [], nearbyPlaces: r.nearby || [], createdAt: r.created_at || "", ...(role === "admin" ? { vendorCode: r.vendor_code || "", propertyCode: r.property_code || "" } : {}),
     stage: sale[r.id] && sale[r.id] !== "available" ? sale[r.id] : stage[r.id] || "available",
   }));
@@ -52,7 +54,7 @@ export function facts(p, full = false, admin = false) {
     list_price_chf: rentOf(p), list_price_is_for: `7 nights, ${WEEK.from} to ${WEEK.to}, without VAT and deposit`, status: STAGE[p.stage] || p.stage, congress_km: km, walk_minutes_estimate: km == null ? null : walkMin(km),
   };
   if (admin && p.vendorCode) o.vendor_code = p.vendorCode;
-  if (full) Object.assign(o, { nearby: p.nearbyPlaces.slice(0, 15).map((n) => `${n.name || n.type}: ${n.distance}`), vat_chf: q?.vat ?? null, refundable_deposit_chf: q?.dep ?? null, total_with_vat_and_deposit_chf: q?.total ?? null, drive_minutes_estimate: km == null ? null : carMin(km), area: p.size || null, floor: p.floor ?? null, lift: hasLift(p), parking: hasParking(p), amenities: p.amenities.slice(0, 40), highlights: p.highlights.slice(0, 12), description: String(p.shortDescription || "").slice(0, 900) }, admin ? { shown_to_agents: p.visibleAgents, archived: !!p.archivedAt, added: String(p.createdAt).slice(0, 10) } : {});
+  if (full) Object.assign(o, { nearby: p.nearbyPlaces.slice(0, 15).map((n) => `${n.name || n.type}: ${n.distance}`), vat_chf: q?.vat ?? null, refundable_deposit_chf: q?.dep ?? null, total_with_vat_and_deposit_chf: q?.total ?? null, drive_minutes_estimate: km == null ? null : carMin(km), area: p.size || null, bathrooms_text: bathText(p) || null, ensuite_bathrooms: ensuiteOf(p), floor: floorFact(p) ? `${floorFact(p).label}: ${floorFact(p).value}` : null, lift: hasLift(p), parking: hasParking(p), amenities: p.amenities.slice(0, 40), highlights: p.highlights.slice(0, 12), description: String(p.shortDescription || "").slice(0, 900) }, admin ? { shown_to_agents: p.visibleAgents, archived: !!p.archivedAt, added: String(p.createdAt).slice(0, 10) } : {});
   return o;
 }
 /** by id, slug or exact title; "" → the property that is open on the screen */

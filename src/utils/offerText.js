@@ -1,3 +1,4 @@
+import { bathText, floorFact } from "./rooms.js";
 import { chf, congressKm, walkMin, isStudio, n0, plural, priceParts, span, nightsOf, WEEK, WEEK_NIGHTS, VAT, longDay, addDays, today, townOf } from "./homes.js";
 import { VALID_DAYS } from "../services/sentOffers.js";
 
@@ -14,7 +15,7 @@ export function offerText(list, { who = "", from = null, to = null, showPrices =
     const q = showPrices ? priceParts(p) : null;
     const km = congressKm(p);
     const top = `*${i + 1}. ${p.title}*`;
-    const facts = [townOf(p), isStudio(p) ? "studio" : n0(p.bedrooms) ? plural(n0(p.bedrooms), "bedroom") : "", n0(p.bathrooms) ? plural(n0(p.bathrooms), "bathroom") : "", n0(p.maxGuests) ? `sleeps ${p.maxGuests}` : ""].filter(Boolean).join(" · ");
+    const facts = [townOf(p), isStudio(p) ? "studio" : n0(p.bedrooms) ? plural(n0(p.bedrooms), "bedroom") : "", bathText(p, { small: true }), floorFact(p)?.line || "", n0(p.maxGuests) ? `sleeps ${p.maxGuests}` : ""].filter(Boolean).join(" · ");
     if (!long) return `${top}\n${facts}${showPrices ? ` · ${q ? chf(q.total) : "price on request"}` : ""}`;
     return [top, facts, km != null ? `${walkMin(km)} min walk to the Congress Centre` : "",
       !showPrices ? "" : q ? `Rent ${chf(q.rent)}\nVAT ${VAT}% ${chf(q.vat)}\nRefundable deposit ${chf(q.dep)}\n*Total ${chf(q.total)}*` : "Price on request"].filter(Boolean).join("\n");

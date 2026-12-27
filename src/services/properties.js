@@ -1,4 +1,5 @@
 import { supabase, isSupabaseConfigured } from "../lib/supabase.js";
+import { checkEnsuite, checkFloor, checkFloors, floorKind, roomError, roomsOfRow } from "../utils/rooms.js";
 import {
   sampleProperties,
   getAllAgents as sampleAgents,
@@ -55,6 +56,9 @@ function normalize(row) {
     yearBuilt: row.year_built,
     floor: row.floor,
     totalFloors: row.total_floors,
+    floorNumber: row.floor_number ?? null,
+    numberOfFloors: row.number_of_floors ?? null,
+    ensuiteBathrooms: row.ensuite_bathrooms ?? null,
     heating: row.heating,
     agentId: row.agent_id || null,
     mapImage: row.map_image || "",
@@ -90,9 +94,27 @@ function normalize(row) {
   };
 }
 
+/* Floor, number of floors, en-suite (supabase/schema_rooms_fix34.sql). Until that SQL is run everything works without them. */
+let hasRooms = true;
+const ROOM_COLS = "floor_number,number_of_floors,ensuite_bathrooms";
+const noRooms = (e) => /floor_number|number_of_floors|ensuite_bathrooms/.test(e?.message || "") && !/check constraint/i.test(e?.message || "");
+const RUN34 = "Floor and En-suite cannot be saved yet: run supabase/schema_rooms_fix34.sql in the Supabase SQL Editor first.";
+const orNull = (v) => (v === "" || v == null ? null : Number(v));
+/** The three fields of a form, checked. Only the field that fits the type is taken from the form; the other one stays as it was. */
+function roomRow(input) {
+  const kind = floorKind(input.propertyType), bad = checkEnsuite(input.ensuiteBathrooms, input.bathrooms) || (kind === "floor" ? checkFloor(input.floorNumber) : kind === "floors" ? checkFloors(input.numberOfFloors) : "");
+  if (bad) throw new Error(bad);
+  const row = { ensuite_bathrooms: orNull(input.ensuiteBathrooms), ...(kind === "floor" ? { floor_number: orNull(input.floorNumber) } : kind === "floors" ? { number_of_floors: orNull(input.numberOfFloors) } : {}) };
+  if (hasRooms) return row;
+  if (Object.values(row).some((v) => v !== null)) throw new Error(RUN34);
+  return {};
+}
+const nicer = (e) => { const t = noRooms(e) ? RUN34 : roomError(e?.message); return t ? new Error(t) : e; };
+
 /** Convert a UI/admin input object into the DB column shape. */
 function toRow(input) {
   return {
+    ...roomRow(input),
     slug: input.slug,
     title: input.title,
     location: input.location,
@@ -133,17 +155,18 @@ function toRow(input) {
 // heaviest field) and pulls only the FIRST photo per property instead of
 // all ~5,000 image rows. The detail page still loads everything via
 // getPropertyBySlug.
-const LIST_SELECT = `
+const LIST = `
   id,slug,title,location,address,price,numeric_price,property_type,status,
   availability,short_description,bedrooms,bathrooms,max_guests,size,
   numeric_size,distance_from_city_center,numeric_distance,parking,furnished,
   featured,year_built,floor,total_floors,heating,agent_id,map_image,
   visible_public,visible_agents,price_public,booking_mode,archived_at,
-  property_code,vendor_code,amenities,highlights,created_at,updated_at,
+  property_code,vendor_code,amenities,highlights,created_at,updated_at,@ROOMS@
   agent:agents!properties_agent_id_fkey(id,name,designation,phone,whatsapp,email,avatar,rating,reviews),
   images:property_images(url,label,sort_order),
   nearby:nearby_places(type,name,distance,sort_order)
 `;
+const listSelect = () => LIST.replace("@ROOMS@", hasRooms ? `${ROOM_COLS},` : "");
 
 /** IDs of properties reserved/booked by 2+ different agents ("High Demand"). */
 export async function getHighDemandIds() {
@@ -169,7 +192,7 @@ export async function getAllProperties() {
   const page = (from) =>
     supabase
       .from("properties")
-      .select(LIST_SELECT)
+      .select(listSelect())
       .order("created_at", { ascending: false })
       .order("id", { ascending: true }) // stable order so pages never overlap / skip
       .order("sort_order", { foreignTable: "property_images", ascending: true })
@@ -178,12 +201,21 @@ export async function getAllProperties() {
 
   const all = [];
   for (let from = 0; ; from += PAGE) {
-    const { data, error } = await page(from);
+    let { data, error } = await page(from);
+    if (error && hasRooms && noRooms(error)) { hasRooms = false; ({ data, error } = await page(from)); }
     if (error) throw error;
     all.push(...(data || []));
     if (!data || data.length < PAGE) break;
   }
   return all.map(normalize);
+}
+
+/** { [id]: { propertyType, bathrooms, floorNumber, numberOfFloors, ensuiteBathrooms } } for pages with their own small query. {} until fix34 is run. */
+export async function getRooms(ids) {
+  if (!isSupabaseConfigured || !hasRooms || !ids?.length) return {};
+  const { data, error } = await supabase.from("properties").select(`id,property_type,bathrooms,${ROOM_COLS}`).in("id", ids);
+  if (error) { if (noRooms(error)) hasRooms = false; return {}; }
+  return Object.fromEntries((data || []).map((r) => [r.id, roomsOfRow(r)]));
 }
 
 export async function getPropertyBySlug(slug) {
@@ -203,7 +235,8 @@ export async function getPropertyBySlug(slug) {
   if (error) {
     // the full record failed (slow / blocked column) → open the page with the lighter column list
     console.error("[property] full load failed:", error.message || error);
-    const light = await run(LIST_SELECT);
+    let light = await run(listSelect());
+    if (light.error && hasRooms && noRooms(light.error)) { hasRooms = false; light = await run(listSelect()); }
     if (light.error) throw error;
     data = light.data;
   }
@@ -274,7 +307,7 @@ export async function createProperty(input) {
     .insert(toRow(input))
     .select()
     .single();
-  if (error) throw error;
+  if (error) throw nicer(error);
   await replaceChildren(data.id, input.gallery, input.nearbyPlaces);
   return data.id;
 }
@@ -284,7 +317,7 @@ export async function updateProperty(id, input) {
     .from("properties")
     .update(toRow(input))
     .eq("id", id);
-  if (error) throw error;
+  if (error) throw nicer(error);
   await replaceChildren(id, input.gallery, input.nearbyPlaces);
   return id;
 }
@@ -294,6 +327,7 @@ const INLINE = {
   title: "title", address: "address", location: "location", propertyType: "property_type", price: "price", numericPrice: "numeric_price",
   bedrooms: "bedrooms", bathrooms: "bathrooms", maxGuests: "max_guests", size: "size", numericSize: "numeric_size", parking: "parking", furnished: "furnished",
   floor: "floor", heating: "heating", yearBuilt: "year_built", shortDescription: "short_description", fullDescription: "full_description",
+  floorNumber: "floor_number", numberOfFloors: "number_of_floors", ensuiteBathrooms: "ensuite_bathrooms",
   highlights: "highlights", amenities: "amenities", vendorCode: "vendor_code", propertyCode: "property_code", featured: "featured",
 };
 /**
@@ -306,7 +340,7 @@ export async function savePropertyFields(id, changes, places = {}) {
   for (const [k, v] of Object.entries(changes)) if (INLINE[k]) row[INLINE[k]] = v;
   if (Object.keys(row).length) {
     const { data, error } = await supabase.from("properties").update(row).eq("id", id).select("id");
-    if (error) throw error;
+    if (error) throw nicer(error);
     if (!data?.length) throw new Error("You are not allowed to change this property.");
   }
   const NAMES = { congress: "Congress Centre", promenade: "Promenade 63" };

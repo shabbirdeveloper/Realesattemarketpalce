@@ -480,6 +480,7 @@
 .v35 .pkfacts li { display: grid; justify-items: center; gap: 1px; text-align: center; font-size: 12.5px; color: #4b4740 }
 .v35 .pkfacts li + li { border-left: 1px solid var(--line) }
 .v35 .pkfacts svg { width: 19px; height: 19px; stroke: var(--gold-deep); stroke-width: 1.9 }
+.v35 .pkfacts small { font-size: 11.5px; color: #6b665c } .v35 .pkfacts.seven { grid-template-columns: repeat(4, minmax(0, 1fr)); row-gap: 10px } .v35 .pkfacts.seven li:nth-child(5) { border-left: 0 }
 .v35 .pkfacts b { font: 700 15px/1.3 var(--h); color: var(--ink); white-space: nowrap }
 .v35 .pkt { font: 600 13px Figtree, sans-serif; color: #7a7367 }
 .v35 .pk2 { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.14fr); column-gap: 24px }
@@ -743,3 +744,4 @@
 .v35 .sfsum { margin-top: 16px; padding: 4px 18px; border-radius: 18px; background: #1a1a1a; color: #fff } .v35 .sfsum > div { display: flex; justify-content: space-between; gap: 16px; padding: 10px 0; font-size: 15px } .v35 .sfsum > div + div { border-top: 1px solid #ffffff24 } .v35 .sfsum dt { color: #d8d2c5 } .v35 .sfsum dd { font-weight: 700; text-align: right } .v35 .sfsum .over dd { color: #f3b9a8 }
 .v35 .sfacts { display: flex; gap: 8px } .v35 .sfacts .vpill { min-height: 50px }
 @media (max-width: 520px) { .v35 .sfsheet .askfoot { flex-wrap: wrap } .v35 .sfsheet .askfoot > .vtext { order: 2; min-height: 36px; padding: 0; margin: auto } .v35 .sfacts { flex: 1 0 100% } .v35 .sfacts > * { flex: 1; justify-content: center; padding-inline: 10px } }
+@media (min-width: 1001px) and (max-width: 1240px), (max-width: 720px) { .v35 .pkfacts.seven { grid-template-columns: repeat(3, minmax(0, 1fr)) } .v35 .pkfacts.seven li:nth-child(5) { border-left: 1px solid var(--line) } .v35 .pkfacts.seven li:nth-child(7) { border-left: 0 } }

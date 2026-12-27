@@ -141,7 +141,7 @@ export default function AllocationListPage() {
                       </td>
                       <td style={{ textAlign: "center" }}>{r.bedrooms || "—"}</td>
                       <td>{r.congress || "—"}</td>
-                      <td>{r.description || "—"}</td>
+                      <td>{r.description || "—"}{(r.bathrooms || r.floor) && <span style={{ display: "block", marginTop: 2, fontWeight: 600 }}>{[r.bathrooms, r.floor].filter(Boolean).join(" · ")}</span>}</td>
                       <td style={{ whiteSpace: "nowrap" }}>{data.dates || "—"}</td>
                       <td style={{ whiteSpace: "nowrap", textAlign: "right", fontWeight: 700, color: "#1a1a1a" }}>
                         {r.price && r.price !== "Price on request" ? r.price : "on request"}

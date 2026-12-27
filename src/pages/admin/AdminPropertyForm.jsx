@@ -1,3 +1,5 @@
+import { FloorSelect } from "../../components/FloorFields.jsx";
+import { checkEnsuite, floorKind } from "../../utils/rooms.js";
 import { useState, useEffect } from "react";
 import { useParams, useNavigate, useLocation, Link } from "react-router-dom";
 import FillFromDocument from "../../components/ai/FillFromDocument.jsx";
@@ -50,6 +52,9 @@ const empty = {
   yearBuilt: "",
   floor: "",
   totalFloors: "",
+  floorNumber: null,
+  numberOfFloors: null,
+  ensuiteBathrooms: "",
   heating: "",
   mapImage: "",
   amenities: [],
@@ -94,7 +99,7 @@ export default function AdminPropertyForm({
     setFill(p);
     setForm((f) => {
       const next = { ...f };
-      for (const k of ["title", "propertyType", "location", "address", "bedrooms", "bathrooms", "maxGuests", "size", "floor", "totalFloors", "yearBuilt", "numericPrice", "parking", "heating", "shortDescription", "fullDescription"]) if (p[k] !== "" && p[k] != null) next[k] = p[k];
+      for (const k of ["title", "propertyType", "location", "address", "bedrooms", "bathrooms", "maxGuests", "size", "yearBuilt", "numericPrice", "parking", "heating", "shortDescription", "fullDescription"]) if (p[k] !== "" && p[k] != null) next[k] = p[k];
       if (p.numericPrice) next.price = `CHF ${Number(p.numericPrice).toLocaleString("en-US")}`;
       if (p.amenities?.length) next.amenities = p.amenities;
       if (p.highlights?.length) next.highlights = p.highlights;
@@ -118,6 +123,7 @@ export default function AdminPropertyForm({
           ...empty,
           ...p,
           maxGuests: p.maxGuests ?? "",
+          ensuiteBathrooms: p.ensuiteBathrooms ?? "",
           agentId: fixedAgentId || p.agent?.id || "",
           gallery: p.gallery || [],
           nearbyPlaces: p.nearbyPlaces || [],
@@ -178,9 +184,15 @@ export default function AdminPropertyForm({
     set("visibleAgents", v !== "admin");
   };
 
+  const ensuiteBad = checkEnsuite(form.ensuiteBathrooms, form.bathrooms);
   const submit = async (e) => {
     e.preventDefault();
     setError("");
+    if (ensuiteBad) {
+      setError(ensuiteBad);
+      window.scrollTo({ top: 0, behavior: "smooth" });
+      return;
+    }
     if (!isSupabaseConfigured) {
       setError("Connect Supabase (.env) to save changes.");
       return;
@@ -378,6 +390,21 @@ export default function AdminPropertyForm({
                 onChange={(e) => set("bathrooms", e.target.value)}
                 className="field-luxe"
               />
+              <span className="mt-1 flex items-center gap-2.5 text-[13px] text-charcoal/60">
+                En-suite Bathrooms
+                <input
+                  type="number"
+                  min="0"
+                  step="1"
+                  value={form.ensuiteBathrooms}
+                  onChange={(e) => set("ensuiteBathrooms", e.target.value)}
+                  aria-label="En-suite Bathrooms (part of all bathrooms)"
+                  aria-invalid={!!ensuiteBad}
+                  placeholder="optional"
+                  className="field-luxe !w-28 !py-2"
+                />
+              </span>
+              {ensuiteBad && <span role="alert" className="text-[13px] font-semibold text-red-600">{ensuiteBad}</span>}
             </Field>
             <Field label="Max Guests">
               <input
@@ -456,22 +483,17 @@ export default function AdminPropertyForm({
                 className="field-luxe"
               />
             </Field>
-            <Field label="Floor">
-              <input
-                type="number"
-                value={form.floor}
-                onChange={(e) => set("floor", e.target.value)}
-                className="field-luxe"
-              />
-            </Field>
-            <Field label="Total Floors">
-              <input
-                type="number"
-                value={form.totalFloors}
-                onChange={(e) => set("totalFloors", e.target.value)}
-                className="field-luxe"
-              />
-            </Field>
+            {floorKind(form.propertyType) && (
+              <Field label={floorKind(form.propertyType) === "floors" ? "Number of Floors" : "Floor"}>
+                <FloorSelect
+                  type={form.propertyType}
+                  floorNumber={form.floorNumber}
+                  numberOfFloors={form.numberOfFloors}
+                  onChange={set}
+                  className="field-luxe"
+                />
+              </Field>
+            )}
           </div>
         </section>
 

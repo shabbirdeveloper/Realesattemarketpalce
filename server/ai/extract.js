@@ -2,13 +2,13 @@
 import { askAI } from "./provider.js";
 import { TOWNS } from "../../src/utils/homes.js";
 
-export const TYPES = ["Apartment", "Villa", "House", "Penthouse", "Chalet", "Studio", "Hotel", "Office", "Event Space", "Restaurant", "Shop", "Spa", "Commercial", "Land"];
+export const TYPES = ["Apartment", "Villa", "House", "Penthouse", "Chalet", "Bungalow", "Studio", "Hotel", "Office", "Event Space", "Restaurant", "Shop", "Spa", "Commercial", "Land"];
 export const FILES = ["application/pdf", "image/jpeg", "image/png", "image/webp", "text/plain", "text/csv", "text/markdown"];
 export const MAX_BASE64 = 4_000_000; // about 3 MB; a Vercel function takes 4.5 MB
 const t = (description) => ({ type: ["string", "null"], description }), n = (description) => ({ type: ["number", "null"], description });
 const FIELDS = {
   title: t("Name or street as used for the listing, without the client's or owner's name"), propertyType: { type: ["string", "null"], enum: [...TYPES, null] }, location: { type: ["string", "null"], enum: [...TOWNS, null] }, address: t("Street, number, postal code and town, as written"),
-  bedrooms: n("Bedrooms. A Swiss '3.5-Zimmer' home has 2 bedrooms and a living room"), bathrooms: n("Bathrooms"), maxGuests: n("People it sleeps, only when written"), size: t("Living area as written, e.g. 85 m²"), floor: n("Floor; ground floor = 0"), totalFloors: n("Floors of the building"), yearBuilt: n("Year"),
+  bedrooms: n("Bedrooms. A Swiss '3.5-Zimmer' home has 2 bedrooms and a living room"), bathrooms: n("Bathrooms"), maxGuests: n("People it sleeps, only when written"), size: t("Living area as written, e.g. 85 m²"), yearBuilt: n("Year"),
   price_chf: n("Rent in CHF, only when written"), price_note: t("What the price is for, as written: period, VAT, deposit"), parking: t("As written"), heating: t("As written"), shortDescription: t("One or two factual sentences in English"), fullDescription: t("Factual English description from the document, no advertising, at most 1200 characters"),
   amenities: { type: "array", items: { type: "string" } }, highlights: { type: "array", items: { type: "string" } }, unclear: { type: "array", items: { type: "string" }, description: "What could not be read or is contradictory, in English" },
 };
@@ -24,7 +24,7 @@ export function tidyProperty(p) {
   const words = (a) => [...new Set((Array.isArray(a) ? a : []).map((x) => text(x, 60)).filter(Boolean))].slice(0, 40), chf = num(p?.price_chf, 1e7);
   return {
     title: text(p?.title, 160), propertyType: TYPES.includes(p?.propertyType) ? p.propertyType : "", location: TOWNS.includes(p?.location) ? p.location : "", address: text(p?.address, 200), bedrooms: num(p?.bedrooms, 200), bathrooms: num(p?.bathrooms, 200), maxGuests: num(p?.maxGuests, 1000), size: text(p?.size, 40),
-    floor: num(p?.floor, 100), totalFloors: num(p?.totalFloors, 100), yearBuilt: num(p?.yearBuilt, 2100), numericPrice: chf, priceNote: text(p?.price_note, 200), parking: text(p?.parking, 80), heating: text(p?.heating, 80), shortDescription: text(p?.shortDescription, 400), fullDescription: text(p?.fullDescription, 1500),
+    yearBuilt: num(p?.yearBuilt, 2100), numericPrice: chf, priceNote: text(p?.price_note, 200), parking: text(p?.parking, 80), heating: text(p?.heating, 80), shortDescription: text(p?.shortDescription, 400), fullDescription: text(p?.fullDescription, 1500),
     amenities: words(p?.amenities), highlights: words(p?.highlights), unclear: (Array.isArray(p?.unclear) ? p.unclear : []).map((x) => text(x, 200)).filter(Boolean).slice(0, 12),
   };
 }

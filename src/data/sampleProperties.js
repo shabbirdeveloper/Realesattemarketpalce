@@ -35,6 +35,7 @@ export const propertyTypes = [
   "House",
   "Penthouse",
   "Chalet",
+  "Bungalow",
   "Studio",
   "Hotel",
   "Office",

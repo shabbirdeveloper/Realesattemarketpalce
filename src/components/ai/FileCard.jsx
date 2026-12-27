@@ -2,7 +2,8 @@ import { useEffect, useRef, useState } from "react";
 import { Check, Download, FileSpreadsheet, FileText, Loader2 } from "lucide-react";
 import { useProperties } from "../../hooks/useProperties.js";
 import { getPropertyBySlug } from "../../services/properties.js";
-import { VAT, DEPOSIT, congressKm, priceParts, rentOf, townOf, walkMin } from "../../utils/homes.js";
+import { ensuiteOf, floorKind, floorShort } from "../../utils/rooms.js";
+import { VAT, DEPOSIT, congressKm, hasLift, priceParts, rentOf, townOf, walkMin } from "../../utils/homes.js";
 
 const slug = (t) => String(t || "file").toLowerCase().normalize("NFKD").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 60) || "file";
 /** A cell that starts like a formula is made harmless for Excel. */
@@ -27,8 +28,8 @@ export default function FileCard({ f, start, role }) {
     try {
       if (!list.length) throw new Error("none");
       if (!pdf) {
-        saveCsv([["Property", "Link", ...(admin ? ["Owner code", "Address"] : []), "Place", "Kind", "Bedrooms", "Bathrooms", "Max. guests", "Rent WEF week CHF", `VAT ${VAT}% CHF`, `Deposit ${DEPOSIT}% CHF`, "Total CHF", "Walk to Congress, min (estimate)", "Status"],
-          ...list.map((p) => { const q = priceParts(p), km = congressKm(p); return [p.title, `${window.location.origin}/property/${p.slug}`, ...(admin ? [p.vendorCode, p.address] : []), townOf(p), p.propertyType, p.bedrooms, p.bathrooms, p.maxGuests, rentOf(p), q?.vat, q?.dep, q?.total, km == null ? "" : walkMin(km), String(p.stage || "").replace("_", " ")]; })], f.title);
+        saveCsv([["Property", "Link", ...(admin ? ["Owner code", "Address"] : []), "Place", "Kind", "Bedrooms", "Bathrooms", "En-suite", "Lift", "Floor", "Number of Floors", "Max. guests", "Rent WEF week CHF", `VAT ${VAT}% CHF`, `Deposit ${DEPOSIT}% CHF`, "Total CHF", "Walk to Congress, min (estimate)", "Status"],
+          ...list.map((p) => { const q = priceParts(p), km = congressKm(p); return [p.title, `${window.location.origin}/property/${p.slug}`, ...(admin ? [p.vendorCode, p.address] : []), townOf(p), p.propertyType, p.bedrooms, p.bathrooms, ensuiteOf(p), { true: "Yes", false: "No" }[hasLift(p)], floorKind(p.propertyType) === "floor" ? floorShort(p.floorNumber) : "", floorKind(p.propertyType) === "floors" ? p.numberOfFloors : "", p.maxGuests, rentOf(p), q?.vat, q?.dep, q?.total, km == null ? "" : walkMin(km), String(p.stage || "").replace("_", " ")]; })], f.title);
       } else {
         const m = await import("../../utils/brochurePdf.js");
         if (list.length === 1) await m.downloadBrochure((await getPropertyBySlug(list[0].slug).catch(() => null)) || list[0], { isAdmin: admin, format, onProgress: show });

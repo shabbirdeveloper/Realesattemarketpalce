@@ -6,6 +6,7 @@
  *  deleting, users and rights, settings of the AI.
  */
 import { TOWNS, chf, isFree } from "../../src/utils/homes.js";
+import { FLOORS_MAX, FLOOR_MAX, FLOOR_MIN, checkEnsuite, floorKind, floorName, roomError } from "../../src/utils/rooms.js";
 import { listPrice } from "../../src/utils/requests.js";
 import { findProperty } from "./catalog.js";
 import { DATE, PROPERTY, day, fail, money, obj, ok, taken } from "./toolkit.js";
@@ -126,20 +127,22 @@ export const make_offer = {
     return { text: a.available ? `The offer for **${a.title}** is sent to the agent. [Booking requests](/admin/booking-requests)` : `The agent was told that **${a.title}** is not available.` };
   },
 };
-const FIELDS = { price_chf: ["List price", "numeric_price", "numericPrice"], bedrooms: ["Bedrooms", "bedrooms", "bedrooms"], bathrooms: ["Bathrooms", "bathrooms", "bathrooms"], max_guests: ["Max. guests", "max_guests", "maxGuests"], size: ["Area", "size", "size"], floor: ["Floor", "floor", "floor"], parking: ["Parking", "parking", "parking"], description: ["Short description", "short_description", "shortDescription"], visible_to_agents: ["Shown to agents", "visible_agents", "visibleAgents"] };
+const FIELDS = { price_chf: ["List price", "numeric_price", "numericPrice"], bedrooms: ["Bedrooms", "bedrooms", "bedrooms"], bathrooms: ["Bathrooms", "bathrooms", "bathrooms"], max_guests: ["Max. guests", "max_guests", "maxGuests"], size: ["Area", "size", "size"], floor: ["Floor", "floor_number", "floorNumber"], number_of_floors: ["Number of Floors", "number_of_floors", "numberOfFloors"], ensuite_bathrooms: ["En-suite bathrooms", "ensuite_bathrooms", "ensuiteBathrooms"], parking: ["Parking", "parking", "parking"], description: ["Short description", "short_description", "shortDescription"], visible_to_agents: ["Shown to agents", "visible_agents", "visibleAgents"] };
 export const update_property = {
   title: "Preparing the change", module: "copilot", roles: ["admin"], write: true,
-  description: "Prepare changing details of one property: list price of the WEF week, bedrooms, bathrooms, guests, area, floor, parking, short description, shown to agents or hidden. Only values the admin has given.",
-  schema: obj({ property: PROPERTY, price_chf: int(1e7), bedrooms: { type: "integer", minimum: 0, maximum: 60 }, bathrooms: { type: "integer", minimum: 0, maximum: 60 }, max_guests: int(1000), size: { type: "string", maxLength: 40 }, floor: { type: "integer", minimum: -3, maximum: 60 }, parking: { type: "string", maxLength: 80 }, description: { type: "string", maxLength: 600 }, visible_to_agents: { type: "boolean" } }, ["property"]),
+  description: "Prepare changing details of one property: list price of the WEF week, bedrooms, bathrooms, guests, area, floor (apartments and other homes in a building; 0 = ground floor, -1 = basement), number of floors (chalet, bungalow, villa, house), en-suite bathrooms (part of all bathrooms), parking, short description, shown to agents or hidden. Only values the admin has given.",
+  schema: obj({ property: PROPERTY, price_chf: int(1e7), bedrooms: { type: "integer", minimum: 0, maximum: 60 }, bathrooms: { type: "integer", minimum: 0, maximum: 60 }, max_guests: int(1000), size: { type: "string", maxLength: 40 }, floor: { type: "integer", minimum: FLOOR_MIN, maximum: FLOOR_MAX }, number_of_floors: int(FLOORS_MAX), ensuite_bathrooms: { type: "integer", minimum: 0, maximum: 60 }, parking: { type: "string", maxLength: 80 }, description: { type: "string", maxLength: 600 }, visible_to_agents: { type: "boolean" } }, ["property"]),
   async prepare(ctx, a) {
     const p = findProperty(await ctx.catalog(), a.property, ctx.page); if (!p) fail("No property with this name."); const keys = Object.keys(FIELDS).filter((k) => a[k] !== undefined); if (!keys.length) fail("What should be changed?");
-    const [now] = ok(await ctx.sb.from("properties").select("numeric_price,bedrooms,bathrooms,max_guests,size,floor,parking,short_description,visible_agents").eq("id", p.id).limit(1)), show = (k, v) => (v === null || v === undefined || v === "" ? "empty" : typeof v === "boolean" ? (v ? "yes" : "no") : k === "price_chf" ? (Number(v) > 0 ? chf(v) : "on request") : String(v).slice(0, 200));
+    const [now] = ok(await ctx.sb.from("properties").select(`numeric_price,bedrooms,bathrooms,max_guests,size,parking,short_description,visible_agents${keys.some((k) => /floor|ensuite/.test(k)) ? ",floor_number,number_of_floors,ensuite_bathrooms" : ""}`).eq("id", p.id).limit(1)), show = (k, v) => (v === null || v === undefined || v === "" ? "empty" : typeof v === "boolean" ? (v ? "yes" : "no") : k === "floor" ? floorName(v) : k === "price_chf" ? (Number(v) > 0 ? chf(v) : "on request") : String(v).slice(0, 200));
+    const kind = floorKind(p.propertyType); if (a.floor !== undefined && kind !== "floor") fail(`${p.title} is a ${p.propertyType}: it has a number of floors, not a floor.`); if (a.number_of_floors !== undefined && kind !== "floors") fail(`${p.title} is a ${p.propertyType}: it has a floor, not a number of floors.`);
+    const wrong = checkEnsuite(a.ensuite_bathrooms ?? now?.ensuite_bathrooms ?? "", a.bathrooms ?? now?.bathrooms); if (wrong) fail(wrong);
     return { title: `Change ${p.title}`, args: { id: p.id, title: p.title, slug: p.slug, set: Object.fromEntries(keys.map((k) => [k, a[k]])) }, details: keys.map((k) => [FIELDS[k][0], `${show(k, now?.[FIELDS[k][1]])} → ${show(k, a[k])}`]), cards: [p.id] };
   },
   async execute(ctx, a) {
     const row = {}, patch = {}; for (const [k, v] of Object.entries(a.set)) if (FIELDS[k]) { row[FIELDS[k][1]] = v; patch[FIELDS[k][2]] = v; }
     if ("numeric_price" in row) { row.price = `CHF ${Number(row.numeric_price).toLocaleString("en-US")}`; patch.price = row.price; }
-    const { data, error } = await ctx.sb.from("properties").update(row).eq("id", a.id).select("id"); if (error || !data?.length) { if (error) console.error("[ai] property:", error.message); fail("The change could not be saved."); }
+    const { data, error } = await ctx.sb.from("properties").update(row).eq("id", a.id).select("id"); if (error || !data?.length) { if (error) console.error("[ai] property:", error.message); fail(roomError(error?.message) || "The change could not be saved."); }
     return { text: `**[${a.title}](/property/${a.slug})** is changed.`, patch: { id: a.id, ...patch } };
   },
 };

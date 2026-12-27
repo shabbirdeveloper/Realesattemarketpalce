@@ -6,6 +6,7 @@
 import { ACCESS, CONC, EVENTS, EVSV, FAQE, GUIDES, MAILTO, STEPS3, VENUES } from "../../src/data/services.js";
 import { TOWNS, chf, congressKm, hasAmenity, hasLift, hasParking, isStudio, n0, rentOf, sizeCode, townOf, walkMin, VAT, DEPOSIT } from "../../src/utils/homes.js";
 import { stageGroup } from "../../src/utils/filterProperties.js";
+import { ensuiteOf, floorFact, floorKind } from "../../src/utils/rooms.js";
 import { STAGE, findProperty } from "./catalog.js";
 import { DATE, PROPERTY, dates, fail, money, obj, ok, openRole, taken } from "./toolkit.js";
 
@@ -15,7 +16,7 @@ const vendor = (p) => String(p.vendorCode || "").split("-")[0].trim().toUpperCas
 const GROUPS = {
   bedrooms: (p) => (isStudio(p) ? "Studio" : n0(p.bedrooms) ? `${p.bedrooms}` : "not recorded"), town: townOf, type: (p) => p.propertyType || "not recorded", status: (p) => ({ available: "available", offered: "offered", reserved: "reserved", sold: "sold out", next: "next year" }[stageGroup(p.stage)] || p.stage), vendor: (p) => vendor(p) || "without a code",
 };
-const MISSING = { price: (p) => !rentOf(p), bedrooms: (p) => !isStudio(p) && !n0(p.bedrooms), bathrooms: (p) => !n0(p.bathrooms), max_guests: (p) => !n0(p.maxGuests), congress_distance: (p) => congressKm(p) == null, amenities: (p) => !p.amenities.length, description: (p) => !String(p.shortDescription || "").trim() };
+const MISSING = { price: (p) => !rentOf(p), bedrooms: (p) => !isStudio(p) && !n0(p.bedrooms), bathrooms: (p) => !n0(p.bathrooms), max_guests: (p) => !n0(p.maxGuests), congress_distance: (p) => congressKm(p) == null, amenities: (p) => !p.amenities.length, description: (p) => !String(p.shortDescription || "").trim(), floor: (p) => !!floorKind(p.propertyType) && !floorFact(p), ensuite: (p) => n0(p.bathrooms) > 0 && ensuiteOf(p) === null };
 const SORT = { price_low: (p) => rentOf(p), price_high: (p) => (rentOf(p) == null ? null : -rentOf(p)), nearest: congressKm, bedrooms: (p) => -n0(p.bedrooms), guests: (p) => -n0(p.maxGuests), newest: (p) => (p.createdAt ? -Date.parse(p.createdAt) : null), name: (p) => p.title };
 
 const FILTERS = {

@@ -16,6 +16,8 @@
  *
  * Portrait (mobile) keeps the "Master Template Davos Properties Mobile" layout.
  */
+import { bathText, ensuiteText, floorFact } from "./rooms.js";
+import { hasLift } from "./homes.js";
 import { imgUrl } from "./media.js";
 import { displayAddress } from "./address.js";
 import { nearbyDistance, congressTravel } from "./nearby.js";
@@ -644,6 +646,11 @@ function planRooms(items) {
 
 /* ---------------- data for stat boxes / rows ---------------- */
 const COMMERCIAL = ["Commercial", "Office", "Event Space", "Restaurant", "Shop", "Spa"];
+/** Lift and floor, only what is entered. */
+function floorRow(p) {
+  const f = floorFact(p), lift = hasLift(p);
+  return f ? [["Lift", lift == null ? "" : lift ? "Yes" : "No"], [f.label, f.report]] : [];
+}
 function makeCtx({ isAdmin, showPrice }) {
   return {
     isAdmin,
@@ -694,8 +701,9 @@ function makeCtx({ isAdmin, showPrice }) {
         [p.propertyType || "Property", desc || p.propertyType],
         ["Living space", p.size],
         ["Bedrooms", count(p.bedrooms, "bedroom")],
-        ["Bathrooms", count(p.bathrooms, "bathroom")],
+        ["Bathrooms", bathText(p)],
         ["Guests", n(p.maxGuests) ? `Maximum ${p.maxGuests} guests` : ""],
+        ...floorRow(p),
         ["Parking", p.parking],
         ["Congress", km ? `${clean(km)}${tr ? ` \u00b7 drive ${clean(tr.drive)} \u00b7 walk ${clean(tr.walk)}` : ""}` : ""],
         ["Promenade", nearbyDistance(p.nearbyPlaces, "promenade")],
@@ -711,6 +719,8 @@ function makeCtx({ isAdmin, showPrice }) {
         ["Address", displayAddress(p.address || "", isAdmin)],
         [p.propertyType || "Property", desc || p.propertyType],
         ["Capacity", Number(p.maxGuests) > 0 ? `Maximum ${p.maxGuests} persons` : ""],
+        // phone page: lift and floor share one row, so no other row is pushed off the page
+        ...(floorFact(p) ? [[`${floorRow(p)[0][1] ? "Lift \u00b7 " : ""}${floorFact(p).label}`, [floorRow(p)[0][1], floorFact(p).key === "floorNumber" ? floorFact(p).report : floorFact(p).value].filter(Boolean).join(" \u00b7 ")]] : []),
         ["Size", p.size],
         ["Parking", p.parking],
         ["Congress", km ? `${clean(km)}${tr ? ` · drive ${clean(tr.drive)} · walk ${clean(tr.walk)}` : ""}` : ""],
@@ -811,19 +821,20 @@ function mGlancePage(pdf, p, ph, ctx) {
     const v = String(value);
     pdf.text(v, x, 282);
     const nw = pdf.getTextWidth(v);
-    const lw = spaced(pdf, up(label), x, 292.5, { size: 5.5, cs: 1.34 });
+    const lw = spaced(pdf, up(/^Bathroom/.test(label) && ensuiteText(p) ? `${label} (${ensuiteText(p)})` : label), x, 292.5, { size: 5.5, cs: 1.34 });
     if (k === 0) x = Math.max(81.6, x + Math.max(nw, lw) + 20);
   });
 
   let y = 302.2;
+  const step = floorFact(p) ? 24.2 : 27.3; // one row more: a little closer
   for (const [label, value] of ctx.rows(p)) {
-    if (y > 470) break;
+    if (y > (floorFact(p) ? 472 : 470)) break;
     pdf.setFillColor(...C.line);
     pdf.rect(18, y, 272.2, 0.75, "F");
     spaced(pdf, up(label), 17.8, y + 10.6, { size: 5.2, cs: 1.18, maxW: 272 });
     font(pdf, "Rubik", "normal", 8, C.white);
     pdf.text(fit(pdf, clean(value), 272), 17.8, y + 20.3);
-    y += 27.3;
+    y += step;
   }
 }
 
@@ -1054,7 +1065,7 @@ function drawIndexPage(pdf, entries, offset, count, { mobile, page, pages, title
     const tx = x + (mobile ? 16 : 22);
     font(pdf, "Rubik", "bold", mobile ? 7.5 : 9, IDX.ink);
     pdf.text(fit(pdf, p.title || "", right - tx), tx, y + (mobile ? 10 : 13.5));
-    const bits = [p.location, Number(p.bedrooms) > 0 ? `${p.bedrooms} bed` : "", Number(p.bathrooms) > 0 ? `${p.bathrooms} bath` : "", Number(p.maxGuests) > 0 ? `${p.maxGuests} guests` : ""].filter(Boolean).join(" \u00b7 ");
+    const bits = [p.location, Number(p.bedrooms) > 0 ? `${p.bedrooms} bed` : "", Number(p.bathrooms) > 0 ? `${p.bathrooms} bath${ensuiteText(p) ? ` (${ensuiteText(p)})` : ""}` : "", floorFact(p)?.line, Number(p.maxGuests) > 0 ? `${p.maxGuests} guests` : ""].filter(Boolean).join(" \u00b7 ");
     if (mobile) {
       font(pdf, "Rubik", "normal", 5.5, IDX.grey);
       pdf.text(fit(pdf, bits, right - tx), tx, y + 18);

@@ -1,3 +1,4 @@
+import { ensuiteText, floorFact } from "../utils/rooms.js";
 import DelegationIcon from "./DelegationIcon.jsx";
 import { useEffect, useRef, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
@@ -36,6 +37,7 @@ const ICON = {
   size: <path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5" />,
   walk: <><circle cx="13" cy="4.5" r="1.6" /><path d="M10 21l2.2-6.5M14 21l-1.6-6 1.8-3.5 2.3 2.5h2.5M8.5 12l2.2-4h3.5" /></>,
   car: <><path d="M4 16v-3.5L6 8h12l2 4.5V16" /><path d="M3 16h18v2H3zM7 18v2M17 18v2M7.5 12.5h.01M16.5 12.5h.01" /></>,
+  floor: <path d="M5 9.5l2.2-4h9.6l2.2 4zM3.5 13.5h17M3.5 17h17M5 20.5h14" />,
   lift: <><rect x="5" y="3" width="14" height="18" rx="1.5" /><path d="M12 3v18M8.5 9.5 9.5 8l1 1.5M13.5 13.5l1 1.5 1-1.5" /></>,
   parking: <><rect x="4" y="4" width="16" height="16" rx="3" /><path d="M10 16V8h3a2.5 2.5 0 0 1 0 5h-3" /></>,
   pdf: <><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z" /><path d="M14 3v5h5M12 11v6M9.5 14.5 12 17l2.5-2.5" /></>,
@@ -117,6 +119,7 @@ export default function PropertyCard({ property, variant = "grid", stage = null 
   const saved = isSaved(property.id);
   const list = variant === "list";
   const p = property;
+  const floor = floorFact(p);
   const commercial = COMMERCIAL.includes(p.propertyType);
   const n = (v) => (Number(v) > 0 ? Number(v) : 0);
   const congress = nearbyDistance(p.nearbyPlaces, "congress") || p.distanceFromCityCenter;
@@ -135,7 +138,7 @@ export default function PropertyCard({ property, variant = "grid", stage = null 
   const facts = commercial
     ? [[ICON.guests, n(p.maxGuests) || "—", "Capacity"], [ICON.size, p.size || "—", "Size"]]
     : [[ICON.bed, n(p.bedrooms), n(p.bedrooms) === 1 ? "Bedroom" : "Bedrooms"],
-       [ICON.bath, n(p.bathrooms), n(p.bathrooms) === 1 ? "Bathroom" : "Bathrooms"],
+       [ICON.bath, n(p.bathrooms), n(p.bathrooms) === 1 ? "Bathroom" : "Bathrooms", ensuiteText(p)],
        [ICON.guests, n(p.maxGuests ?? p.bedrooms), n(p.maxGuests ?? p.bedrooms) === 1 ? "Guest" : "Guests"]];
   const noFacts = !commercial && !n(p.bedrooms) && !n(p.bathrooms);
   const canBook = !["reserved", "sold", "booked"].includes(p.stage) && role !== "vendor";
@@ -241,19 +244,21 @@ export default function PropertyCard({ property, variant = "grid", stage = null 
       ) : (
         <>
           <div className={`mt-[18px] grid border-t border-[#e0dbd0] pt-[18px] ${facts.length === 3 ? "grid-cols-3" : "grid-cols-2"}`}>
-            {facts.map(([icon, value, label], k) => (
+            {facts.map(([icon, value, label, sub], k) => (
               <span key={label} className={`min-w-0 text-[15px] font-medium leading-[1.3] text-[#4b4740] ${k ? "border-l border-[#e0dbd0] pl-3.5" : ""}`}>
                 <span className="mb-[5px] flex items-center gap-[9px] text-charcoal">
                   <I d={icon} className="h-[23px] w-[23px] shrink-0 text-[#765920]" />
                   <b className="truncate text-xl font-bold leading-6">{value}</b>
                 </span>
                 {label}
+                {sub && <span className="block text-[13px] font-normal text-[#6b665c]">{sub}</span>}
               </span>
             ))}
           </div>
           {!commercial && (
             <div className="mt-3 flex flex-wrap gap-2">
               {chip(lift, ICON.lift, "Lift", "No lift", "Lift to add")}
+              {floor && chip(true, ICON.floor, floor.key === "floorNumber" ? floor.report : floor.value)}
               {chip(park, ICON.parking, "Parking", "No parking", "Parking to add")}
             </div>
           )}

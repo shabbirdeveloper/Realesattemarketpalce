@@ -1,3 +1,5 @@
+import { FloorIcon } from "../components/FloorFields.jsx";
+import { ensuiteText, floorFact, roomsOfRow } from "../utils/rooms.js";
 import { useEffect, useState } from "react";
 import { useParams, useSearchParams } from "react-router-dom";
 import { MapPin, BedDouble, Bath, Users, Maximize, Check, X, ChevronLeft, ChevronRight, Footprints } from "lucide-react";
@@ -12,7 +14,8 @@ function Facts({ p, className = "" }) {
   return (
     <div className={`flex flex-wrap gap-x-4 gap-y-1 text-sm font-semibold text-charcoal/70 ${className}`}>
       {Number(p.bedrooms) > 0 && <span className="flex items-center gap-1.5"><BedDouble className="h-4 w-4 text-gold" />{p.bedrooms} bed</span>}
-      {Number(p.bathrooms) > 0 && <span className="flex items-center gap-1.5"><Bath className="h-4 w-4 text-gold" />{p.bathrooms} bath</span>}
+      {Number(p.bathrooms) > 0 && <span className="flex items-center gap-1.5"><Bath className="h-4 w-4 text-gold" />{p.bathrooms} bath{ensuiteText(roomsOfRow(p)) && ` (${ensuiteText(roomsOfRow(p))})`}</span>}
+      {floorFact(roomsOfRow(p)) && <span className="flex items-center gap-1.5"><FloorIcon className="h-4 w-4 text-gold" strokeWidth={2} />{floorFact(roomsOfRow(p)).value}</span>}
       {Number(p.max_guests) > 0 && <span className="flex items-center gap-1.5"><Users className="h-4 w-4 text-gold" />{p.max_guests} guests</span>}
       {p.size && <span className="flex items-center gap-1.5"><Maximize className="h-4 w-4 text-gold" />{p.size}</span>}
       {congressOf(p) && <span className="flex items-center gap-1.5"><Footprints className="h-4 w-4 text-gold" />{congressOf(p)} to Congress</span>}

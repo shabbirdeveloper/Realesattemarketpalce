@@ -1,3 +1,5 @@
+import { useRooms } from "../../hooks/useRooms.js";
+import { ensuiteText, floorFact } from "../../utils/rooms.js";
 import { useEffect, useState } from "react";
 import { CheckCircle2, FileText, XCircle, CreditCard, CalendarClock, KeyRound, Car, Footprints } from "lucide-react";
 import { useAuth } from "../../context/AuthContext.jsx";
@@ -15,6 +17,7 @@ export default function AgentBookings({ admin = false }) {
   const { agent, loading: authLoading } = useAuth();
   const [rows, setRows] = useState(null);
   const [pmap, setPmap] = useState({});
+  const rooms = useRooms((rows || []).flatMap((b) => (b.booking_items || []).map((i) => i.property_id)));
   async function onDeadline(b) {
     const date = window.prompt("Payment deadline (YYYY-MM-DD):", b.payment_deadline || "");
     if (!date) return;
@@ -212,7 +215,8 @@ export default function AgentBookings({ admin = false }) {
                         ],
                         [
                           p.bedrooms != null && { label: "Bedrooms", value: p.bedrooms },
-                          p.bathrooms != null && { label: "Bathrooms", value: p.bathrooms },
+                          p.bathrooms != null && { label: "Bathrooms", value: ensuiteText(rooms[it.property_id]) ? `${p.bathrooms} (${ensuiteText(rooms[it.property_id])})` : p.bathrooms },
+                          floorFact(rooms[it.property_id]) && { label: floorFact(rooms[it.property_id]).label, value: floorFact(rooms[it.property_id]).value },
                           (it.guests || p.max_guests) && { label: "Max Guests", value: it.guests || p.max_guests },
                         ],
                         [

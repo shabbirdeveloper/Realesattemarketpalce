@@ -1,3 +1,4 @@
+import { ensuiteText, floorFact } from "../../utils/rooms.js";
 import DelegationIcon from "../DelegationIcon.jsx";
 import { useEffect, useState } from "react";
 import { useNavigate, Link } from "react-router-dom";
@@ -86,15 +87,17 @@ export default function PropertyPeek({ property, onOpen, tick = null }) {
   const stage = p.stage || "available";
   const lift = hasLift(p), park = hasParking(p);
   const extra = addressExtra(displayAddress(p.address || "", isAdmin), p.title, "") || p.location;
+  const floor = floorFact(p);
   const facts = [
     ["bed", n0(p.bedrooms) || null, n0(p.bedrooms) === 1 ? "Bedroom" : "Bedrooms"],
-    ["bath", n0(p.bathrooms) || null, n0(p.bathrooms) === 1 ? "Bathroom" : "Bathrooms"],
+    ["bath", n0(p.bathrooms) || null, n0(p.bathrooms) === 1 ? "Bathroom" : "Bathrooms", ensuiteText(p)],
     ["guests", n0(p.maxGuests) || null, n0(p.maxGuests) === 1 ? "Guest" : "Guests"],
     ["size", p.size && /\d/.test(p.size) && !/^0\b/.test(p.size) ? p.size : null, "Size"],
     ["lift", lift == null ? null : lift ? "Yes" : "No", "Lift"],
+    ...(floor ? [["floor", floor.value, floor.label]] : []),
     ["park", park == null ? null : park ? "Yes" : "No", "Parking"],
   ];
-  const more = [["Furnished", p.furnished], ["Floor", p.floor != null && p.floor !== "" ? `${p.floor}${p.totalFloors ? ` of ${p.totalFloors}` : ""}` : ""], ["Year built", p.yearBuilt], ["Heating", p.heating], ["Parking", park && !/^yes$/i.test(p.parking || "") ? p.parking : ""]].filter((x) => x[1]);
+  const more = [["Furnished", p.furnished], ["Year built", p.yearBuilt], ["Heating", p.heating], ["Parking", park && !/^yes$/i.test(p.parking || "") ? p.parking : ""]].filter((x) => x[1]);
   const about = p.shortDescription || p.fullDescription;
   const rooms = [...new Set(photos.map(imgLabel).filter((x) => x && !/^(photo|image|img)\b/i.test(x)))].slice(0, 12);
   const free = isFree(p);
@@ -147,8 +150,8 @@ export default function PropertyPeek({ property, onOpen, tick = null }) {
         {p.notice && <p className="pknote">{p.notice}</p>}
         {p.rareFind && <p className="pknote"><Gem />{RARE_TEXT}</p>}
 
-        <ul className="pkfacts">
-          {facts.map(([ic, v, t]) => <li key={t}><Ic n={ic} /><b>{v ?? <span className="pkt">To add</span>}</b><span>{t}</span></li>)}
+        <ul className={`pkfacts ${floor ? "seven" : ""}`}>
+          {facts.map(([ic, v, t, sub]) => <li key={t}><Ic n={ic} /><b>{v ?? <span className="pkt">To add</span>}</b><span>{t}</span>{sub && <small>{sub}</small>}</li>)}
         </ul>
 
         <div className="pk2">

@@ -3,6 +3,7 @@
  * (Covering Letter · Proposal with Schedules A/B/C + flights + terms · Invoice and Contract)
  * Everything shown in the PDFs comes from one JSON object ("doc") stored per delegation.
  */
+import { bathText, floorFact } from "./rooms.js";
 import { priceOf } from "./filterProperties.js";
 import { nearbyDistance, congressTravel } from "./nearby.js";
 
@@ -98,7 +99,8 @@ export function docFromDelegation(d, propsById = {}) {
       name: p.title || it.properties?.title || "Property",
       det: [
         beds ? `${beds} ${plural(beds, "bedroom")}` : "",
-        baths ? `${baths} ${plural(baths, "bathroom")}` : "",
+        bathText(p, { small: true }),
+        floorFact(p)?.line || "",
       ].filter(Boolean).join(", ") + (drive ? ` · ${drive} min by car` : ""),
       beds,
       baths,

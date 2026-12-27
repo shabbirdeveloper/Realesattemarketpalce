@@ -1,3 +1,5 @@
+import { useRooms } from "../../hooks/useRooms.js";
+import { bathText, ensuiteText, floorFact } from "../../utils/rooms.js";
 import { useEffect, useState } from "react";
 import { useParams, Link, useSearchParams } from "react-router-dom";
 import { ArrowLeft, Printer, BedDouble, Bath, Users, MapPin, Home } from "lucide-react";
@@ -47,6 +49,7 @@ export default function QuotationPage() {
       });
   }, [q]);
 
+  const rooms = useRooms((q?.quotation_items || []).map((i) => i.property_id));
   if (err) return <div className="p-8 text-red-600">{err}</div>;
   if (!q) return <div className="p-8 text-charcoal/50">Loading…</div>;
 
@@ -203,6 +206,7 @@ export default function QuotationPage() {
                   const autoGuests = p.bedrooms ?? it.guests ?? "—";
                   const code = p.property_code ||
                     `${(d.name || "Q").trim()[0].toUpperCase()}-${letterId(idx)}`;
+                  const room = rooms[it.property_id], roomLine = [ensuiteText(room) && bathText(room), floorFact(room)?.line].filter(Boolean).join(" · ");
                   const Stat = ({ v, l }) => (
                     <div className="w-12 text-center">
                       <p className="font-serif text-lg font-bold leading-none text-charcoal">{v}</p>
@@ -242,6 +246,7 @@ export default function QuotationPage() {
                           {it.group_name && !`${it.group_name}`.toLowerCase().includes("entire")
                             ? ` · ${it.group_name}` : ""}
                         </p>
+                        {roomLine && <p className="mt-0.5 text-[11px] text-charcoal/60">{roomLine}</p>}
                       </div>
                       {/* stats */}
                       <div className="hidden shrink-0 gap-1 sm:flex print:flex">

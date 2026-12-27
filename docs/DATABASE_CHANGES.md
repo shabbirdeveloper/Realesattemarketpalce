@@ -35,3 +35,14 @@ erDiagram
 Older files whose run on the live database was not confirmed: fix24 to fix29.
 
 `ai_monitor()` deletes AI conversations after the time set in the AI Center (180 days). It deletes nothing else.
+
+## fix34: floor, number of floors, en-suite (`schema_rooms_fix34.sql`)
+| Column of `properties` | Type | Rule | Old properties |
+|---|---|---|---|
+| `floor_number` | int | empty, or -5 to 150 (0 = ground floor, -1 = basement) | empty |
+| `number_of_floors` | int | empty, or 1 to 60 | empty |
+| `ensuite_bathrooms` | int | empty, or 0 up to `bathrooms` | empty |
+
+The old columns `floor` and `total_floors` are kept as they are but no longer shown or edited: their values were never checked by the client. The functions of the private links (`get_shared_property`, `get_proposal_property`, `get_selection`) get the three fields added; nothing else in them changes. Rights and audit log are the existing ones.
+Undo: `alter table public.properties drop column floor_number, drop column number_of_floors, drop column ensuite_bathrooms;` after running fix3, fix2 and fix25 again.
+Rules and texts for all pages: `src/utils/rooms.js`.

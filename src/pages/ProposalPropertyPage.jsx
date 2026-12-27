@@ -1,3 +1,5 @@
+import { FloorIcon } from "../components/FloorFields.jsx";
+import { bathText, floorFact, roomsOfRow } from "../utils/rooms.js";
 import { maskAddress } from "../utils/address.js";
 import { useEffect, useState } from "react";
 import { useParams, Link } from "react-router-dom";
@@ -76,7 +78,8 @@ export default function ProposalPropertyPage() {
 
           <div className="mt-5 flex flex-wrap gap-5 text-sm font-semibold text-charcoal/70">
             <span className="flex items-center gap-1.5"><BedDouble className="h-4 w-4 text-gold" />{p.bedrooms} Beds</span>
-            <span className="flex items-center gap-1.5"><Bath className="h-4 w-4 text-gold" />{p.bathrooms} Baths</span>
+            <span className="flex items-center gap-1.5"><Bath className="h-4 w-4 text-gold" />{bathText(roomsOfRow(p)) || `${p.bathrooms ?? "–"} Baths`}</span>
+            {floorFact(roomsOfRow(p)) && <span className="flex items-center gap-1.5"><FloorIcon className="h-4 w-4 text-gold" strokeWidth={2} />{floorFact(roomsOfRow(p)).value}</span>}
             {p.max_guests && <span className="flex items-center gap-1.5"><Users className="h-4 w-4 text-gold" />{p.max_guests} Guests</span>}
             {p.size && <span className="flex items-center gap-1.5"><Maximize className="h-4 w-4 text-gold" />{p.size}</span>}
           </div>

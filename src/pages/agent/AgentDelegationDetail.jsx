@@ -1,3 +1,5 @@
+import { useRooms } from "../../hooks/useRooms.js";
+import { ensuiteText, floorFact } from "../../utils/rooms.js";
 import { useEffect, useMemo, useState } from "react";
 import { useParams, Link, useSearchParams } from "react-router-dom";
 import {
@@ -86,6 +88,7 @@ export default function AgentDelegationDetail() {
       });
   }, [d]);
 
+  const rooms = useRooms((d?.delegation_items || []).map((i) => i.property_id));
   const items = useMemo(
     () => (d?.delegation_items || []).filter((i) => i.status !== "removed"),
     [d]
@@ -422,6 +425,7 @@ export default function AgentDelegationDetail() {
                       {it.properties?.location}
                       {it.inventory_groups?.name ? ` · ${it.inventory_groups.name}` : ""}
                       {` · ${it.units} unit${it.units > 1 ? "s" : ""}`}
+                      {floorFact(rooms[it.property_id]) ? ` · ${floorFact(rooms[it.property_id]).value}` : ""}
                     </p>
                   </div>
                 </div>
@@ -433,7 +437,7 @@ export default function AgentDelegationDetail() {
                 </div>
                 <div className="grid grid-cols-3 border-t border-charcoal/[0.07] bg-cloud/40">
                   <Cell label="Bedrooms"><BedDouble className="h-3.5 w-3.5 text-gold" />{info.beds ?? "—"}</Cell>
-                  <Cell label="Bathrooms" className="border-l border-charcoal/[0.07]"><Bath className="h-3.5 w-3.5 text-gold" />{info.baths ?? "—"}</Cell>
+                  <Cell label="Bathrooms" className="border-l border-charcoal/[0.07]"><Bath className="h-3.5 w-3.5 text-gold" /><span>{info.baths ?? "—"}{ensuiteText(rooms[it.property_id]) && <small className="block text-[11px] font-medium text-charcoal/55">{ensuiteText(rooms[it.property_id])}</small>}</span></Cell>
                   <Cell label="Max Guests" className="border-l border-charcoal/[0.07]"><Users className="h-3.5 w-3.5 text-gold" />{info.guests ?? it.guests ?? "—"}</Cell>
                 </div>
                 {(() => {

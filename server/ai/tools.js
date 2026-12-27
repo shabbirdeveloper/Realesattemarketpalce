@@ -29,7 +29,7 @@ const search_properties = {
   schema: obj({
     guests: { type: "integer", minimum: 1, maximum: 300, description: "people in ONE home" }, bedrooms: { type: "integer", minimum: 1, maximum: 60, description: "at least, in one home" }, bathrooms: { type: "integer", minimum: 1, maximum: 60 },
     town: { type: "string", enum: TOWNS }, max_price_chf: { type: "integer", minimum: 1, maximum: 100000000, description: "rent for the whole stay" }, max_walk_minutes: { type: "integer", minimum: 1, maximum: 180, description: "walk to the Congress Centre" },
-    check_in: DATE, check_out: DATE, type: { type: "string", enum: ["Apartment", "Villa", "House", "Penthouse", "Chalet", "Studio", "Hotel"] }, wishes: { type: "array", items: { type: "string", enum: WISHES }, maxItems: 10 }, limit: { type: "integer", minimum: 1, maximum: 12 },
+    check_in: DATE, check_out: DATE, type: { type: "string", enum: ["Apartment", "Villa", "House", "Penthouse", "Chalet", "Bungalow", "Studio", "Hotel"] }, wishes: { type: "array", items: { type: "string", enum: WISHES }, maxItems: 10 }, limit: { type: "integer", minimum: 1, maximum: 12 },
   }),
   async run(ctx, a) {
     const withDates = dates(ctx, a);

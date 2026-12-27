@@ -83,7 +83,7 @@ const box = "min-w-0 rounded-lg border-[1.5px] border-dashed border-gold bg-whit
  * Shows children normally; while editing, a field for the value k in the same place.
  * as: "text" | "number" | "area" | "select" (options) · className: width / size of the field
  */
-export function Ed({ k, as = "text", options = [], rows = 4, className = "", placeholder = "", label, children }) {
+export function Ed({ k, as = "text", options = [], rows = 4, className = "", placeholder = "", label, empty = "", children }) {
   const c = useInline();
   if (!c?.on) return children ?? null;
   const bad = c.errors[k];
@@ -92,6 +92,8 @@ export function Ed({ k, as = "text", options = [], rows = 4, className = "", pla
     onChange: (e) => c.set(k, e.target.value), onClick: (e) => e.stopPropagation(),
     className: `${box} ${bad ? "!border-solid !border-[#c0392b]" : ""} ${className}`,
   };
+  // options: words, or [value, words]; empty: text of the "nothing" choice
+  if (as === "select" && (empty || Array.isArray(options[0]))) return <select {...p}>{empty && <option value="">{empty}</option>}{options.map(([v, t]) => <option key={v} value={v}>{t}</option>)}</select>;
   if (as === "select") return <select {...p}>{[...new Set([c.draft[k], ...options])].filter(Boolean).map((o) => <option key={o}>{o}</option>)}</select>;
   if (as === "area") return <textarea {...p} rows={rows} className={`${p.className} block w-full resize-y py-2 leading-relaxed`} />;
   return <input {...p} type="text" inputMode={as === "number" ? "numeric" : undefined} />;
