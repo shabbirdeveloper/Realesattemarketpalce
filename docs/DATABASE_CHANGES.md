@@ -7,6 +7,7 @@ All files add things only: no table, column or row is removed. All can be run tw
 | `schema_inline_fix30.sql` | trigger `audit_property_change`: old and new value of every property edit in `audit_logs` | `drop trigger` |
 | `schema_requests_fix31.sql` | booking requests, mails, queue, offers, settings, worker functions; `property_stages()` extended | see below |
 | `schema_worker_fix32.sql` | worker secret (Vault) and timer | `select cron.unschedule('rebook-worker');` |
+| `schema_ai_fix33.sql` | AI tables (`ai_settings`, `ai_modules`, `ai_prices`, `ai_user_limits`, `ai_conversations`, `ai_messages`, `ai_approvals`, `ai_tool_runs`, `ai_reviews`, `ai_alerts`), 3 columns in `ai_usage`, event triggers, monitor, `worker_claim` for proposals and documents, trigger `guard_proposal` | main switch off in the AI Center; `select cron.unschedule('rebook-ai-monitor');` |
 
 ```mermaid
 erDiagram
@@ -32,3 +33,5 @@ erDiagram
 **Undo fix31:** stop the timer, run fix18 again (old `property_stages`), then the new tables can stay unused. Dropping them deletes the request history, so do that only on purpose.
 
 Older files whose run on the live database was not confirmed: fix24 to fix29.
+
+`ai_monitor()` deletes AI conversations after the time set in the AI Center (180 days). It deletes nothing else.

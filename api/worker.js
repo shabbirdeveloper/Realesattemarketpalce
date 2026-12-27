@@ -35,7 +35,7 @@ export default async function handler(req, res) {
     if (error || !data?.user) return res.status(401).json({ ok: false });
   }
   try {
-    const out = await runWorker({ env: process.env, rpc: (n, a) => sb.rpc(n, a), createTransport, createImap, parseMail: (s) => simpleParser(s, { skipHtmlToText: false }), fetch: globalThis.fetch, log: console }, { limit: timer ? 15 : 5, inbox: timer });
+    const out = await runWorker({ env: process.env, rpc: (n, a) => sb.rpc(n, a), createTransport, createImap, parseMail: (s) => simpleParser(s, { skipHtmlToText: false }), fetch: globalThis.fetch, log: console }, { limit: timer ? 8 : 5, inbox: timer });
     return res.status(200).json(timer ? { ok: true, ...out } : { ok: true });
   } catch (e) {
     console.error("[worker]", e?.message || e);

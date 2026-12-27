@@ -183,7 +183,7 @@ test("whole way with the real worker: one mail, reply read once, offer, accepted
     createTransport: () => ({ sendMail: async (m) => { sent.push(m); return { accepted: [m.to], messageId: m.messageId }; } }),
     createImap: () => ({ connect: async () => {}, getMailboxLock: async () => ({ release() {} }), search: async () => box.map((m) => m.uid), async *fetch() { yield* box; }, fetchOne: async (u) => ({ source: box.find((m) => String(m.uid) === u).text }), logout: async () => {} }),
     parseMail: async (t) => ({ text: t }),
-    fetch: async () => ({ ok: true, json: async () => ({ content: [{ type: "tool_use", input: ai }], usage: { input_tokens: 5, output_tokens: 5 } }) }),
+    fetch: async () => ({ ok: true, json: async () => ({ stop_reason: "end_turn", content: [{ type: "text", text: JSON.stringify(ai) }], usage: { input_tokens: 5, output_tokens: 5 } }) }),
   };
   const mail = (uid, to, text, from = "vendor@x.ch") => box.push({ uid, envelope: { messageId: `<in${uid}@x.ch>`, inReplyTo: to, subject: "AW: Verfügbarkeit", from: [{ address: from }] }, headers: "", text });
   const a = (await req("a1", P(5)))[0].r.id, b = (await req("a1", P(6)))[0].r.id;

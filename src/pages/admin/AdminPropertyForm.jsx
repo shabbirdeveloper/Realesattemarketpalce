@@ -1,5 +1,6 @@
 import { useState, useEffect } from "react";
-import { useParams, useNavigate, Link } from "react-router-dom";
+import { useParams, useNavigate, useLocation, Link } from "react-router-dom";
+import FillFromDocument from "../../components/ai/FillFromDocument.jsx";
 import { ArrowLeft, Plus, Trash2, Upload, Save } from "lucide-react";
 import {
   getPropertyBySlug,
@@ -85,6 +86,23 @@ export default function AdminPropertyForm({
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
   const [slugTouched, setSlugTouched] = useState(isEdit);
+
+  // values read from a document (chat assistant or the button below): only empty fields and only in a new property
+  const { state: navState } = useLocation();
+  const [fill, setFill] = useState(null);
+  const useFill = (p) => {
+    setFill(p);
+    setForm((f) => {
+      const next = { ...f };
+      for (const k of ["title", "propertyType", "location", "address", "bedrooms", "bathrooms", "maxGuests", "size", "floor", "totalFloors", "yearBuilt", "numericPrice", "parking", "heating", "shortDescription", "fullDescription"]) if (p[k] !== "" && p[k] != null) next[k] = p[k];
+      if (p.numericPrice) next.price = `CHF ${Number(p.numericPrice).toLocaleString("en-US")}`;
+      if (p.amenities?.length) next.amenities = p.amenities;
+      if (p.highlights?.length) next.highlights = p.highlights;
+      if (p.title && !slugTouched) next.slug = slugify(p.title);
+      return next;
+    });
+  };
+  useEffect(() => { if (!isEdit && navState?.fill) useFill(navState.fill); /* eslint-disable-next-line */ }, [navState]);
 
   useEffect(() => {
     if (fixedAgentId) return; // agents pick is hidden when locked
@@ -208,6 +226,8 @@ export default function AdminPropertyForm({
       <h1 className="mb-6 text-2xl font-semibold text-charcoal">
         {isEdit ? "Edit Property" : "Add Property"}
       </h1>
+
+      {!isEdit && basePath === "/admin" && <FillFromDocument fill={fill} onFill={useFill} />}
 
       {error && (
         <div className="mb-5 rounded-xl bg-red-50 px-4 py-3 text-sm text-red-600">

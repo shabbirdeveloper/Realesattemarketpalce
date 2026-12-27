@@ -9,18 +9,19 @@ import OfferSettings, { HoursField } from "../../components/booking/OfferSetting
 import { Countdown, FIELD, GOLD, LINE, StatusPill, Timeline, day, moment, nights, useServerNow } from "../../components/booking/parts.jsx";
 
 const TABS = [["review", "To check", ["review"]], ["offered", "Offers open", ["offered"]], ["wait", "Waiting for the owner", ["pending", "awaiting_vendor"]], ["accepted", "Reserved", ["accepted"]], ["closed", "Closed", ["declined", "expired", "unavailable", "cancelled"]]];
-const CLASS = { available: "Available", unavailable: "Not available", partially_available: "Partly available", alternative_offered: "Alternative offered", more_information: "More information needed", manual_review: "Please read" };
+const CLASS = { available: "Available", unavailable: "Not available", partially_available: "Partly available", alternative_offered: "Alternative offered", more_information: "More information needed", manual_review: "Please read",
+  price_quotation: "Price offer", deposit_requirement: "Asks for a deposit", booking_confirmation: "Booking confirmation", cancellation_request: "Wants to cancel", buyback_response: "About a buyback" };
 const STEP = { "booking.request.created": "E-mail to the owner", "vendor.email.received": "Reading the reply" };
 
 function Mail({ m }) {
-  const a = m.analysis, facts = a ? [["Price", a.price ? `CHF ${Number(a.price).toLocaleString("en-US")}` : ""], ["Deposit", a.deposit], ["Extra costs", a.extra_charges], ["Conditions", a.conditions], ["Alternative", a.alternative]].filter((x) => x[1]) : [];
+  const a = m.analysis, facts = a ? [["Dates", a.dates], ["Price", a.price ? `${a.currency || "CHF"} ${Number(a.price).toLocaleString("en-US")}` : ""], ["Deposit", a.deposit], ["Extra costs", a.extra_charges], ["Conditions", a.conditions], ["Alternative", a.alternative]].filter((x) => x[1]) : [];
   return (
     <div className="rounded-2xl border border-[#e0dbd0] bg-white p-3.5 text-sm">
       <p className="text-charcoal/60"><b className="text-charcoal">{m.direction === "in" ? "Reply" : "Sent"}</b> · {m.address} · {moment(m.created_at)}</p>
       {!m.trusted && <p className="mt-1 font-semibold text-red-600">This reply came from another address than the one we wrote to.</p>}
       {a && (
         <div className="mt-2 rounded-xl bg-[#f3efe4] p-3">
-          <p><b>{CLASS[a.classification] || "Please read"}</b>{a.by === "ai" ? ` · ${Math.round((a.confidence || 0) * 100)}% sure` : " · no AI service connected"}</p>
+          <p><b>{CLASS[a.topic || a.classification] || "Please read"}</b>{a.by === "ai" ? ` · ${Math.round((a.confidence || 0) * 100)}% sure` : " · no AI service connected"}</p>
           {a.summary && <p className="mt-0.5">{a.summary}</p>}
           {facts.length > 0 && <dl className="mt-1.5 grid grid-cols-[auto_1fr] gap-x-4 gap-y-0.5">{facts.map(([k, v]) => [<dt key={k} className="text-charcoal/60">{k}</dt>, <dd key={`${k}v`}>{v}</dd>])}</dl>}
         </div>

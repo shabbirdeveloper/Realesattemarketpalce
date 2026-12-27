@@ -1,6 +1,6 @@
 /* Facts about a property the way the v35 screens show them.
    Nothing is guessed: what is not recorded comes back as null. */
-import { nearbyDistance } from "../components/SpecGrid.jsx";
+import { nearbyDistance } from "./nearby.js";
 import { priceOf, stageGroup } from "./filterProperties.js";
 import { ACTIVE_LOCATIONS, matchesLocation } from "../config/locations.js";
 

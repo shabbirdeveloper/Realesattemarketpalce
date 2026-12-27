@@ -4,7 +4,7 @@
  * Everything shown in the PDFs comes from one JSON object ("doc") stored per delegation.
  */
 import { priceOf } from "./filterProperties.js";
-import { nearbyDistance, congressTravel } from "../components/SpecGrid.jsx";
+import { nearbyDistance, congressTravel } from "./nearby.js";
 
 const r2 = (n) => Math.round((Number(n) || 0) * 100) / 100;
 export const num = (v) => {

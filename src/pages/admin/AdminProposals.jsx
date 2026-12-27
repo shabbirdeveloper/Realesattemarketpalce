@@ -1,6 +1,8 @@
 import { useEffect, useState } from "react";
 import { Inbox, Check, X, Users, Calendar, Mail } from "lucide-react";
 import { supabase } from "../../lib/supabase.js";
+import Review from "../../components/ai/Review.jsx";
+import { reviewsOf } from "../../services/ai.js";
 import SentOffers from "../../components/v35/SentOffers.jsx";
 import { decideProposal } from "../../services/booking.js";
 
@@ -8,6 +10,7 @@ import { decideProposal } from "../../services/booking.js";
 export default function AdminProposals() {
   const [rows, setRows] = useState(null);
   const [busy, setBusy] = useState("");
+  const [checks, setChecks] = useState({}); // automatic check per proposal (fix33)
 
   const load = async () => {
     const { data, error } = await supabase
@@ -20,6 +23,8 @@ export default function AdminProposals() {
       .neq("proposal_status", "none")
       .order("proposal_sent_at", { ascending: false });
     setRows(error ? [] : data || []);
+    const open = (data || []).filter((d) => d.proposal_status === "pending").map((d) => d.id);
+    if (open.length) reviewsOf("proposal", open).then((r) => setChecks(Object.fromEntries(r.map((x) => [x.entity_id, x])))).catch(() => {});
   };
   useEffect(() => { load(); }, []);
 
@@ -70,6 +75,7 @@ export default function AdminProposals() {
             </span>
           )}
         </div>
+        {showActions && checks[d.id] && <div className="border-b border-charcoal/[0.06] bg-[#fcfbf7] px-5 py-4"><h3 className="mb-1.5 text-sm font-bold">Automatic check</h3><Review r={checks[d.id]} /></div>}
         <div className="divide-y divide-charcoal/[0.05]">
           {items.map((it) => (
             <div key={it.id} className="flex flex-wrap items-center gap-2 px-5 py-2.5 text-sm">

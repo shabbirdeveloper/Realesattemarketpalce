@@ -56,8 +56,8 @@ Every open status can also be cancelled. `move_request()` is the only code that 
 - A property card shows Offered while an offer is open and Reserved after acceptance.
 
 ## Switch it on (once)
-1. Supabase → SQL Editor: run `schema_inline_fix30.sql`, then `schema_requests_fix31.sql`, then `schema_worker_fix32.sql`.
-2. The last one shows a secret. Copy it to Vercel → Settings → Environment Variables → `WORKER_SECRET`. Do not send it to anybody.
+1. Supabase → SQL Editor: run `schema_inline_fix30.sql`, then `schema_requests_fix31.sql`, then `schema_worker_fix32.sql`, then `schema_ai_fix33.sql`.
+2. fix32 shows a secret. Copy it to Vercel → Settings → Environment Variables → `WORKER_SECRET`. Do not send it to anybody.
 3. Optional: `ANTHROPIC_API_KEY` in Vercel. Without it every reply waits under "To check".
 4. Redeploy. Gmail: IMAP must be on (new Gmail accounts have it on).
 5. **Before real vendors are used:** `VENDOR_EMAIL` still sends every mail to one test address.

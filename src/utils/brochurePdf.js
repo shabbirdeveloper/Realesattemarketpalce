@@ -18,7 +18,7 @@
  */
 import { imgUrl } from "./media.js";
 import { displayAddress } from "./address.js";
-import { nearbyDistance, congressTravel } from "../components/SpecGrid.jsx";
+import { nearbyDistance, congressTravel } from "./nearby.js";
 import { supabase, isSupabaseConfigured } from "../lib/supabase.js";
 import { priceOf } from "./filterProperties.js";
 

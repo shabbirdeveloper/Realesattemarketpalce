@@ -8,7 +8,7 @@
     "dev": "vite",
     "build": "vite build",
     "preview": "vite preview",
-    "test": "node --test tests/availability/handler.test.mjs tests/availability/sql.test.mjs tests/availability/api.test.mjs tests/planner/planner.test.mjs tests/requests/sql.test.mjs tests/requests/worker.test.mjs tests/requests/ui.test.mjs tests/requests/api.test.mjs",
+    "test": "node --test tests/availability/handler.test.mjs tests/availability/sql.test.mjs tests/availability/api.test.mjs tests/planner/planner.test.mjs tests/requests/sql.test.mjs tests/requests/worker.test.mjs tests/requests/ui.test.mjs tests/requests/api.test.mjs tests/ai/sql.test.mjs tests/ai/chat.test.mjs tests/ai/checks.test.mjs tests/ai/api.test.mjs",
     "test:availability": "node --test tests/availability/handler.test.mjs tests/availability/sql.test.mjs tests/availability/api.test.mjs"
   },
   "dependencies": {

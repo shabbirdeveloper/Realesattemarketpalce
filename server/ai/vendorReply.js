@@ -6,14 +6,18 @@
 import { askAI } from "./provider.js";
 
 export const CLASSES = ["available", "unavailable", "partially_available", "alternative_offered", "more_information", "manual_review"];
+/** Other subjects a mail can have. They never decide anything: the admin reads them ("topic" on the screen). */
+export const TOPICS = ["price_quotation", "deposit_requirement", "booking_confirmation", "cancellation_request", "buyback_response"];
 const SCHEMA = {
   type: "object", additionalProperties: false,
-  required: ["classification", "confidence", "dates_match", "price", "deposit", "extra_charges", "conditions", "alternative", "summary"],
+  required: ["classification", "confidence", "dates_match", "dates", "price", "currency", "deposit", "extra_charges", "conditions", "alternative", "summary"],
   properties: {
-    classification: { type: "string", enum: CLASSES },
+    classification: { type: "string", enum: [...CLASSES, ...TOPICS], description: "price_quotation, deposit_requirement, booking_confirmation, cancellation_request, buyback_response only when the mail is mainly about that and does not answer whether the property is free." },
     confidence: { type: "number", description: "0 to 1. Below 0.85 when anything is unclear, conditional or missing." },
     dates_match: { type: "boolean", description: "true when the answer covers the whole asked period (also when the vendor simply says yes to the question); false when other or only some dates are named." },
-    price: { type: ["number", "null"], description: "Total price in CHF for the asked period, only when written in the mail." },
+    dates: { type: ["string", "null"], description: "Dates named in the mail, as written." },
+    price: { type: ["number", "null"], description: "Total price for the asked period, only when written in the mail." },
+    currency: { type: ["string", "null"], description: "CHF, EUR, … as written" },
     deposit: { type: ["string", "null"] },
     extra_charges: { type: ["string", "null"] },
     conditions: { type: ["string", "null"], description: "Any condition or limit of the vendor (deadline, prepayment, minimum stay, 'subject to'), else null." },
@@ -47,12 +51,13 @@ export const redact = (t) => t
 const line = (v, max) => (v == null ? "" : String(v).replace(/[\u0000-\u001f\u007f]+/g, " ").replace(/\s+/g, " ").trim().slice(0, max));
 /** Whatever the model returns becomes a safe, small object. */
 export function tidy(a) {
-  const cls = CLASSES.includes(a?.classification) ? a.classification : "manual_review";
+  const topic = TOPICS.includes(a?.classification) ? a.classification : "", cls = CLASSES.includes(a?.classification) ? a.classification : "manual_review";
+  const currency = line(a?.currency, 12).toUpperCase(), foreign = a?.price != null && currency && !/^(CHF|SFR\.?|FR\.?|FRANKEN)$/.test(currency);
   const conf = Number(a?.confidence), price = Number(a?.price);
   return {
-    by: "ai", classification: cls, confidence: Number.isFinite(conf) ? Math.round(Math.min(1, Math.max(0, conf)) * 100) / 100 : 0, dates_match: a?.dates_match === true,
+    by: "ai", classification: cls, topic, currency: currency || null, dates: line(a?.dates, 200), confidence: Number.isFinite(conf) ? Math.round(Math.min(1, Math.max(0, conf)) * 100) / 100 : 0, dates_match: a?.dates_match === true,
     price: a?.price != null && Number.isFinite(price) && price > 0 && price < 1e8 ? Math.round(price) : null,
-    deposit: line(a?.deposit, 200), extra_charges: line(a?.extra_charges, 300), conditions: line(a?.conditions, 500), alternative: line(a?.alternative, 500), summary: redact(line(a?.summary, 500)),
+    deposit: line(a?.deposit, 200), extra_charges: line(a?.extra_charges, 300), conditions: [line(a?.conditions, 500), foreign ? `Price in ${currency}` : ""].filter(Boolean).join(". "), alternative: line(a?.alternative, 500), summary: redact(line(a?.summary, 500)),
   };
 }
 /** Without an AI service: a hint for the admin, never a decision. */
@@ -67,7 +72,7 @@ export async function readVendorReply({ body, property, request }, deps) {
   const text = newText(body);
   if (!text) return { ...byRules(""), summary: "The reply has no text of its own. Please read the mail." };
   const r = await askAI({
-    module: "vendor_reply", entity: request.id, name: "vendor_answer", schema: SCHEMA, system: SYSTEM,
+    module: "vendor_email", entity: request.id, name: "vendor_answer", schema: SCHEMA, system: SYSTEM,
     user: `Question sent to the owner: is "${line(property.title, 120)}" free from ${request.check_in} to ${request.check_out} (check-in and check-out day)?\n\n<mail>\n${redact(text).replace(/<\/?mail>/gi, "")}\n</mail>`,
   }, deps);
   return r ? { ...tidy(r.data), provider: r.provider, model: r.model } : byRules(text);

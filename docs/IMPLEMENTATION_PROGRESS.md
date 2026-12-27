@@ -22,15 +22,31 @@
 - **New packages:** `imapflow`, `mailparser`
 - **Tests:** `tests/requests` (rights, status moves, double booking, expiry, retries, hostile mail, whole way with fake mail server and fake AI)
 
-## Phases 7 to 14 · not built
-See IMPLEMENTATION_ROADMAP.md. Only the provider layer (10) and the event queue (12) exist, for the vendor replies.
+## AI module (AI-00 to AI-22) · built, not switched on
+| Step | State |
+|---|---|
+| 00 audit, 01 foundation, 02 services, 03 gateway | done |
+| 04 chat button, 05 interactive, 06 memory and page, 07 tools | done |
+| 08 events, 09 queue, 10 autonomous, 11 owner mails | done |
+| 12 planner, 13 search in words | done (chat; the Smart Finder stays without AI) |
+| 14 proposals and documents | done: check and summary, drafts in the chat |
+| 15 property documents | done: PDF, photo, text, CSV |
+| 16 buyback | locked: there is no buyback function |
+| 17 monitoring, 18 admin questions, 19 AI Center | done |
+| 20 languages | done in the chat; price ideas locked |
+| 21 security and tests | done with stand-ins |
+| 22 production | open: key, SQL, first real test |
 
-## Test result
-`npm test`: 58 passed, 0 failed. `npm ci` + `npm run build`: ok. `npm audit --omit=dev`: 0 findings.
-No real mail was sent and no AI service was called.
+Files, API and variables: AI_ARCHITECTURE.md. Migration: fix33.
+
+## Still not built
+Contract and signature (7), My Bookings with contract and invoice tabs (8), buyback (9).
+
+## Test result (27 December 2026)
+`npm test`: 83 passed, 0 failed. `npm ci` + `npm run build`: ok.
+No real mail was sent and no real AI service was called: the answers of Anthropic and OpenAI were imitated after their documentation.
 
 ## Not verified yet
-- Nothing of this has run on the live site or the live database.
-- Reading a real Gmail inbox, a real AI answer and the Supabase timer (stand-ins were used).
-- Saving from the property page and creating a proposal from the Smart Finder with the live database.
-- On 27 December the live site still showed commit `3835ee3`; the three later commits are on GitHub but not deployed.
+- fix30 to fix33 on the live database, the two timers, a real Gmail inbox.
+- A real answer of an AI model: quality, speed and cost. "Test the connection" in the AI Center is the first step.
+- Streaming through Vercel.

@@ -23,6 +23,13 @@ flowchart LR
 | Too many requests | 40 per agent and hour, no duplicates |
 | Mail to any address | the recipient comes from the server only |
 
+| Agent approves an own proposal through the API | was possible before fix33; now the trigger `guard_proposal` refuses it, tested |
+| AI does something by itself | actions are stored, shown and confirmed once by the same person within 30 minutes; the browser cannot change the stored values |
+| Reading data of others through the chat | tools use the login of the person; the model has no other way |
+| AI costs run away | limits per hour, day, month, module and person, checked in the database before the call |
+| Harmful text in an answer | the answer is built from plain text, no HTML; links only to own pages |
+| Harmful file | type and first bytes are checked, 3 MB, not stored |
+
 ## Rules for everybody
 - `service_role` / `sb_secret_` keys: only typed into a local command window. Never in the site, Git or a chat.
 - Keys live in Vercel (server variables, never with `VITE_`) or in the Supabase Vault.

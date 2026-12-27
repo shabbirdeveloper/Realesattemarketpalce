@@ -15,6 +15,7 @@ import {
   Hotel,
   CalendarDays,
   CalendarClock,
+  BrainCircuit,
   BarChart3,
   Flag,
 } from "lucide-react";
@@ -39,6 +40,7 @@ const links = [
   { to: "/admin/booking-setup", label: "Booking Setup", icon: Hotel },
   { to: "/admin/inbox", label: "Messages", icon: MessageSquare },
   { to: "/admin/messages", label: "Enquiries", icon: Mail },
+  { to: "/admin/ai", label: "AI Center", icon: BrainCircuit },
 ];
 
 export default function AdminLayout() {
@@ -98,7 +100,7 @@ export default function AdminLayout() {
       </aside>
 
       {/* Content */}
-      <main className="min-w-0 flex-1 p-5 sm:p-8">
+      <main className="min-w-0 flex-1 p-5 pb-28 sm:p-8 sm:pb-28">
         {user?.email && (
           <p className="mb-6 text-sm text-charcoal/50">
             Signed in as <span className="font-medium text-charcoal">{user.email}</span>

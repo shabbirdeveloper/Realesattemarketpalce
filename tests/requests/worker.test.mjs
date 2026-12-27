@@ -49,7 +49,7 @@ test("inbox: opens only the matching mails, read-only, ignores our own", async (
   assert.deepEqual(opened, ["2"]); assert.equal(ro, true); assert.equal(r.length, 1); assert.equal(r[0].request, "r1"); assert.match(r[0].text, /Ja, frei[\s\S]*1 attachment: a\.pdf/);
 });
 
-const answer = (o) => async (url, i) => { answer.last = JSON.parse(i.body); return { ok: true, json: async () => ({ content: [{ type: "tool_use", input: o }], usage: { input_tokens: 10, output_tokens: 5 } }) }; };
+const answer = (o) => async (url, i) => { answer.last = JSON.parse(i.body); return { ok: true, json: async () => ({ stop_reason: "end_turn", content: [{ type: "text", text: JSON.stringify(o) }], usage: { input_tokens: 10, output_tokens: 5 } }) }; };
 test("reply is read by the AI without contact data and quoted text; the result is passed on; usage is logged", async () => {
   const body = "Guten Tag\nJa, frei. Tel +41 79 123 45 67, me@x.ch\n\nAm 27.12.2026 um 10:00 schrieb Rebook:\n> Sehr geehrte Damen";
   const w = world([{ id: "e", type: "vendor.email.received", request: REQ, property: PROP, message: { id: "m1", body, trusted: true } }], { env: { ANTHROPIC_API_KEY: "sk" }, fetch: answer({ classification: "available", confidence: 0.95, dates_match: true, price: null, summary: "Yes" }) });
@@ -58,15 +58,15 @@ test("reply is read by the AI without contact data and quoted text; the result i
 });
 test("no key, AI off, error or timeout → rules only: always for a person to read", async () => {
   const m = { body: "Ja, die Wohnung ist frei.", property: PROP, request: REQ };
-  for (const [env, fetch] of [[{}, null], [{ ANTHROPIC_API_KEY: "k", AI_ENABLED: "off" }, answer({})], [{ ANTHROPIC_API_KEY: "k" }, async () => ({ ok: false, status: 500 })], [{ ANTHROPIC_API_KEY: "k" }, (_, i) => new Promise((_, no) => i.signal.addEventListener("abort", () => no(new Error("x"))))]]) {
+  for (const [env, fetch] of [[{}, null], [{ ANTHROPIC_API_KEY: "k", AI_ENABLED: "off" }, answer({})], [{ ANTHROPIC_API_KEY: "k" }, async () => ({ ok: false, status: 400, text: async () => "" })], [{ ANTHROPIC_API_KEY: "k" }, (_, i) => new Promise((_, no) => i.signal.addEventListener("abort", () => no(new Error("x"))))]]) {
     const r = await readVendorReply(m, { env, fetch, timeoutMs: 50 }); assert.equal(r.by, "rules"); assert.equal(r.classification, "manual_review"); assert.match(r.summary, /yes/);
   }
   assert.match(byRules("Leider bereits vermietet").summary, /no/);
 });
 test("second provider takes over; provider order from the settings", async () => {
   const env = { ANTHROPIC_API_KEY: "a", OPENAI_API_KEY: "o", OPENAI_MODEL: "m" }; assert.deepEqual(aiConfig(env).map((p) => p.name), ["anthropic", "openai"]); assert.deepEqual(aiConfig({ ...env, AI_PRIMARY_PROVIDER: "openai" }).map((p) => p.name), ["openai", "anthropic"]); assert.equal(aiConfig({ OPENAI_API_KEY: "o" }).length, 0);
-  const log = []; const r = await askAI({ module: "t", name: "n", schema: {}, system: "", user: "" }, { env, log: async (x) => log.push(x), fetch: async (u) => (/anthropic/.test(u) ? { ok: false, status: 529 } : { ok: true, json: async () => ({ choices: [{ message: { content: '{"x":1}' } }], usage: {} }) }) });
-  assert.equal(r.provider, "openai"); assert.deepEqual(log.map((l) => l.ok), [false, true]); assert.equal(log[0].error, "HTTP 529");
+  const log = []; const r = await askAI({ module: "t", name: "n", schema: {}, system: "", user: "" }, { env, log: async (x) => log.push(x), fetch: async (u) => (/anthropic/.test(u) ? { ok: false, status: 404, text: async () => "secret body" } : { ok: true, json: async () => ({ choices: [{ message: { content: '{"x":1}' } }], usage: {} }) }) });
+  assert.equal(r.provider, "openai"); assert.deepEqual(log.map((l) => l.ok), [false, true]); assert.equal(log[0].error, "BAD_MODEL");
 });
 test("whatever the model returns is made safe; quoted text and signatures are cut", () => {
   const t = tidy({ classification: "BOOK NOW", confidence: 7, price: "1e99", dates_match: "true", summary: "call +41 79 123 45 67\u0000" }); assert.equal(t.classification, "manual_review"); assert.equal(t.confidence, 1); assert.equal(t.price, null); assert.equal(t.dates_match, false); assert.equal(t.summary, "call [phone]");

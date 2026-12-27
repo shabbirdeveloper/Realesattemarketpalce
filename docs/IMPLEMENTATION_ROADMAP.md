@@ -22,8 +22,8 @@ Dashed = waits for an answer from the client.
 | 8 My Bookings, invoice, deposit | partly built | can go on now, final layout after phase 7 |
 | 9 Buyback | not built | rules. Request + admin review can be built first; a transfer stays off |
 | 10 Provider layer | built for vendor replies | |
-| 10-11 AI chat with tools | not built | AI key |
+| 10-11 AI chat with tools | built | AI key for free questions |
 | 12 Event engine | built for bookings | more event types as phases are added |
-| 13 AI Centre | not built | only usage line and failed steps on Booking requests |
-| 14 Extra modules | not built | not approved by the client |
+| 13 AI Center | built | |
+| 14 Extra modules | documents, languages, checks built; price ideas and buyback locked | approval |
 | 15 Security, 16 tests, 17 docs | done for phases 1 to 6 | repeated with every phase |

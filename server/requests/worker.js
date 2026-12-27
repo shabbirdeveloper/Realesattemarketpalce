@@ -8,6 +8,7 @@ import { buildAvailabilityEmail, resolveVendorEmail } from "../availability/emai
 import { readConfig } from "../availability/handler.js";
 import { readInbox } from "./inbox.js";
 import { readVendorReply } from "../ai/vendorReply.js";
+import { checkProposal, checkContract, summarise } from "../ai/checks.js";
 
 export async function runWorker(deps, { limit = 10, inbox = false } = {}) {
   const { env, log = console } = deps, key = String(env.WORKER_SECRET || "").trim();
@@ -17,6 +18,13 @@ export async function runWorker(deps, { limit = 10, inbox = false } = {}) {
     return data;
   };
   const cfg = readConfig(env), out = { mails: 0, replies: 0, done: 0, failed: 0 };
+
+  // switches, models and budget from the AI Center; before fix33 is run only the environment variables count
+  let ai = null; try { ai = await rpc("worker_ai_config"); } catch (e) { if (!/find|exist/i.test(e.message)) { log.error("[worker] ai config:", e.message); ai = { config: null, modules: {} }; } } // unknown switches = off
+  const aiDeps = (module) => ({
+    env: ai && !(module in ai.modules) ? { ...env, AI_ENABLED: "off" } : env, conf: ai?.config || null, moduleModel: ai?.modules?.[module] || "", fetch: deps.fetch,
+    log: (x) => rpc("worker_ai_log", { p: x }).catch((err) => log.error("[worker] ai log:", err.message)),
+  });
 
   // 1. new replies → saved once, each becomes an event
   if (inbox && !cfg.problems.includes("GMAIL_USER") && !cfg.problems.includes("GMAIL_APP_PASSWORD")) {
@@ -48,10 +56,23 @@ export async function runWorker(deps, { limit = 10, inbox = false } = {}) {
       return "vendor mail sent";
     },
     "vendor.email.received": async (e) => {
-      const a = await readVendorReply({ body: e.message?.body, property: e.property, request: e.request }, {
-        env, fetch: deps.fetch, log: (x) => rpc("worker_ai_log", { p: x }).catch((err) => log.error("[worker] ai log:", err.message)),
-      });
-      return rpc("worker_apply_reply", { p_message: e.message.id, p_a: a });
+      const a = await readVendorReply({ body: e.message?.body, property: e.property, request: e.request }, aiDeps("vendor_email"));
+      const result = await rpc("worker_apply_reply", { p_message: e.message.id, p_a: a });
+      // a second mail after the case is decided (for example a cancellation) must not get lost
+      if (/^ignored/.test(String(result)) && ai) await rpc("worker_save_review", { p_kind: "vendor_reply", p_entity: e.request.id, p_title: `${e.request.reference}, ${e.property.title}`, p_checks: [{ ok: null, text: `The owner wrote again after the request was "${e.request.status}"` }, { ok: null, text: `Reads like: ${(a.topic || a.classification).replace(/_/g, " ")}` }], p_summary: a.summary, p_by_ai: a.by === "ai" });
+      return result;
+    },
+    "proposal.submitted": async (e) => {
+      if (!e.proposal || e.proposal.status !== "pending") return "not needed any more";
+      const checks = checkProposal(e.proposal), s = await summarise("proposal", checks, e.entity_id, aiDeps("proposal"));
+      await rpc("worker_save_review", { p_kind: "proposal", p_entity: e.entity_id, p_title: e.proposal.name, p_checks: checks, p_summary: s.summary, p_by_ai: s.by_ai });
+      return `checked: ${checks.filter((x) => x.ok === false).length} problems`;
+    },
+    "contract.issued": async (e) => {
+      if (!e.contract) return "not needed any more";
+      const checks = checkContract(e.contract, e.proposal), s = await summarise("contract", checks, e.entity_id, aiDeps("contract"));
+      await rpc("worker_save_review", { p_kind: "contract", p_entity: e.entity_id, p_title: e.proposal?.name || "", p_checks: checks, p_summary: s.summary, p_by_ai: s.by_ai });
+      return `checked: ${checks.filter((x) => x.ok === false).length} problems`;
     },
   };
   for (const e of (await rpc("worker_claim", { p_limit: limit })) || []) {

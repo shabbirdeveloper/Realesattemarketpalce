@@ -57,6 +57,8 @@ const ProposalPage = lazy(() => import("./pages/ProposalPage.jsx"));
 const ProposalPropertyPage = lazy(() => import("./pages/ProposalPropertyPage.jsx"));
 const SharedPropertyPage = lazy(() => import("./pages/SharedPropertyPage.jsx"));
 const SharedSelectionPage = lazy(() => import("./pages/SharedSelectionPage.jsx"));
+const Assistant = lazy(() => import("./components/ai/Assistant.jsx"));
+const AdminAI = lazy(() => import("./pages/admin/AdminAI.jsx"));
 const AllocationListPage = lazy(() => import("./pages/AllocationListPage.jsx"));
 const AdminCalendar = lazy(() => import("./pages/admin/AdminCalendar.jsx"));
 const AdminReport = lazy(() => import("./pages/admin/AdminReport.jsx"));
@@ -205,6 +207,7 @@ export default function App() {
                 <Route path="report" element={<AdminReport />} />
                 <Route path="proposals" element={<AdminProposals />} />
                 <Route path="booking-requests" element={<AdminBookingRequests />} />
+                <Route path="ai" element={<AdminAI />} />
                 <Route path="property-reports" element={<AdminPropertyReports />} />
                 <Route path="statuses" element={<AdminStatuses />} />
               </Route>
@@ -259,6 +262,7 @@ export default function App() {
             </Routes>
             </Suspense>
           </main>
+          {!isPrint && <Suspense fallback={null}><Assistant /></Suspense>}
           {!isPrint && <MobileTabBar />}
           {!isPrint && !isPortal && <SiteFooter />}
         </div>

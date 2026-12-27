@@ -301,6 +301,14 @@ export default function PropertyBrowser({ withHero = true, syncUrl = false, titl
   const canOffer = role === "admin" || role === "agent";
   const flow = useOfferFlow({ onSent: () => setPicking(false) });
   useRequestPaste(canOffer && full, flow.ask);
+  // the chat assistant opens the Smart Finder with this event
+  useEffect(() => {
+    if (!canOffer || !full) return undefined;
+    const open = () => flow.ask();
+    window.addEventListener("open-smart-finder", open);
+    if (sessionStorage.getItem("rb_open_finder")) { sessionStorage.removeItem("rb_open_finder"); open(); }
+    return () => window.removeEventListener("open-smart-finder", open);
+  }, [canOffer, full, flow.ask]);
   const [picking, setPicking] = useState(false);
   const selected = useSelected();
   const inSel = useMemo(() => new Set(selected), [selected]);
