@@ -46,3 +46,16 @@ Older files whose run on the live database was not confirmed: fix24 to fix29.
 The old columns `floor` and `total_floors` are kept as they are but no longer shown or edited: their values were never checked by the client. The functions of the private links (`get_shared_property`, `get_proposal_property`, `get_selection`) get the three fields added; nothing else in them changes. Rights and audit log are the existing ones.
 Undo: `alter table public.properties drop column floor_number, drop column number_of_floors, drop column ensuite_bathrooms;` after running fix3, fix2 and fix25 again.
 Rules and texts for all pages: `src/utils/rooms.js`.
+
+## fix35: contracts, signatures, invoices (`schema_contracts_fix35.sql`)
+Run once in the SQL Editor after fix31 (and fix32 to fix34). Nothing is deleted; running it twice is safe.
+
+| New | What for | Read | Write |
+|---|---|---|---|
+| `booking_contracts` | one contract per request: number, amounts (in Rappen), facts of the property, client, guest names, both signatures | own agent, admin | functions only |
+| `booking_invoices` | booking invoice (`INV`) and security deposit (`DEP`), due 2 working days after the last signature | own agent, admin | functions only |
+| `booking_requests.late_at`, `closed_by` | "no answer for 2 days" and who withdrew | as before | functions only |
+| `app_settings`: `cleaning_fee` 250, `guest_tax` 5.90, `vat_lodging` 3.8 | amounts of new contracts; issued contracts keep theirs | | admin |
+
+Functions: `sign_contract` (client first, then admin; the second signature freezes the contract and issues the invoices), `set_booking_people`, `mark_booking_invoice` (admin). Replaced: `cancel_booking_request` (only until the first signature), `move_request`, `expire_offers`, `property_stages`.
+Undo: run fix31 again for the replaced functions, then `drop trigger contract_follow on public.booking_requests;`. The two tables can stay.

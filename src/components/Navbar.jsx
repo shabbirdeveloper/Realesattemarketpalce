@@ -25,6 +25,7 @@ import { useSaved } from "../context/SavedContext.jsx";
 import { useAuth } from "../context/AuthContext.jsx";
 import NavbarBasket from "./NavbarBasket.jsx";
 import NotificationsBell from "./NotificationsBell.jsx";
+import InboxButton from "./InboxButton.jsx";
 import NavbarSearch from "./NavbarSearch.jsx";
 import { useFullAccess } from "./AgentLock.jsx";
 
@@ -159,6 +160,7 @@ export default function Navbar() {
         <div className="flex items-center gap-2 sm:gap-3">
           {/* Quick property search — signed-in users, desktop + mobile */}
           {user && <NavbarSearch />}
+          {(role === "agent" || role === "admin") && <InboxButton className="flex border-transparent lg:border-charcoal/10" />}
           <span className="hidden lg:block"><NavbarBasket /></span>
           <Link
             to="/wishlist"
@@ -204,12 +206,13 @@ export default function Navbar() {
                       {role === "agent" && (
                         <>
                           <MenuLink to="/agent" icon={LayoutDashboard}>Agent Dashboard</MenuLink>
+                          <MenuLink to="/inbox" icon={Inbox}>Inbox</MenuLink>
                           <MenuLink to="/agent/messages" icon={MessageSquare}>Messages</MenuLink>
                           <MenuLink to="/agent/profile" icon={UserCog}>My Profile</MenuLink>
                         </>
                       )}
                       {role === "admin" && (
-                        <MenuLink to="/admin" icon={LayoutDashboard}>Admin Dashboard</MenuLink>
+                        <><MenuLink to="/admin" icon={LayoutDashboard}>Admin Dashboard</MenuLink><MenuLink to="/inbox" icon={Inbox}>Inbox</MenuLink></>
                       )}
                       {role === "vendor" && (
                         <MenuLink to="/vendor" icon={LayoutDashboard}>Vendor Portal</MenuLink>
@@ -297,6 +300,7 @@ export default function Navbar() {
                   return (
                     <>
                       <Link to="/agent" className={cls}>Agent Dashboard</Link>
+                      <Link to="/inbox" className={cls}>Inbox</Link>
                       <Link to="/agent/messages" className={cls}>Messages</Link>
                       <Link to="/agent/profile" className={cls}>My Profile</Link>
                       <button onClick={handleSignOut} className={`${cls} w-full text-left hover:text-red-600`}>Sign Out</button>
@@ -313,6 +317,7 @@ export default function Navbar() {
                   return (
                     <>
                       <Link to="/admin" className={cls}>Admin Dashboard</Link>
+                      <Link to="/inbox" className={cls}>Inbox</Link>
                       <button onClick={handleSignOut} className={`${cls} w-full text-left hover:text-red-600`}>Sign Out</button>
                     </>
                   );

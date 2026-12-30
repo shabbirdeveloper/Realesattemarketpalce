@@ -1,3 +1,8 @@
+import SwapSheet from "../../components/v40/SwapSheet.jsx";
+import { swapList } from "../../utils/planNeed.js";
+import { refreshPropertyStages, useProperties } from "../../hooks/useProperties.js";
+import { roomsSum } from "../../utils/bookings.js";
+import Ic from "../../components/v35/Ic.jsx";
 import { BathIcon, BedIcon, WalkIcon } from "../../components/PropertyIcons.jsx";
 import { useRooms } from "../../hooks/useRooms.js";
 import { ensuiteText, floorFact } from "../../utils/rooms.js";
@@ -89,6 +94,7 @@ export default function AgentDelegationDetail() {
       });
   }, [d]);
 
+  const { properties } = useProperties(), byId = useMemo(() => new Map(properties.map((p) => [p.id, p])), [properties]), [swap, setSwap] = useState(null);
   const rooms = useRooms((d?.delegation_items || []).map((i) => i.property_id));
   const items = useMemo(
     () => (d?.delegation_items || []).filter((i) => i.status !== "removed"),
@@ -97,6 +103,19 @@ export default function AgentDelegationDetail() {
   const selected = items.filter((i) => i.status === "selected");
   const total = selected.reduce((s, i) => s + (prices[i.id]?.line_total_minor || 0), 0);
   const missing = selected.filter((i) => prices[i.id] && prices[i.id].line_total_minor == null);
+
+  // Swap: the new home is added for the same dates first, then the old one is taken out
+  const taken = (it) => it.status === "selected" && ((avail[it.id] != null && avail[it.id] < (it.units || 1)) || ["reserved", "sold", "booked"].includes(byId.get(it.property_id)?.stage));
+  const doSwap = async (p) => {
+    const it = swap; setBusy("swap"); setErr("");
+    try {
+      const g = (await listGroups(p.id))[0]?.id || null;
+      if (g && (await groupAvailability(g, it.check_in, it.check_out)) < 1) throw new Error(`${p.title} is not free for these dates. Please choose another home.`);
+      await addItem({ delegation_id: id, property_id: p.id, group_id: g, units: 1, check_in: it.check_in, check_out: it.check_out, guests: p.maxGuests || null });
+      await removeItem(it.id); refreshPropertyStages(); window.dispatchEvent(new Event("basket-changed")); await load();
+    } catch (e) { setErr(e.message || "The swap did not work."); }
+    setSwap(null); setBusy("");
+  };
 
   const doRemove = async (itemId) => { await removeItem(itemId); load(); };
 
@@ -314,6 +333,7 @@ export default function AgentDelegationDetail() {
 
       {/* Actions */}
       <div className="mt-5 flex flex-col gap-3 sm:flex-row">
+        <Link to={`/agent/planner?for=${d.id}`} className="btn justify-center border border-gold/60 bg-white text-charcoal hover:bg-gold hover:text-white"><Ic n="ask" className="h-4 w-4 fill-none stroke-current stroke-2" /> Write requirement</Link>
         <button onClick={() => setMatchOpen(true)}
           className="btn justify-center border border-gold/60 bg-white text-charcoal hover:bg-gold hover:text-white">
           <Sparkles className="h-4 w-4 text-gold" /> Smart Match
@@ -377,9 +397,9 @@ export default function AgentDelegationDetail() {
         <p className="text-[11px] font-bold uppercase tracking-[0.25em] text-gold">
           {d.name}{d.arrival ? ` · ${fmtD(d.arrival)} – ${fmtD(d.departure)}` : ""}
         </p>
-        <div className="mt-1 flex items-end justify-between">
+        <div className="mt-1 flex flex-wrap items-end justify-between gap-x-4">
           <h2 className="font-serif text-3xl font-extrabold text-charcoal">Selected Properties</h2>
-          <span className="pb-1 text-sm font-bold text-charcoal/40">{selected.length}</span>
+          <span className="pb-1 text-sm font-bold text-charcoal/50">{selected.length > 0 && items.some((i) => byId.has(i.property_id)) ? `${selected.length} selected · ${roomsSum(items.map((i) => byId.get(i.property_id)).filter(Boolean))}` : selected.length}</span>
         </div>
       </div>
 
@@ -483,8 +503,9 @@ export default function AgentDelegationDetail() {
                         <Tag className="mr-1 inline h-3 w-3" />Request Price
                       </button>
                     )}
+                    {taken(it) && byId.get(it.property_id) && <span className="v35"><button type="button" className="vbtn gold" onClick={() => setSwap(it)}><Ic n="swap" />Swap</button></span>}
                     {it.status === "selected" && (
-                      <button onClick={() => doRemove(it.id)} className="text-charcoal/30 transition hover:text-red-500">
+                      <button aria-label="Remove from the delegation" onClick={() => doRemove(it.id)} className="text-charcoal/30 transition hover:text-red-500">
                         <Trash2 className="h-4 w-4" />
                       </button>
                     )}
@@ -495,6 +516,8 @@ export default function AgentDelegationDetail() {
           })}
         </div>
       )}
+
+      {swap && <div className="v35"><SwapSheet old={byId.get(swap.property_id)} full busy={busy === "swap"} list={swapList(properties, byId.get(swap.property_id), items.map((i) => i.property_id))} onClose={() => setSwap(null)} onPick={doSwap} /></div>}
 
       {/* Provisional total */}
       {selected.length > 0 && (

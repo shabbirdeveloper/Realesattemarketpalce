@@ -1,8 +1,16 @@
+import { FourParts } from "../components/v40/BookingFlow.jsx";
+import { usePhotos } from "../components/v40/PhotoViewer.jsx";
+import { InfoTable, PriceIncludes, weekAmounts } from "../components/v40/PropertyFacts.jsx";
+import { holdFor, useMyBookings } from "../hooks/useMyBookings.js";
+import { STATES, chf2, stateOf, stayOf } from "../utils/bookings.js";
+import { chf } from "../utils/homes.js";
+import Ic from "../components/v35/Ic.jsx";
 import DelegationIcon from "../components/DelegationIcon.jsx";
 import { cloneElement, useState, useEffect, useRef } from "react";
 import { useParams, Link, useNavigate, useSearchParams } from "react-router-dom";
 import {
   ArrowLeft,
+  Wallet as WalletIcon,
   CalendarDays,
   Users,
   Share2,
@@ -11,9 +19,6 @@ import {
   Download,
   Navigation,
   Check,
-  X,
-  ChevronLeft,
-  ChevronRight,
   LayoutGrid,
   Lock,
   UserRound,
@@ -67,64 +72,6 @@ const STEP_TEXT = {
   next: `Open for booking for the ${NEXT_WEF} WEF.`,
 };
 const isPOR = (price) => !price || /on request/i.test(price);
-
-/* ---------- full-screen photos ---------- */
-function Lightbox({ photos, start, title, onClose }) {
-  const [i, setI] = useState(start);
-  const touch = useRef(null);
-  const n = photos.length;
-  const go = (d) => setI((x) => (x + d + n) % n);
-  useEffect(() => {
-    const key = (e) => {
-      if (e.key === "Escape") onClose();
-      if (e.key === "ArrowLeft") go(-1);
-      if (e.key === "ArrowRight") go(1);
-    };
-    document.addEventListener("keydown", key);
-    document.body.style.overflow = "hidden";
-    return () => { document.removeEventListener("keydown", key); document.body.style.overflow = ""; };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
-  return (
-    <div
-      className="fixed inset-0 z-[90] flex flex-col bg-[#141210] text-white"
-      role="dialog"
-      aria-label="Photos"
-      onTouchStart={(e) => { touch.current = e.touches[0].clientX; }}
-      onTouchEnd={(e) => {
-        if (touch.current == null) return;
-        const dx = e.changedTouches[0].clientX - touch.current;
-        touch.current = null;
-        if (Math.abs(dx) > 40) go(dx < 0 ? 1 : -1);
-      }}
-    >
-      <div className="flex items-center justify-between px-5 pb-2 pt-4">
-        <span className="text-sm font-semibold">{i + 1} / {n}</span>
-        <button type="button" onClick={onClose} aria-label="Close" className="grid h-11 w-11 place-items-center rounded-full bg-white text-charcoal">
-          <X className="h-5 w-5" />
-        </button>
-      </div>
-      <div className="relative flex min-h-0 flex-1 items-center justify-center px-2 pb-6">
-        <img src={imgUrl(photos[i], 2000)} alt={`${title}, photo ${i + 1}`} className="max-h-full max-w-full object-contain" />
-        {imgLabel(photos[i]) && (
-          <span className="absolute bottom-8 left-1/2 -translate-x-1/2 rounded-full bg-white/90 px-3 py-1 text-xs font-semibold text-charcoal">
-            {imgLabel(photos[i])}
-          </span>
-        )}
-        {n > 1 && (
-          <>
-            <button type="button" onClick={() => go(-1)} aria-label="Previous photo" className="absolute left-4 hidden h-11 w-11 place-items-center rounded-full bg-white text-charcoal sm:grid">
-              <ChevronLeft className="h-5 w-5" />
-            </button>
-            <button type="button" onClick={() => go(1)} aria-label="Next photo" className="absolute right-4 hidden h-11 w-11 place-items-center rounded-full bg-white text-charcoal sm:grid">
-              <ChevronRight className="h-5 w-5" />
-            </button>
-          </>
-        )}
-      </div>
-    </div>
-  );
-}
 
 /* ---------- small pieces ---------- */
 const Tool = ({ children, ...p }) => (
@@ -185,6 +132,11 @@ const WhenEditingNot = ({ children }) => (useInline()?.on ? null : children);
 const TOWN_OPTIONS = ACTIVE_LOCATIONS.slice(1);
 
 /* ============================================================ */
+/** Check the availability, or open the booking when this home is already reserved for the agent. */
+function MainButton({ hold, ...x }) {
+  return hold ? <Link to={`/booking/${hold.id}`} className={`${x.buttonClassName} ${x.className || ""}`}>Open booking</Link> : <CheckAvailabilityButton {...x} />;
+}
+
 export default function PropertyDetailPage() {
   const { slug } = useParams();
   const navigate = useNavigate();
@@ -195,10 +147,11 @@ export default function PropertyDetailPage() {
   const { isSaved, toggleSaved } = useSaved();
   const { user, role } = useAuth();
   const { full } = useFullAccess();
-  const [lightbox, setLightbox] = useState(null); // photo index or null
   const [shot, setShot] = useState(0);
   const trackRef = useRef(null);
   const coverRef = useRef(null);
+  const mine = useMyBookings();
+  const { view: viewPhotos, ui: photoUi } = usePhotos();
   const [compact, setCompact] = useState(false); // v28: slim title bar once the cover scrolls away
 
   useEffect(() => { setShot(0); }, [slug]);
@@ -248,6 +201,9 @@ export default function PropertyDetailPage() {
   const cover = photos[0];
   const addr = displayAddress(property.address, role === "admin");
   const subAddr = addressExtra(addr, property.title) || property.location;
+  const hold = holdFor(mine, property.id); // reserved or booked for this agent
+  const week = full ? weekAmounts(property) : null; // the WEF week with cleaning, taxes and deposit
+  const setLightbox = (start) => viewPhotos({ property: { ...property, gallery: photos, stage }, start });
   const priceText = full ? (isPOR(property.price) ? "Price on request" : property.price) : "Agents only";
 
   const congress = nearbyDistance(property.nearbyPlaces, "congress") || property.distanceFromCityCenter;
@@ -299,7 +255,7 @@ export default function PropertyDetailPage() {
   return (
     <InlineProvider property={property} allowed={role === "admin" && complete} start={query.get("edit") === "1"} onSaved={patch}>
     <div className="-mt-[66px] pb-[150px] md:-mt-[92px] lg:pb-0">
-      {pdfPicker}
+      {pdfPicker}{photoUi}
       {/* ================= COMPACT TITLE BAR (after scrolling, v28) ================= */}
       <div
         className={`fixed inset-x-0 top-[58px] z-30 border-b border-[#e0dbd0] bg-[#fcfbf7]/95 backdrop-blur transition duration-200 md:top-[84px] ${
@@ -369,7 +325,7 @@ export default function PropertyDetailPage() {
         {/* title on the photo (desktop) */}
         <div className="absolute inset-x-0 bottom-0 z-[2] hidden px-[max(24px,calc((100vw-1240px)/2))] pb-[60px] md:block">
           <p className="mb-3 flex flex-wrap items-center gap-2 text-[15px] font-bold">
-            <StageBadge stage={stage} />
+            <StageBadge id={property.id} stage={stage} />
             WEF rental
             <Ed k="propertyType" as="select" options={propertyTypes} label="Type">{property.propertyType ? ` · ${property.propertyType}` : ""}</Ed>
             <Ed k="vendorCode" label="Vendor code" placeholder="Vendor code" className="w-28">{property.vendorCode ? ` · ${property.vendorCode}` : ""}</Ed>
@@ -379,14 +335,15 @@ export default function PropertyDetailPage() {
           </h1>
           <p className="mt-3.5 text-[clamp(16px,1.5vw,20px)] font-medium"><Ed k="address" label="Address" placeholder="Street 1, 7270 Davos Platz" className="w-[min(560px,80vw)]">{subAddr}</Ed></p>
           <div className="mt-5 inline-block">
-            <CheckAvailabilityButton property={property} className="max-w-[420px]" buttonClassName="inline-flex items-center justify-center gap-2 rounded-full bg-gold font-bold text-charcoal transition hover:bg-[#c7a25c] px-11 py-4 text-base" />
+            <MainButton hold={hold} property={property} className="max-w-[420px]" buttonClassName="inline-flex items-center justify-center gap-2 rounded-full bg-gold font-bold text-charcoal transition hover:bg-[#c7a25c] px-11 py-4 text-base" />
           </div>
+          {full && photos.length > 1 && <button type="button" onClick={() => setLightbox(0)} className="ml-2.5 inline-flex min-h-[48px] items-center gap-2 rounded-full border border-[#b5ad9d] bg-[#fcfbf7] px-5 text-sm font-semibold text-charcoal hover:border-charcoal"><LayoutGrid className="h-[17px] w-[17px]" />See all {photos.length} photos</button>}
         </div>
       </section>
 
       {/* ================= PHONE TITLE SHEET ================= */}
       <section className="relative z-[3] -mt-7 rounded-t-[28px] border-b border-[#e0dbd0] bg-cloud px-5 pb-6 pt-[26px] text-center md:hidden">
-        <StageBadge stage={stage} className="mb-3.5" />
+        <StageBadge id={property.id} stage={stage} className="mb-3.5" />
         <h1 className="mb-3 text-[32px] font-extrabold leading-tight tracking-[-0.03em]"><Ed k="title" label="Name" className="w-full text-center !text-[24px]">{property.title}</Ed></h1>
         <WhenEditing>
           <div className="mb-2 grid gap-2"><Ed k="address" label="Address" placeholder="Address" className="w-full" /><div className="flex gap-2"><Ed k="propertyType" as="select" options={propertyTypes} label="Type" className="flex-1" /><Ed k="vendorCode" label="Vendor code" placeholder="Vendor code" className="w-32" /></div></div>
@@ -403,9 +360,10 @@ export default function PropertyDetailPage() {
           {[
             [<Ed key="b" k="bedrooms" as="number" label="Bedrooms" className="w-20 !text-2xl">{property.bedrooms ?? "–"}</Ed>, property.bedrooms === 1 ? "Bedroom" : "Bedrooms", null, BedIcon],
             [<Ed key="c" k="bathrooms" as="number" label="Bathrooms" className="w-20 !text-2xl">{property.bathrooms ?? "–"}</Ed>, property.bathrooms === 1 ? "Bathroom" : "Bathrooms", <EnsuiteLine key="e" property={property} className="text-[12.5px] text-[#b9cbc2] md:text-[13.5px]" />, BathIcon],
+            week && [<span key="p" className="whitespace-nowrap text-[clamp(18px,1.9vw,25px)] leading-[1.65] tracking-[-0.02em]">{chf(week.rent)}</span>, "Price, excl. taxes", null, WalletIcon],
             [<Ed key="g" k="maxGuests" as="number" label="Guests" className="w-20 !text-2xl">{property.maxGuests ?? "–"}</Ed>, "Guests", null, Users],
             [NIGHTS, `Nights, ${CHECK_IN.replace(" 2027", "")} – ${CHECK_OUT}`, null, CalendarDays],
-          ].map(([v, t, sub, Icon]) => (
+          ].filter(Boolean).map(([v, t, sub, Icon]) => (
             <div key={t} className="min-w-0">
               <Icon className="mb-1.5 h-7 w-7 text-[#f1dcae]" strokeWidth={1.5} aria-hidden="true" />
               <b className="block text-[clamp(24px,3.2vw,40px)] font-extrabold leading-[1.1] tracking-[-0.04em] text-[#f1dcae]">{v}</b>
@@ -419,10 +377,18 @@ export default function PropertyDetailPage() {
         </div>
       </section>
 
+      {/* this property is reserved or booked for the signed-in agent */}
+      {hold && (
+        <div className="v35 mx-auto max-w-[1288px] px-5 md:px-6">
+          <Link className="mybk" to={`/booking/${hold.id}`}><Ic n="check" /><span><b>{stateOf(hold) === "booked" ? "Booked for you" : "Reserved for you"}: {stayOf(hold)}</b><small>{STATES[stateOf(hold)].t}. The contract{stateOf(hold) === "booked" ? " and the invoices are" : " is"} in this booking.</small></span><Ic n="right" /></Link>
+          <FourParts r={hold} side="a" />
+        </div>
+      )}
+
       {/* ================= ACTION BAR (v30) ================= */}
       <div className="mx-auto max-w-[1288px] px-5 pt-6 md:px-6 md:pt-7">
         <div className="flex gap-2.5 overflow-x-auto pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
-          <CheckAvailabilityButton property={property} className="flex-none" buttonClassName="inline-flex items-center justify-center gap-2 rounded-full bg-gold font-bold text-charcoal transition hover:bg-[#c7a25c] min-h-[48px] px-[26px] text-[15px]" />
+          <MainButton hold={hold} property={property} className="flex-none" buttonClassName="inline-flex items-center justify-center gap-2 rounded-full bg-gold font-bold text-charcoal transition hover:bg-[#c7a25c] min-h-[48px] px-[26px] text-[15px]" />
           <AddToDelegationButton property={property} variant="custom" label="Add to delegation"
             className="inline-flex min-h-[48px] flex-none items-center gap-2 rounded-full border border-[#bfdccd] bg-[#e6f2ec] px-5 text-[15px] font-semibold text-charcoal transition hover:border-[#1d5c4a]">
             <DelegationIcon className="h-5 w-5 text-[#1d5c4a]" /> Add to delegation
@@ -535,6 +501,7 @@ export default function PropertyDetailPage() {
                 </Block>
                 </WhenEditingNot>
               )}
+              <WhenEditingNot><Block title="Property details"><div className="v35 max-w-[640px]"><InfoTable p={property} /></div></Block></WhenEditingNot>
               <Block title={`About this ${(property.propertyType || "property").toLowerCase()}`}>
                 <WhenEditing>
                   <div className="grid gap-3">
@@ -580,6 +547,8 @@ export default function PropertyDetailPage() {
                 </WhenEditingNot>
               )}
 
+              <WhenEditingNot><Block title="What the price includes"><div className="v35 max-w-[560px]"><PriceIncludes p={property} /></div></Block></WhenEditingNot>
+
               <Block>
                 <div className="grid grid-cols-1 gap-11 sm:grid-cols-2 sm:gap-14">
                   <div>
@@ -592,6 +561,7 @@ export default function PropertyDetailPage() {
                       ["Area", <Ed key="l" k="location" as="select" options={TOWN_OPTIONS} label="Area" className="max-w-[190px]">{property.location}</Ed>],
                     ]} />
                   </div>
+                  <WhenEditing>
                   <div>
                     <h2 className="mb-[22px] text-[clamp(24px,2.6vw,34px)] font-bold tracking-[-0.025em]">Features</h2>
                     <Rows rows={[
@@ -605,6 +575,7 @@ export default function PropertyDetailPage() {
                       ["Year built", <Ed key="yearBuilt" k="yearBuilt" label="Year built" as="number" className="w-24 text-right">{property.yearBuilt}</Ed>],
                     ]} />
                   </div>
+                  </WhenEditing>
                 </div>
               </Block>
             </>
@@ -622,10 +593,10 @@ export default function PropertyDetailPage() {
           </p>
           <small className="hidden text-sm text-charcoal/60 lg:block">WEF rental price</small>
           <p className="hidden text-[29px] font-extrabold leading-tight tracking-[-0.03em] lg:block">
-            {full ? <Ed k="price" label="Price" placeholder="CHF 25'000 or Price on request" className="w-full !text-[22px]">{priceText}</Ed> : <span className="flex items-center gap-2"><Lock className="h-5 w-5 text-gold" /> Agents only</span>}
+            {full ? <Ed k="price" label="Price" placeholder="CHF 25'000 or Price on request" className="w-full !text-[22px]">{week ? <span className="underline decoration-2 underline-offset-[5px]">{chf2(week.all)}</span> : priceText}</Ed> : <span className="flex items-center gap-2"><Lock className="h-5 w-5 text-gold" /> Agents only</span>}
           </p>
           <small className="mb-1 hidden text-sm text-charcoal/60 lg:block">
-            {full ? "WEF week, per stay" : "Register to see prices, photos and full details."}
+            {full ? (week ? `${week.n} nights, cleaning, taxes and deposit included` : "WEF week, per stay") : "Register to see prices, photos and full details."}
           </small>
 
           <WhenEditing><label className="mt-3 block text-sm font-bold lg:hidden">WEF rental price<Ed k="price" label="Price" className="mt-1 block w-full py-2" /></label></WhenEditing>
@@ -642,7 +613,7 @@ export default function PropertyDetailPage() {
           </div>
 
           {/* e-mails the vendor from our Gmail (server side) — in place of "Request Book" */}
-          <CheckAvailabilityButton property={property} buttonClassName="inline-flex items-center justify-center gap-2 rounded-full bg-gold font-bold text-charcoal transition hover:bg-[#c7a25c] w-full py-[15px] text-[15px]" />
+          <MainButton hold={hold} property={property} buttonClassName="inline-flex items-center justify-center gap-2 rounded-full bg-gold font-bold text-charcoal transition hover:bg-[#c7a25c] w-full py-[15px] text-[15px]" />
 
           <div className="mt-3.5 grid grid-cols-2 gap-2">
             <AddToDelegationButton property={property} variant="button" className="w-full justify-center whitespace-nowrap px-3 py-3 text-sm" />
@@ -765,18 +736,15 @@ export default function PropertyDetailPage() {
         <div className="grid min-w-0 justify-items-start gap-0.5">
           <span className="max-w-full truncate text-[13px] font-bold text-charcoal">{property.title}</span>
           <span className="truncate text-lg font-extrabold leading-tight tracking-[-0.02em] underline underline-offset-[3px]">
-            {full ? (isPOR(property.price) ? "On request" : property.price) : "Agents only"}
+            {full ? (week ? chf2(week.all) : isPOR(property.price) ? "On request" : property.price) : "Agents only"}
           </span>
           <span className="text-[13px] text-charcoal/60">{CHECK_IN.replace(" 2027", "")} – {CHECK_OUT}</span>
         </div>
         <div className="flex-[0_1_190px]">
-          <CheckAvailabilityButton property={property} floatMessage label="Availability" buttonClassName="inline-flex items-center justify-center gap-2 rounded-full bg-gold font-bold text-charcoal transition hover:bg-[#c7a25c] w-full py-3.5 text-[15px]" />
+          <MainButton hold={hold} property={property} floatMessage label="Availability" buttonClassName="inline-flex items-center justify-center gap-2 rounded-full bg-gold font-bold text-charcoal transition hover:bg-[#c7a25c] w-full py-3.5 text-[15px]" />
         </div>
       </div>
 
-      {lightbox !== null && photos.length > 0 && (
-        <Lightbox photos={photos} start={lightbox} title={property.title} onClose={() => setLightbox(null)} />
-      )}
     </div>
     </InlineProvider>
   );

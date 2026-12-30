@@ -11,7 +11,7 @@ import {
 import { getAllProperties } from "../../services/properties.js";
 import { supabase } from "../../lib/supabase.js";
 import { Link } from "react-router-dom";
-import MyRequests from "../../components/booking/MyRequests.jsx";
+import MyBookings from "../../components/v40/MyBookings.jsx";
 import SpecGrid, { nearbyDistance, congressTravel } from "../../components/SpecGrid.jsx";
 
 export default function AgentBookings({ admin = false }) {
@@ -88,15 +88,8 @@ export default function AgentBookings({ admin = false }) {
       Agent profile not found — please ask the admin to approve your account.</div></div>;
   if (!rows) return <div className="p-8 text-charcoal/50">Loading…</div>;
 
-  return (
-    <div className="p-6 lg:p-8">
-      <h1 className="mb-6 font-serif text-2xl font-bold text-charcoal">
-        {admin ? "All Bookings" : "My Bookings"}
-      </h1>
-      {!admin && <MyRequests agentId={agent?.id} />}
-      {rows.length === 0 ? (
-        <div className="card-luxe p-10 text-center text-charcoal/55">No bookings yet.</div>
-      ) : (
+  /* bookings confirmed directly by the admin (before contracts were made here) stay as they are */
+  const list = rows.length === 0 ? (admin ? <div className="card-luxe p-10 text-center text-charcoal/55">No bookings yet.</div> : null) : (
         <div className="space-y-4">
           {rows.map((b) => (
             <div key={b.id} className="card-luxe overflow-hidden">
@@ -248,7 +241,12 @@ export default function AgentBookings({ admin = false }) {
             </div>
           ))}
         </div>
-      )}
+  );
+  if (!admin) return <MyBookings agentId={agent?.id}>{list && <section className="mt-12"><h2 className="mb-4 text-[21px]">Confirmed bookings</h2>{list}</section>}</MyBookings>;
+  return (
+    <div className="p-6 lg:p-8">
+      <h1 className="mb-6 font-serif text-2xl font-bold text-charcoal">All Bookings</h1>
+      {list}
     </div>
   );
 }

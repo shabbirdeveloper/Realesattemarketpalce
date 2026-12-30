@@ -16,3 +16,8 @@
 | 12 | Are the list prices with or without 3.8% VAT? | offer, invoice | price as listed, no VAT line in the offer |
 | 13 | Real vendor addresses (today one test address) | going live | all mails go to `VENDOR_EMAIL` |
 | 14 | Should agent and client also get an e-mail, and in which words? | phase 6 | agent: bell only |
+| 15 | Is a simple electronic signature enough (legal review), and may Rebook sign for the landlord? | use with real clients | the admin signs for the landlord, the note in BOOKING_WORKFLOW applies |
+| 16 | WEF week: 16 to 22 January (6 nights, design 40) or 16 to 23 January (7 nights, this site)? Which nights do the list prices cover? | dates and totals | 16 to 23 January, 7 nights |
+| 17 | Is the price of a quotation without cleaning, VAT and guest tax? | price terms on the quotation | shown as "not included" |
+
+Answered by design 40: 4 (Reserved = accepted, Booked = both signatures and all invoices paid), 5 (no second deadline), 6 (terms taken word for word), 7 (typed name or photo; legal review open, see 15), 12 (3.8% VAT is added to the rent).

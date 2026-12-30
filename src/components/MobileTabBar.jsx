@@ -5,6 +5,7 @@ import {
   Home, Building2, Heart, UserRound, CalendarCheck, FileText, Inbox,
 } from "lucide-react";
 import { useAuth } from "../context/AuthContext.jsx";
+import { useNotifications } from "./InboxButton.jsx";
 
 /**
  * Mobile bottom navigation (Booking.com style) — phone only.
@@ -12,6 +13,7 @@ import { useAuth } from "../context/AuthContext.jsx";
  */
 export default function MobileTabBar() {
   const { user, role } = useAuth();
+  const fresh = useNotifications().some((n) => !n.read_at) && (role === "agent" || role === "admin");
 
   let tabs;
   if (role === "admin") {
@@ -69,7 +71,7 @@ export default function MobileTabBar() {
                 }`
               }
             >
-              <Icon className={Icon === DelegationIcon ? "-my-0.5 h-6 w-6" : "h-5 w-5"} />
+              <span className="relative"><Icon className={Icon === DelegationIcon ? "-my-0.5 h-6 w-6" : "h-5 w-5"} />{fresh && Icon === UserRound && <i className="absolute -right-1 -top-0.5 h-2.5 w-2.5 rounded-full border-2 border-white bg-[#a33a2a]" title="New messages in your inbox" />}</span>
               {label}
             </NavLink>
           ))}

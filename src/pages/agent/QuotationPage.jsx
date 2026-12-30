@@ -8,6 +8,8 @@ import { Share2 } from "lucide-react";
 import { supabase } from "../../lib/supabase.js";
 import { useAuth } from "../../context/AuthContext.jsx";
 import { displayAddress } from "../../utils/address.js";
+import QuotationPages from "../../components/v40/QuotationPages.jsx";
+import { roomsSum } from "../../utils/bookings.js";
 
 /** Print-ready A4 quotation (use browser "Save as PDF", like the brochures). */
 const letterId = (i) => {
@@ -191,6 +193,7 @@ export default function QuotationPage() {
                 <h2 className="font-serif text-xl font-bold text-charcoal">
                   {(q.quotation_items || []).length} propert{(q.quotation_items || []).length === 1 ? "y" : "ies"} · {nights(d.arrival, d.departure) ?? "—"} nights
                 </h2>
+                {Object.keys(pmap).length > 0 && <p className="mt-0.5 text-sm font-semibold text-charcoal/65">{roomsSum((q.quotation_items || []).map((i) => pmap[i.property_id] || {}))}</p>}
               </div>
               <div className="h-px flex-1 bg-gold/40" />
             </div>
@@ -311,6 +314,7 @@ export default function QuotationPage() {
             Quotation Generated On: {genStamp(q.created_at)}
           </p>
         </div>
+        <QuotationPages q={q} pmap={pmap} />
       </div>
     </div>
   );

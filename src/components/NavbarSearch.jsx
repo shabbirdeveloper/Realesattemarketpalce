@@ -99,6 +99,7 @@ export function SearchResults({ results, q, onClose, footer = null, headerAction
   const [openId, setOpenId] = useState(null); // phones: the row whose details are open
   const [sort, setSort] = useState("match");
   const [f, setF] = useState(NO_FILTER);
+  const [tools, setTools] = useState(false); // phone: sorting and filters are open
   const selected = useSelected();
   const [showSel, setShowSel] = useState(false);
   const inSel = useMemo(() => new Set(selected), [selected]);
@@ -110,7 +111,7 @@ export function SearchResults({ results, q, onClose, footer = null, headerAction
   useEffect(() => { setActiveId(null); setOpenId(null); }, [q]);
   useEffect(() => () => clearTimeout(timer.current), []);
 
-  const on = f.avail || f.beds || f.area;
+  const on = f.avail || f.beds || f.area, setOn = (f.avail ? 1 : 0) + (f.beds ? 1 : 0) + (f.area ? 1 : 0) + (sort !== "match" ? 1 : 0);
   const passed = useMemo(() => (!on ? results : results.filter((p) =>
     (!f.avail || stageGroup(p.stage) === "available") && (!f.beds || Number(p.bedrooms) >= f.beds) && (!f.area || townOf(p) === f.area))), [results, f, on]);
   const sorted = useMemo(() => sortResults(passed, sort), [passed, sort]);
@@ -174,7 +175,7 @@ export function SearchResults({ results, q, onClose, footer = null, headerAction
       {pdfPicker}
       {cat.ui}
       <div className="v35 sr35">
-        <div ref={listRef} className={`sug ${wide ? "duo" : ""} ${canTick ? "cantick" : ""} ${openId ? "opened" : ""}`}
+        <div ref={listRef} className={`sug ${wide ? "duo" : `slim ${tools ? "slimopen" : ""}`} ${canTick ? "cantick" : ""} ${openId ? "opened" : ""}`}
           onPointerMove={(e) => {
             const dx = e.clientX - last.current.x, dy = e.clientY - last.current.y;
             if (Math.abs(dx) + Math.abs(dy) > 3) last.current = { x: e.clientX, y: e.clientY, right: dx > Math.abs(dy) * 0.8 };
@@ -182,17 +183,19 @@ export function SearchResults({ results, q, onClose, footer = null, headerAction
           onPointerLeave={() => clearTimeout(timer.current)}>
           <div className="sugtop">
             <div className="sughead">
-              <span>{on ? `${sorted.length} of ${nm(results.length)}` : nm(results.length)}</span>
+              <span>{on ? (wide ? `${sorted.length} of ${nm(results.length)}` : `${sorted.length} of ${results.length}`) : nm(results.length)}</span>
+              {/* phone and tablet: one short line; sorting and filters open below it */}
+              {!wide && results.length > 1 && <button type="button" className="sugset" aria-expanded={tools} aria-label={`Sort and filter${setOn ? `, ${setOn} on` : ""}`} onClick={(e) => { e.stopPropagation(); setTools(!tools); listRef.current?.scrollTo({ top: 0 }); }}><Ic n="filter" /><b>Sort<u> and filter</u></b>{setOn > 0 && <i>{setOn}</i>}</button>}
               <div className="flex flex-nowrap items-center justify-end gap-1.5">
-                {headerAction}
+                {wide && headerAction}
                 {sorted.length > 1 && (
-                  <button type="button" className="sugall" disabled={!!cat.busy} onClick={allPdf}>
-                    <Ic n="pdf" />{cat.busy ? `PDF… ${cat.busy}` : `One PDF of all ${sorted.length}`}
+                  <button type="button" className="sugall" disabled={!!cat.busy} onClick={allPdf} aria-label={`One PDF of all ${sorted.length}`}>
+                    <Ic n="pdf" />{cat.busy ? `PDF… ${cat.busy}` : wide ? `One PDF of all ${sorted.length}` : "All PDF"}
                   </button>
                 )}
               </div>
             </div>
-            {results.length > 1 && (
+            {results.length > 1 && (wide || tools) && (
               <div className="sugbar">
                 <div className="sugsort" role="group" aria-label="Sort matches">
                   <span className="sgl">Sort</span>
@@ -266,6 +269,7 @@ export function SearchResults({ results, q, onClose, footer = null, headerAction
             <p className="px-4 py-3 text-center text-sm text-[#625d54]">Showing {ROWS} of {sorted.length}. Type more, or use “View all”.</p>
           )}
 
+          {!wide && headerAction && sorted.length > 3 && <div className="sugmorewrap">{headerAction}</div>}
           {canTick && (
             <div className={`sugfoot ${selected.length ? "has" : ""}`}>
               {selected.length ? (

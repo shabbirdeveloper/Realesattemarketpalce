@@ -12,9 +12,9 @@ const readWho = () => { try { return JSON.parse(localStorage.getItem(WHO) || "{}
 const okMob = (v) => /^\+?[\d ()/.-]{7,22}$/.test(v) && v.replace(/\D/g, "").length >= 8 && /^(\+|00)/.test(v.trim());
 const KINDS = ["Any", "Apartment", "Chalet or house", "Studio", "Hotel room", "Whole hotel"];
 
-export default function Enquire({ topic = "Accommodation", message = "", onClose }) {
+export default function Enquire({ topic = "Accommodation", message = "", stay = "Any", town = "Any", onClose }) {
   const w = readWho();
-  const [f, setF] = useState({ t: topic, from: WEEK.from, to: WEEK.to, n: "", budget: "", stay: "Any", town: "Any", msg: message, name: w.name || "", mob: w.mob || "", mail: w.mail || "" });
+  const [f, setF] = useState({ t: topic, from: WEEK.from, to: WEEK.to, n: "", budget: "", stay, town, msg: message, name: w.name || "", mob: w.mob || "", mail: w.mail || "" });
   const [err, setErr] = useState(null); // [field, text]
   const [busy, setBusy] = useState(false);
   const [sent, setSent] = useState(false);
@@ -69,7 +69,7 @@ export default function Enquire({ topic = "Accommodation", message = "", onClose
           <div><label htmlFor="eqP">Budget in CHF <i>optional</i></label><input id="eqP" inputMode="numeric" maxLength={12} value={f.budget} onChange={set("budget")} /></div>
           {acc && (<>
             <div><label htmlFor="eqS">Kind of home</label><select id="eqS" value={f.stay} onChange={set("stay")}>{KINDS.map((t) => <option key={t}>{t}</option>)}</select></div>
-            <div><label htmlFor="eqW">Town</label><select id="eqW" value={f.town} onChange={set("town")}><option>Any</option>{TOWNS.map((t) => <option key={t}>{t}</option>)}</select></div>
+            <div><label htmlFor="eqW">Town</label><select id="eqW" value={f.town} onChange={set("town")}><option>Any</option>{[...TOWNS, ...(town !== "Any" && !TOWNS.includes(town) ? [town] : [])].map((t) => <option key={t}>{t}</option>)}</select></div>
           </>)}
         </div>
         <label htmlFor="eqM">Your message</label>
@@ -91,6 +91,6 @@ export default function Enquire({ topic = "Accommodation", message = "", onClose
 export function useEnquire() {
   const [req, setReq] = useState(null);
   const close = useCallback(() => setReq(null), []);
-  const enquire = useCallback((topic, message = "") => setReq({ topic, message }), []);
-  return { enquire, ui: req ? <Enquire topic={req.topic} message={req.message} onClose={close} /> : null };
+  const enquire = useCallback((topic, message = "", more = {}) => setReq({ topic, message, more }), []);
+  return { enquire, ui: req ? <Enquire topic={req.topic} message={req.message} {...req.more} onClose={close} /> : null };
 }

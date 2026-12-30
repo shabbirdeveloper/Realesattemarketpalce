@@ -5,6 +5,8 @@ import { cdn } from "../../config/cloudinary.js";
 import { chf } from "../../services/booking.js";
 import { offerSettings, adminRequests, automationState, cancelRequest, closeRequest, makeOffer, retryEvent, setExpiry } from "../../services/bookingRequests.js";
 import { listPrice, notSetUp, requestError, hoursText, timeLeft } from "../../utils/requests.js";
+import { listAllBookings } from "../../services/bookings.js";
+import { STATES, stateOf } from "../../utils/bookings.js";
 import OfferSettings, { HoursField } from "../../components/booking/OfferSettings.jsx";
 import { Countdown, FIELD, GOLD, LINE, StatusPill, Timeline, day, moment, nights, useServerNow } from "../../components/booking/parts.jsx";
 
@@ -50,7 +52,7 @@ function OfferForm({ r, hours, onSend, onBack, busy }) {
   );
 }
 
-function Row({ r, now, hours, act, busy }) {
+function Row({ r, now, hours, act, busy, state }) {
   const [form, setForm] = useState(""), [until, setUntil] = useState("");
   const late = r.status === "offered" && new Date(r.offer_expires_at) <= now, can = ["pending", "awaiting_vendor", "review", "expired", "unavailable"].includes(r.status) && new Date(r.check_in) > new Date();
   const go = async (fn, text) => { if (await act(r.id, fn, text)) setForm(""); };
@@ -63,6 +65,7 @@ function Row({ r, now, hours, act, busy }) {
             {r.properties?.slug ? <Link to={`/property/${r.properties.slug}`} className="font-bold underline-offset-2 hover:underline">{r.property_title}</Link> : <b>{r.property_title}</b>}
             {r.properties?.vendor_code && <span className="rounded bg-charcoal px-1.5 py-0.5 text-[10px] font-bold text-white">{r.properties.vendor_code}</span>}
             <StatusPill status={r.status} late={late} />
+            {["conf", "signed", "booked"].includes(state) && <span className={`rounded-full border px-2.5 py-0.5 text-xs font-bold ${state === "booked" ? "border-[#bfdccd] bg-[#e6f2ec] text-[#14573a]" : "border-[#e3d1a8] bg-[#f3ead7] text-[#5f4717]"}`}>{STATES[state].o}</span>}
           </div>
           <p className="mt-0.5 text-sm text-charcoal/70">{day(r.check_in)} to {day(r.check_out)} · {nights(r)} nights{r.guests ? ` · ${r.guests} guests` : ""}</p>
           <p className="text-sm text-charcoal/70">{r.agents?.name}{r.delegations?.name ? ` · ${r.delegations.name}` : ""} · <span className="text-charcoal/50">{r.reference}, {moment(r.created_at)}</span></p>
@@ -85,10 +88,11 @@ function Row({ r, now, hours, act, busy }) {
       )}
       {!form && (
         <div className="mt-3 flex flex-wrap items-center gap-2">
+          <Link to={`/booking/${r.id}${state === "signed" ? "/contract" : ""}`} className={state === "signed" ? GOLD : LINE}>{state === "signed" ? "Sign the contract" : "Open booking"}</Link>
           {can && <button type="button" disabled={busy} className={r.status === "review" ? GOLD : LINE} onClick={() => setForm("offer")}>{r.status === "expired" ? "Offer again" : "Make offer"}</button>}
           {["pending", "awaiting_vendor", "review"].includes(r.status) && <button type="button" disabled={busy} className={LINE} onClick={() => { const n = window.prompt("Not available. Note for the agent (optional):"); if (n !== null) go(() => closeRequest(r.id, n), "The agent was told."); }}>Not available</button>}
           {r.status === "offered" && !late && <button type="button" disabled={busy} className={LINE} onClick={() => setForm("time")}>Change end time</button>}
-          {["pending", "awaiting_vendor", "review", "offered", "accepted"].includes(r.status) && <button type="button" disabled={busy} className="px-2 py-2 text-sm font-semibold text-charcoal/55 underline underline-offset-2 hover:text-red-600"
+          {["pending", "awaiting_vendor", "review", "offered", "accepted"].includes(r.status) && !["signed", "booked"].includes(state) && <button type="button" disabled={busy} className="px-2 py-2 text-sm font-semibold text-charcoal/55 underline underline-offset-2 hover:text-red-600"
             onClick={() => window.confirm(r.status === "accepted" ? "Cancel this reservation? The dates become free again." : "Cancel this request?") && go(() => cancelRequest(r.id), "Cancelled.")}>{r.status === "accepted" ? "Cancel reservation" : "Cancel"}</button>}
           <Timeline log={r.booking_request_log} />
         </div>
@@ -99,9 +103,9 @@ function Row({ r, now, hours, act, busy }) {
 
 /** Admin: every booking request from the first mail to the reservation. */
 export default function AdminBookingRequests() {
-  const [rows, setRows] = useState(null), [auto, setAuto] = useState(null), [tab, setTab] = useState(""), [err, setErr] = useState(""), [msg, setMsg] = useState(null), [busy, setBusy] = useState(false), [cfg, setCfg] = useState(null), [sets, setSets] = useState(false);
+  const [rows, setRows] = useState(null), [auto, setAuto] = useState(null), [tab, setTab] = useState(""), [err, setErr] = useState(""), [msg, setMsg] = useState(null), [busy, setBusy] = useState(false), [cfg, setCfg] = useState(null), [sets, setSets] = useState(false), [docs, setDocs] = useState(new Map());
   const load = useCallback(async () => {
-    try { setRows(await adminRequests()); setErr(""); automationState().then(setAuto).catch(() => {}); }
+    try { setRows(await adminRequests()); setErr(""); automationState().then(setAuto).catch(() => {}); listAllBookings().then((x) => setDocs(new Map(x.map((b) => [b.id, b])))).catch(() => {}); }
     catch (e) { setRows((r) => r || []); setErr(notSetUp(e) ? "setup" : "The requests could not be loaded."); }
   }, []);
   useEffect(() => { load(); const t = setInterval(() => { if (!document.hidden) load(); }, 30000); return () => clearInterval(t); }, [load]);
@@ -118,6 +122,7 @@ export default function AdminBookingRequests() {
     await load(); setBusy(false); return ok;
   };
   const oldest = auto?.waiting[0], stuck = oldest && Date.now() - new Date(oldest.created_at) > 15 * 6e4;
+  const toSign = [...docs.values()].filter((b) => stateOf(b, now) === "signed");
   const ref = (id) => rows.find((r) => r.id === id);
   const tokens = (auto?.ai || []).reduce((n, a) => n + a.tokens_in + a.tokens_out, 0);
   return (
@@ -129,6 +134,7 @@ export default function AdminBookingRequests() {
       {sets && <section className="mt-4 rounded-[24px] border border-[#e0dbd0] bg-[#fcfbf7] p-5"><OfferSettings onHours={setCfg} /></section>}
       {err && <p role="alert" className="mt-4 font-semibold text-red-600">{err}</p>}
       {msg && <p role="status" className={`mt-4 rounded-2xl px-4 py-3 text-sm font-semibold ${msg.bad ? "bg-red-50 text-red-700" : "bg-emerald-50 text-emerald-800"}`}>{msg.text}</p>}
+      {toSign.length > 0 && <div className="mt-4 rounded-2xl border border-gold bg-[#fdf8ea] px-4 py-3 text-sm"><b>{toSign.length === 1 ? "1 contract waits" : `${toSign.length} contracts wait`} for your signature.</b> {toSign.map((b) => <Link key={b.id} to={`/booking/${b.id}/contract`} className="mr-3 inline-block font-semibold text-[#765920] underline underline-offset-2">{b.property_title}</Link>)}</div>}
       {stuck && <p className="mt-4 rounded-2xl bg-[#fdf3dc] px-4 py-3 text-sm text-[#6b4e12]"><b>{auto.waiting.length} automatic step{auto.waiting.length === 1 ? " is" : "s are"} waiting for {timeLeft(Date.now() - new Date(oldest.created_at))}.</b> {oldest.last_error ? `Last answer: ${oldest.last_error}` : "The timer that sends and reads the mails does not seem to run."}</p>}
       {auto?.failed.length > 0 && (
         <section className="mt-4 rounded-2xl bg-red-50 p-4 text-sm" aria-label="Failed steps">
@@ -141,7 +147,7 @@ export default function AdminBookingRequests() {
       <div className="mt-5 flex gap-2 overflow-x-auto pb-1" role="group" aria-label="Show">
         {TABS.map(([k, label]) => <button key={k} type="button" aria-pressed={cur === k} onClick={() => setTab(k)} className={`min-h-[42px] shrink-0 rounded-full border px-4 text-sm font-semibold ${cur === k ? "border-charcoal bg-charcoal text-white" : "border-[#b5ad9d] bg-[#fcfbf7]"}`}>{label} <span className={`tabular-nums ${cur === k ? "text-white/70" : "text-charcoal/50"}`}>{count[k]}</span></button>)}
       </div>
-      {list.length ? <ul className="mt-4 space-y-3">{list.map((r) => <Row key={r.id} r={r} now={now} act={act} busy={busy} hours={cfg?.perAgent?.[r.agent_id] || cfg?.hours || 48} />)}</ul>
+      {list.length ? <ul className="mt-4 space-y-3">{list.map((r) => <Row key={r.id} r={r} state={docs.has(r.id) ? stateOf(docs.get(r.id), now) : ""} now={now} act={act} busy={busy} hours={cfg?.perAgent?.[r.agent_id] || cfg?.hours || 48} />)}</ul>
         : <p className="mt-6 text-charcoal/60">Nothing here at the moment.</p>}
       {auto && <p className="mt-8 text-sm text-charcoal/55">AI, last 30 days: {auto.ai.length ? `${auto.ai.length >= 1000 ? "1000+" : auto.ai.length} call${auto.ai.length === 1 ? "" : "s"}, ${auto.ai.filter((a) => !a.ok).length} failed, ${tokens.toLocaleString("en-US")} tokens` : "not used. Without an AI key every reply waits here for you."}</p>}
     </div>

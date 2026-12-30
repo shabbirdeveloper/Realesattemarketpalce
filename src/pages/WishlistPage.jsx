@@ -9,10 +9,19 @@ import { useProperties } from "../hooks/useProperties.js";
 import { useSaved } from "../context/SavedContext.jsx";
 import { useAuth } from "../context/AuthContext.jsx";
 import { usePdfFormat } from "../components/PdfFormatPicker.jsx";
+import { STAGE } from "../components/StageBadge.jsx";
+import { useFullAccess } from "../components/AgentLock.jsx";
+import Ic from "../components/v35/Ic.jsx";
+import SwapSheet from "../components/v40/SwapSheet.jsx";
+import { useToast } from "../context/ToastContext.jsx";
+import { holdFor, useMyBookings } from "../hooks/useMyBookings.js";
+import { isFree } from "../utils/homes.js";
+import { swapList } from "../utils/planNeed.js";
 
 export default function WishlistPage() {
   const { properties, loading } = useProperties();
-  const { saved } = useSaved();
+  const { saved, toggleSaved } = useSaved(), { full } = useFullAccess(), toast = useToast(), mine = useMyBookings(), [swap, setSwap] = useState(null);
+  const gone = (p) => !isFree(p) && !holdFor(mine, p.id);
   const { role } = useAuth();
   const navigate = useNavigate();
   const [pdfBusy, setPdfBusy] = useState("");
@@ -49,6 +58,7 @@ export default function WishlistPage() {
   return (
     <>
       {pdfPicker}
+      {swap && <SwapSheet old={swap} full={full} list={swapList(properties, swap, saved)} onClose={() => setSwap(null)} onPick={(p) => { toggleSaved(swap.id); toggleSaved(p.id); setSwap(null); toast.success(`Swapped for ${p.title}`); }} />}
       <section className="border-b border-charcoal/[0.06] bg-cloud">
         <div className="container-luxe py-14 text-center">
           <span className="eyebrow">Your Collection</span>
@@ -107,7 +117,8 @@ export default function WishlistPage() {
           <div className="grid grid-cols-1 gap-7 sm:grid-cols-2 lg:grid-cols-3">
             {wishlisted.map((p, i) => (
               <Reveal key={p.id} delay={(i % 3) * 80}>
-                <PropertyCard property={p} />
+                {gone(p) && <div className="v35"><div className="gonebar mb-3 !mt-0"><span>{STAGE[p.stage]?.label || "Taken"}, not available</span><button type="button" className="vbtn gold" onClick={() => setSwap(p)}><Ic n="swap" />Swap</button></div></div>}
+                <div className={gone(p) ? "opacity-[.34] saturate-[.25]" : ""}><PropertyCard property={p} /></div>
                 <div className="mt-3 grid grid-cols-2 gap-2">
                   <AddToDelegationButton property={p} variant="button"
                     className="w-full justify-center whitespace-nowrap px-3 text-sm" />

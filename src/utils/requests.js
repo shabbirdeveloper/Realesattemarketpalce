@@ -29,7 +29,8 @@ export const listPrice = (weekly, a, b) => (Number(weekly) > 0 ? Math.round((Num
 const TEXT = {
   NOT_ALLOWED: "You are not allowed to do this.", NOT_FOUND: "This property is no longer offered.", BAD_DATES: "Please check the dates. They must be in the future.",
   NOT_APPROVED: "Your proposal has to be approved first.", DUPLICATE: "You already have an open request for this property on these dates.", TAKEN: "These dates have just been taken.",
-  RATE_LIMITED: "Too many requests in the last hour. Please try again later.", NOT_OPEN: "This offer is no longer open.", ASK_ADMIN: "The dates are already reserved. Please contact Rebook to cancel.",
+  RATE_LIMITED: "Too many requests in the last hour. Please try again later.", NOT_OPEN: "This is no longer open. Please reload the page.", ASK_ADMIN: "The dates are already reserved. Please contact Rebook to cancel.",
+  SIGNED: "The contract is signed. It can no longer be withdrawn or changed.", BAD_NAME: "Please check the name.", BAD_EMAIL: "Please check the email address.", BAD_IMAGE: "This picture could not be used. Please choose a JPG or PNG.", CHANGED: "The contract has changed after the first signature. Please contact Rebook.",
   BAD_PRICE: "Please check the price.", BAD_VALUE: "Please check the values.", BAD_STATUS: "The status has changed in the meantime. Please reload.",
 };
 export const requestError = (e) => {

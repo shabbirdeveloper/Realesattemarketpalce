@@ -1,7 +1,13 @@
 import { EVENT_DATES } from "../../config/event.js";
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
-import { Plus, Users, Calendar, X, Trash2, UserRound } from "lucide-react";
+import { X } from "lucide-react";
+import Ic from "../../components/v35/Ic.jsx";
+import { Tip } from "../../components/v40/bits.jsx";
+import { Flag } from "../../components/v40/Flag.jsx";
+import { useProperties } from "../../hooks/useProperties.js";
+import { longDay } from "../../utils/homes.js";
+import { roomsSum } from "../../utils/bookings.js";
 import { useAuth } from "../../context/AuthContext.jsx";
 import { useToast } from "../../context/ToastContext.jsx";
 import { listDelegations, createDelegation, deleteDelegation } from "../../services/booking.js";
@@ -14,8 +20,7 @@ const empty = {
 };
 
 import { ACTIVE_LOCATIONS } from "../../config/locations.js";
-import { COUNTRIES, flagUrl } from "../../config/countries.js";
-import SpecGrid from "../../components/SpecGrid.jsx";
+import { COUNTRIES } from "../../config/countries.js";
 export { ACTIVE_LOCATIONS };
 
 const ACCOM_PREFS = [
@@ -30,6 +35,7 @@ const ACCOM_PREFS = [
 export default function AgentDelegations() {
   const { agent, loading: authLoading } = useAuth();
   const toast = useToast();
+  const { properties } = useProperties(), byId = useMemo(() => new Map(properties.map((p) => [p.id, p])), [properties]);
   const [rows, setRows] = useState([]);
   const [loading, setLoading] = useState(true);
   const [open, setOpen] = useState(false);
@@ -105,77 +111,42 @@ export default function AgentDelegations() {
   };
 
   return (
-    <div className="p-6 lg:p-8">
-      <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <h1 className="font-serif text-2xl font-bold text-charcoal">My Delegations</h1>
-          <p className="text-sm text-charcoal/55">Group bookings for your clients and events.</p>
-        </div>
-        <button onClick={() => setOpen(true)} className="btn-gold w-full justify-center sm:w-auto">
-          <Plus className="h-4 w-4" /> New Delegation
-        </button>
+    <div className="v35 mx-auto w-full max-w-[1288px] px-5 md:px-6 vpage">
+      <p className="veyebrow">Your account</p>
+      <div className="vsec-head">
+        <div><h1>Delegations<Tip text="One delegation for each client or country: its homes, the proposal, the offers and the documents are all inside." /></h1><span className="vcount">Group bookings for your clients and events.</span></div>
+        <button type="button" onClick={() => setOpen(true)} className="vbtn gold dadd"><Ic n="plus" />New delegation</button>
       </div>
+      <Link className="nband" to="/agent/planner"><Ic n="ask" /><span><b>Write what the delegation needs</b><small>For example 1 x 2-bedroom and 3 x 3-bedroom, 15 minutes walk. You get a calculated proposal.</small></span><Ic n="right" /></Link>
 
       {loading ? (
-        <p className="text-charcoal/50">Loading…</p>
+        <p className="vcount">Loading…</p>
       ) : rows.length === 0 ? (
-        <div className="card-luxe p-10 text-center text-charcoal/55">
-          No delegations yet. Create your first one to start selecting properties.
-        </div>
+        <div className="vempty"><p>No delegations yet. Create one for each client or country.</p><button type="button" className="vbtn gold" onClick={() => setOpen(true)}>New delegation</button></div>
       ) : (
-        <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
+        <div className="dgrid">
           {rows.map((d) => {
-            const selected = (d.delegation_items || []).filter((i) => i.status === "selected").length;
-            const booked = (d.delegation_items || []).filter((i) => i.status === "booked").length;
+            const items = (d.delegation_items || []).filter((i) => i.status === "selected"), booked = (d.delegation_items || []).filter((i) => i.status === "booked").length;
+            const homes = [...new Set((d.delegation_items || []).filter((i) => i.status !== "removed").map((i) => i.property_id))].map((id) => byId.get(id)).filter(Boolean);
+            const fact = (t, v) => <span><small>{t}</small><b className={v ? "" : "none"}>{v || "To add"}</b></span>;
             return (
-              <Link key={d.id} to={`/agent/delegations/${d.id}`}
-                className="card-luxe group relative overflow-hidden p-5 transition hover:-translate-y-0.5 hover:shadow-card">
-                <div className="absolute inset-x-0 top-0 h-1 bg-gradient-to-r from-gold via-gold/40 to-transparent" />
-                <div className="flex items-start justify-between gap-2">
-                  <div className="flex items-center gap-3">
-                    {flagUrl(d.country) ? (
-                      <img src={flagUrl(d.country)} alt={d.country}
-                        className="h-11 w-11 shrink-0 rounded-full object-cover shadow-inner ring-1 ring-charcoal/10" />
-                    ) : (
-                      <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-cloud font-serif text-lg font-bold text-gold shadow-inner ring-1 ring-gold/20">
-                        {(d.name || "D").trim()[0].toUpperCase()}
-                      </span>
-                    )}
-                    <div>
-                      <h3 className="font-serif text-lg font-bold capitalize leading-tight text-charcoal group-hover:text-gold">{d.name}</h3>
-                      {d.country && <p className="text-xs font-semibold capitalize text-charcoal/50">{d.country}</p>}
-                    </div>
-                  </div>
-                </div>
-                <div className="mt-4 divide-y divide-charcoal/[0.07] border-t border-charcoal/[0.07] text-sm">
-                  {d.client_name && (
-                    <div className="flex items-center justify-between gap-2 py-2.5">
-                      <span className="flex items-center gap-2 font-medium text-charcoal/80">
-                        <UserRound className="h-4 w-4 text-gold" /> {d.client_name}
-                      </span>
-                      <span className="text-[9px] font-bold uppercase tracking-[0.22em] text-charcoal/40">Client</span>
-                    </div>
-                  )}
-                </div>
-                <SpecGrid
-                  className="mt-3"
-                  rows={[[
-                    d.arrival && { label: "Check-in", icon: Calendar, value: d.arrival },
-                    d.departure && { label: "Check-out", icon: Calendar, value: d.departure },
-                    d.total_guests && { label: "Guests", icon: Users, value: d.total_guests },
-                  ]]}
-                />
-                <div className="mt-3 flex gap-2 text-xs font-bold">
-                  <span className="rounded-full bg-cloud px-3.5 py-1.5 text-charcoal/70">{selected} selected</span>
-                </div>
-              </Link>
+              <div key={d.id} className="relative">
+                <Link to={`/agent/delegations/${d.id}`} className="dcard">
+                  <span className="dtop"><Flag d={d} /><span><strong>{d.name}</strong><small>{d.country || "Country to add"}</small></span></span>
+                  <span className="dline"><Ic n="guests" /><b className={d.client_name ? "" : "none"}>{d.client_name || "To add"}</b><small>Client</small></span>
+                  <span className="dfacts">{fact("Check-in", d.arrival && longDay(d.arrival).replace(/([A-Z][a-z]{2})[a-z]*/, "$1"))}{fact("Check-out", d.departure && longDay(d.departure).replace(/([A-Z][a-z]{2})[a-z]*/, "$1"))}{fact("Guests", d.total_guests)}</span>
+                  <span className={`dsel ${items.length ? "on" : ""}`}>{items.length} selected{booked > 0 ? ` · ${booked} booked` : ""}</span>
+                  {homes.length > 0 && <span className="drooms">{roomsSum(homes)}</span>}
+                </Link>
+                <button type="button" className="vx ddel" onClick={(e) => remove(e, d)} aria-label={`Delete ${d.name}`} title="Delete this delegation"><Ic n="bin" /></button>
+              </div>
             );
           })}
         </div>
       )}
 
       {open && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-charcoal/50 p-4">
+        <div className="fixed inset-0 z-[70] flex items-center justify-center bg-charcoal/50 p-4">
           <form onSubmit={save} className="max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-2xl bg-white p-6 shadow-lift">
             <div className="mb-4 flex items-center justify-between">
               <h2 className="font-serif text-xl font-bold text-charcoal">New Delegation</h2>

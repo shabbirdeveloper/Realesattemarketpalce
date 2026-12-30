@@ -7,7 +7,7 @@ export default function SiteFooter() {
   const links = !user || role === "vendor" ? [] : [
     ["/accommodations", "Accommodations"], ["/concierge", "VIP Concierge"], ["/events", "Events"], ["/calendar", "Calendar"], ["/guides", "Guides"], ["/contact", "Contact"],
     ...(role === "admin" ? [["/admin/delegations", "Delegations"], ["/admin/bookings", "Bookings"], ["/admin/proposals", "Proposals"]]
-      : role === "agent" ? [["/agent/delegations", "Delegations"], ["/agent/bookings", "Bookings"], ["/agent/quotations", "Quotations"]] : []),
+      : role === "agent" ? [["/agent/delegations", "Delegations"], ["/inbox", "Inbox"], ["/agent/bookings", "Bookings"], ["/agent/quotations", "Quotations"]] : []),
     ["/wishlist", "Wishlist"],
   ];
   return (

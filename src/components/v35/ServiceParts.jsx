@@ -24,7 +24,7 @@ export const ServiceCard = ({ s, onAsk }) => (
 );
 
 export const SERVICE_LINKS = [
-  ["/accommodations", "bed", "Accommodations", "By town and kind"],
+  ["/accommodations", "bed", "Accommodations", "By town and size"],
   ["/concierge", "hand", "VIP Concierge", "Drivers, chefs, security"],
   ["/events", "guests", "Events", "Host, speak, be seen"],
   ["/calendar", "cal", "Calendar", "What’s on that week"],

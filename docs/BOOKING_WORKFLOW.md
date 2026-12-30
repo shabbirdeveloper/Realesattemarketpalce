@@ -71,3 +71,13 @@ Every open status can also be cancelled. `move_request()` is the only code that 
 - The vendor is not told automatically that an offer was accepted.
 - After acceptance the contract is still prepared by hand (phase 7).
 - If the mail server accepts a mail and the database is unreachable in the same second, the mail is sent once more with the same message id.
+
+## Contract, signatures, invoices (fix35, design 40)
+1. The agent accepts the offer: the property is reserved and the contract `C-…` is issued with its amounts.
+2. The agent signs (typed name, or photo of a signature). From here nobody can withdraw, also not the admin.
+3. The admin signs for the landlord: the contract is frozen, `INV-…` and, if there is a deposit, `DEP-…` are issued.
+4. The admin marks each invoice as paid when the money is in the account. No payment is taken on the website.
+
+Pages: `/agent/bookings`, `/booking/:id` (tabs `info`, `contract`), `/inbox`, admin: `/admin/booking-requests`.
+A signature here is a simple electronic signature (name, account, time, fingerprint of the contract), not a qualified one (QES).
+Texts and amounts: `src/utils/bookings.js`. Terms of the client, word for word: `src/data/contractTerms.js`.

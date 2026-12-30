@@ -18,7 +18,7 @@ export async function listDelegations(agentId) {
   need();
   const { data, error } = await supabase
     .from("delegations")
-    .select("*, delegation_items(id,status)")
+    .select("*, delegation_items(id,status,property_id)")
     .eq("agent_id", agentId)
     .order("created_at", { ascending: false });
   if (error) throw error;

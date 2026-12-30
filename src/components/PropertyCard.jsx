@@ -1,3 +1,5 @@
+import { holdFor, useMyBookings } from "../hooks/useMyBookings.js";
+import { WEEK_NIGHTS, chf, rentOf } from "../utils/homes.js";
 import { SHAPES } from "./PropertyIcons.jsx";
 import { ensuiteText, floorFact } from "../utils/rooms.js";
 import DelegationIcon from "./DelegationIcon.jsx";
@@ -110,7 +112,8 @@ function MoreMenu({ property, isAdmin }) {
   );
 }
 
-export default function PropertyCard({ property, variant = "grid", stage = null }) {
+/** plain: without its own frame (inside a booking). stay: the booked dates instead of price and week. */
+export default function PropertyCard({ property, variant = "grid", stage = null, plain = false, stay = "" }) {
   const { isSaved, toggleSaved } = useSaved();
   const { full } = useFullAccess();
   const { role } = useAuth();
@@ -120,7 +123,9 @@ export default function PropertyCard({ property, variant = "grid", stage = null 
   const saved = isSaved(property.id);
   const list = variant === "list";
   const p = property;
-  const floor = floorFact(p);
+  const floor = floorFact(p), rent = rentOf(p), free = !["reserved", "sold", "booked"].includes(p.stage);
+  // "Hotel Europe, Executive Suite with 1 Bedroom" shows the hotel first and the suite below it
+  const cut = (p.title || "").length > 24 ? p.title.indexOf(", ") : -1, name = cut > 3 ? p.title.slice(0, cut) : p.title || "", unit = cut > 3 ? p.title.slice(cut + 2) : "";
   const commercial = COMMERCIAL.includes(p.propertyType);
   const n = (v) => (Number(v) > 0 ? Number(v) : 0);
   const congress = nearbyDistance(p.nearbyPlaces, "congress") || p.distanceFromCityCenter;
@@ -142,7 +147,7 @@ export default function PropertyCard({ property, variant = "grid", stage = null 
        [ICON.bath, n(p.bathrooms), n(p.bathrooms) === 1 ? "Bathroom" : "Bathrooms", ensuiteText(p)],
        [ICON.guests, n(p.maxGuests ?? p.bedrooms), n(p.maxGuests ?? p.bedrooms) === 1 ? "Guest" : "Guests"]];
   const noFacts = !commercial && !n(p.bedrooms) && !n(p.bathrooms);
-  const canBook = !["reserved", "sold", "booked"].includes(p.stage) && role !== "vendor";
+  const hold = holdFor(useMyBookings(), p.id), canBook = !hold && !["reserved", "sold", "booked"].includes(p.stage) && role !== "vendor";
 
   const pdf = async (e) => {
     e.preventDefault();
@@ -159,7 +164,7 @@ export default function PropertyCard({ property, variant = "grid", stage = null 
   );
 
   const photo = (
-    <div className={`relative rounded-[20px] bg-[#e7e2d7] ${list ? "aspect-[4/3] sm:aspect-auto sm:w-[340px] sm:shrink-0" : "aspect-[429/408]"}`}>
+    <div className={`relative rounded-[20px] bg-[#e7e2d7] ${list ? `aspect-[4/3] sm:shrink-0 ${plain ? "sm:w-[280px] sm:self-start" : "sm:aspect-auto sm:w-[340px]"}` : "aspect-[429/408]"}`}>
       <Link to={`/property/${p.slug}`} className="block h-full overflow-hidden rounded-[20px]" tabIndex={-1} aria-hidden="true">
         {p.gallery?.[0] && (
           <img src={imgUrl(p.gallery[0], 800)} alt="" loading="lazy" className="h-full w-full object-cover transition-transform duration-700 group-hover:scale-[1.03]" />
@@ -168,7 +173,7 @@ export default function PropertyCard({ property, variant = "grid", stage = null 
 
       {/* status (+ Rare find, admin Edit) */}
       <div data-tags className="absolute left-3 top-3 flex flex-col items-start gap-1.5">
-        {p.stage && <StageBadge stage={p.stage} />}
+        {p.stage && <StageBadge stage={p.stage} id={p.id} />}
         {p.rareFind && (
           <span title="Rare find! This place is usually booked"
             className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-full bg-[#fcfbf7] px-2.5 py-1 text-[12px] font-bold text-[#5f4717] shadow-soft">
@@ -198,7 +203,7 @@ export default function PropertyCard({ property, variant = "grid", stage = null 
       )}
 
       {/* Book · Delegation · PDF · More */}
-      <div className="absolute bottom-2.5 right-2.5 flex items-center gap-2">
+      {!plain && <div className="absolute bottom-2.5 right-2.5 flex items-center gap-2">
         {canBook && (
           <AddToDelegationButton property={p} variant="custom" requestBook label={`Request booking: ${p.title}`}
             className="h-11 rounded-full bg-gold px-[18px] text-[15px] font-bold text-charcoal shadow-[0_3px_14px_#0003] transition hover:bg-[#c7a25c]">
@@ -216,29 +221,25 @@ export default function PropertyCard({ property, variant = "grid", stage = null 
           </button>
         )}
         <MoreMenu property={p} isAdmin={isAdmin} />
-      </div>
+      </div>}
     </div>
   );
 
   const body = (
     <div className={`flex min-w-0 flex-1 flex-col px-2 ${list ? "pt-5 sm:pl-6 sm:pt-2" : "pt-5"}`}>
-      <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
-        <Link to={`/property/${p.slug}`} className="min-w-0 font-heading text-[21px] font-bold leading-[1.25] tracking-[-0.01em] text-charcoal hover:underline">
-          {p.title}
-          {p.vendorCode && (
-            <span title={`Vendor code: ${p.vendorCode}`}
-              className="ml-2 inline-block rounded-md bg-charcoal px-1.5 py-0.5 align-[3px] font-sans text-[10px] font-bold uppercase tracking-wide text-white">
-              {p.vendorCode}
-            </span>
-          )}
-        </Link>
-        <span className="text-[16.5px] font-semibold text-[#765920]">{DATES}</span>
-      </div>
-      <p className="mt-1.5 truncate text-[16.5px] text-[#4b4740]">{sub}</p>
+      {/* design 40: the name has the first row for itself, then the address beside price, dates and nights */}
+      <div className="v35"><div className="cbig !pt-0"><div className="chead">
+        <strong title={p.title} style={{ "--n": name.length }}><Link to={`/property/${p.slug}`} className="hover:underline">{name}</Link></strong>
+        <span className="crow2">
+          <span className="caddr">{unit && <b className="cunit">{unit}</b>}{p.vendorCode && <span title={`Vendor code: ${p.vendorCode}`} className="mr-2 inline-block rounded-md bg-charcoal px-1.5 py-0.5 align-[2px] text-[10px] font-bold uppercase tracking-wide text-white">{p.vendorCode}</span>}{sub}</span>
+          <span className="cside">
+            {!stay && full && free && (rent ? <span className="cpr"><b>{chf(rent)}</b></span> : <span className="cpr none">Price on request</span>)}
+            {(free || stay) && <span className="dates">{stay || DATES}</span>}
+            {!stay && full && free && rent && <span className="cnt">{WEEK_NIGHTS} nights + VAT</span>}
+          </span>
+        </span>
+      </div></div></div>
       {p.notice && <p className="mt-1.5 text-[14.5px] font-semibold text-[#8f5a0a]">{p.notice}</p>}
-      {full && p.price && (
-        <p className="mt-1 text-[15px] font-bold text-charcoal">{/on request/i.test(p.price) ? "Price on request" : p.price}</p>
-      )}
 
       {noFacts ? (
         <p className="mt-[18px] border-t border-[#e0dbd0] pt-[18px] text-[16.5px] text-[#4b4740]">Bedrooms, bathrooms and dates to come</p>
@@ -292,7 +293,7 @@ export default function PropertyCard({ property, variant = "grid", stage = null 
 
   return (
     <article
-      className={`group relative flex h-full rounded-[26px] border border-[#e0dbd0] bg-[#fcfbf7] p-3 pb-5 shadow-[0_1px_2px_#281e0a0a,0_8px_24px_-14px_#281e0a2e] transition hover:shadow-[0_1px_2px_#281e0a0a,0_18px_40px_-16px_#281e0a40] ${
+      className={`group relative flex ${plain ? "" : "h-full"} ${plain ? "" : "rounded-[26px] border border-[#e0dbd0] bg-[#fcfbf7] p-3 pb-5 shadow-[0_1px_2px_#281e0a0a,0_8px_24px_-14px_#281e0a2e] transition hover:shadow-[0_1px_2px_#281e0a0a,0_18px_40px_-16px_#281e0a40]"} ${
         list ? "flex-col sm:flex-row" : "flex-col"}`}
     >
       {pdfPicker}

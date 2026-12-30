@@ -71,7 +71,7 @@ function pill(name, text, side) {
   return el;
 }
 
-export default function PropertyLocationMap({ property, mapQuery }) {
+export default function PropertyLocationMap({ property, mapQuery, compact = false }) {
   const { isAdmin } = useAuth();
   const box = useRef(null);
   const map = useRef(null);
@@ -169,7 +169,7 @@ export default function PropertyLocationMap({ property, mapQuery }) {
     const show = chosen ? [chosen] : rows.filter((r) => FIRST.includes(r.id));
     const all = [home.at, ...show.flatMap((r) => r.line)];
     const b = all.reduce((x, p) => x.extend(p), new L.LngLatBounds(home.at, home.at));
-    const wide = box.current.clientWidth > 760;
+    const wide = !compact && box.current.clientWidth > 760;
     // room for the names: each on the side away from the property, its own name above it when a line goes south
     const sideOf = (r) => (r.at[0] >= home.at[0] - 0.0005 ? "right" : "left");
     const onLeft = show.some((r) => sideOf(r) === "left"), onRight = show.some((r) => sideOf(r) === "right");
@@ -252,7 +252,7 @@ export default function PropertyLocationMap({ property, mapQuery }) {
   const route = chosen && `https://www.google.com/maps/dir/?api=1&origin=${encodeURIComponent(mapQuery)}&destination=${chosen.at[1]},${chosen.at[0]}&travelmode=${chosen.walk && chosen.walk <= 20 ? "walking" : "driving"}`;
 
   return (
-    <div className="rb-map mt-[18px]">
+    <div className={`rb-map ${compact ? "compact" : "mt-[18px]"}`}>
       <div className="rb-map-stage">
         {broken ? (
           <iframe title={`Map of ${mapQuery}`} className="absolute inset-0 h-full w-full border-0" loading="lazy" referrerPolicy="no-referrer"
@@ -269,7 +269,7 @@ export default function PropertyLocationMap({ property, mapQuery }) {
         )}
       </div>
 
-      <div className="rb-map-panel">
+      {!compact && <div className="rb-map-panel">
         {move ? (
           <div className="p-4">
             <b className="block text-[17px]">Set the exact point</b>
@@ -332,8 +332,8 @@ export default function PropertyLocationMap({ property, mapQuery }) {
             )}
           </>
         )}
-      </div>
-      <p className="mt-2 text-xs text-[#6f6a5f] md:absolute md:-bottom-7 md:left-1 md:mt-0">Distances and times are approximate. Map © swisstopo, roads © OpenStreetMap contributors.</p>
+      </div>}
+      <p className={`mt-2 text-xs text-[#6f6a5f] ${compact ? "" : "md:absolute md:-bottom-7 md:left-1 md:mt-0"}`}>Distances and times are approximate. Map © swisstopo, roads © OpenStreetMap contributors.</p>
     </div>
   );
 }

@@ -1,3 +1,5 @@
+import { weekAmounts } from "../v40/PropertyFacts.jsx";
+import { usePhotos } from "../v40/PhotoViewer.jsx";
 import { ensuiteText, floorFact } from "../../utils/rooms.js";
 import DelegationIcon from "../DelegationIcon.jsx";
 import { useEffect, useState } from "react";
@@ -61,6 +63,7 @@ export default function PropertyPeek({ property, onOpen, tick = null }) {
   const [rec, setRec] = useState(() => full_.get(property.slug) || null);
   const [i, setI] = useState(0);
   const [copied, setCopied] = useState(false);
+  const { view, ui: photoUi } = usePhotos();
 
   // the list only carries the first photo: load the rest once the row has been looked at for a moment
   useEffect(() => {
@@ -83,7 +86,7 @@ export default function PropertyPeek({ property, onOpen, tick = null }) {
   const n = photos.length;
   const cur = photos[n ? i % n : 0];
   const go = (d) => setI((x) => (x + d + n) % n);
-  const pr = full ? priceParts(p) : null;
+  const pr = full ? priceParts(p) : null, wk = full ? weekAmounts(p) : null;
   const stage = p.stage || "available";
   const lift = hasLift(p), park = hasParking(p);
   const extra = addressExtra(displayAddress(p.address || "", isAdmin), p.title, "") || p.location;
@@ -118,12 +121,12 @@ export default function PropertyPeek({ property, onOpen, tick = null }) {
 
   return (
     <div className="pkin">
-      {pdfPicker}
+      {pdfPicker}{photoUi}
       <div className="pkscroll" tabIndex={-1}>
         <div className="pktop">
           <div className="pkpic">
-            {cur && <img src={imgUrl(cur, 800)} alt={`${p.title}, ${imgLabel(cur) || "photo"} ${(i % n) + 1} of ${n}`} />}
-            <StageBadge stage={stage} className="absolute left-2.5 top-2.5" />
+            {cur && <button type="button" className="pkopen" onClick={() => view({ property: { ...p, gallery: photos }, start: i % n })} aria-label={`Open the photos of ${p.title}`}><img src={imgUrl(cur, 800)} alt={`${p.title}, ${imgLabel(cur) || "photo"} ${(i % n) + 1} of ${n}`} /></button>}
+            <StageBadge stage={stage} id={p.id} className="absolute left-2.5 top-2.5" />
             {n > 1 && (
               <>
                 <button type="button" className="pkn prev" onClick={() => go(-1)} aria-label="Previous photo"><Ic n="left" /></button>
@@ -160,9 +163,11 @@ export default function PropertyPeek({ property, onOpen, tick = null }) {
               {!full ? <p className="pkno"><Ic n="lock" />Prices are shown to registered agents.</p> : pr ? (
                 <dl className="pkprice">
                   <div><dt>Rent, {WEEK_NIGHTS} nights</dt><dd>{chf(pr.rent)}</dd></div>
-                  <div><dt>VAT {VAT}% on the rent</dt><dd>{chf(pr.vat)}</dd></div>
-                  <div><dt>Deposit {DEPOSIT}%, refundable</dt><dd>{chf(pr.dep)}</dd></div>
-                  <div className="pktot"><dt>Total</dt><dd>{chf(pr.total)}</dd></div>
+                  <div><dt>Cleaning, once per stay</dt><dd>{chf(wk.clean)}</dd></div>
+                  <div><dt>VAT {VAT}% on the rent</dt><dd>{chf(wk.vat)}</dd></div>
+                  <div><dt>Visitor’s tax, {wk.ppl} guests</dt><dd>{chf(wk.tax)}</dd></div>
+                  <div><dt>Deposit {DEPOSIT}%, refundable</dt><dd>{chf(wk.dep)}</dd></div>
+                  <div className="pktot"><dt>Total</dt><dd>{chf(wk.all)}</dd></div>
                 </dl>
               ) : <p className="pkno">Price on request. VAT {VAT}% and a refundable deposit of {DEPOSIT}% are added to it.</p>}
             </Sec>

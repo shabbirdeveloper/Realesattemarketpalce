@@ -13,6 +13,10 @@ import { supabase, isSupabaseConfigured } from "./lib/supabase.js";
 import HomePage from "./pages/HomePage.jsx";
 import ListingsPage from "./pages/ListingsPage.jsx";
 import PropertyDetailPage from "./pages/PropertyDetailPage.jsx";
+const BookingPage = lazy(() => import("./pages/BookingPage.jsx"));
+const InboxPage = lazy(() => import("./pages/InboxPage.jsx"));
+const StaysPage = lazy(() => import("./pages/services/StaysPage.jsx"));
+const PlannerPage = lazy(() => import("./pages/agent/PlannerPage.jsx"));
 const AgentsPage = lazy(() => import("./pages/AgentsPage.jsx"));
 const AgentProfilePage = lazy(() => import("./pages/AgentProfilePage.jsx"));
 const AboutPage = lazy(() => import("./pages/AboutPage.jsx"));
@@ -123,7 +127,7 @@ export default function App() {
     pathname.startsWith("/admin") ||
     pathname === "/agent" ||
     (pathname.startsWith("/agent/") &&
-      !/^\/agent\/(delegations|bookings|quotations)/.test(pathname)) ||
+      !/^\/agent\/(delegations|bookings|quotations|planner)/.test(pathname)) ||
     pathname === "/account" ||
     pathname.startsWith("/account/") ||
     pathname.startsWith("/customer/");
@@ -152,6 +156,7 @@ export default function App() {
               <Route path="/about" element={<AboutPage />} />
               <Route path="/contact" element={<ContactPage />} />
               <Route path="/accommodations" element={<AccommodationsPage />} />
+              <Route path="/accommodations/:town/:size" element={<StaysPage />} />
               <Route path="/concierge" element={<ConciergePage />} />
               <Route path="/events" element={<EventsPage />} />
               <Route path="/calendar" element={<CalendarPage />} />
@@ -240,11 +245,16 @@ export default function App() {
 
               {/* Agent workspace inside the MAIN website layout */}
               <Route path="/agent/delegations" element={
-                <RequireRole role="agent"><div className="container-luxe py-6"><AgentDelegations /></div></RequireRole>} />
+                <RequireRole role="agent"><AgentDelegations /></RequireRole>} />
+              <Route path="/agent/planner" element={<RequireRole role="agent"><PlannerPage /></RequireRole>} />
               <Route path="/agent/delegations/:id" element={
                 <RequireRole role="agent"><div className="container-luxe py-6"><AgentDelegationDetail /></div></RequireRole>} />
               <Route path="/agent/bookings" element={
-                <RequireRole role="agent"><div className="container-luxe py-6"><AgentBookings /></div></RequireRole>} />
+                <RequireRole role="agent"><AgentBookings /></RequireRole>} />
+              {/* one booking (agent = client side, admin = landlord side) and the inbox */}
+              <Route path="/booking/:id" element={<BookingPage />} />
+              <Route path="/booking/:id/:tab" element={<BookingPage />} />
+              <Route path="/inbox" element={<InboxPage />} />
               <Route path="/agent/quotations" element={
                 <RequireRole role="agent"><div className="container-luxe py-6"><AgentQuotations /></div></RequireRole>} />
 

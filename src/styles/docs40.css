@@ -1,0 +1,375 @@
+.pd { position: relative; overflow: hidden; background: #f3f0e9; color: #1a1a1a; font: 400 13px/1.5 Figtree, Arial, sans-serif; letter-spacing: 0; text-align: left; box-sizing: border-box }
+.pd * { box-sizing: border-box }
+.pd.por { width: 794px; height: 1123px }
+.pd.land { width: 1123px; height: 794px }
+.pd.dk { background: #1a1a1a; color: #fff }
+.pd p, .pd h1, .pd h2, .pd h3, .pd h4, .pd dl, .pd dd, .pd ul, .pd li { margin: 0; padding: 0 }
+.pd ul { list-style: none }
+.pd h1, .pd h2, .pd h3, .pd h4, .pd .nums b, .pd .pbig b, .pd .boxes b, .pd .stats b, .pd .ototal strong, .pd .sum .tot strong, .pd .orow .no, .pd .onm b, .pd .pbrand { font-family: Montserrat, Arial, sans-serif; font-weight: 800; letter-spacing: -.02em }
+.pd .eye, .pd dt { display: block; font-size: 10px; font-weight: 700; letter-spacing: .14em; text-transform: uppercase; color: #8a6420 }
+.pd .eye.soft { color: #d9c9a6; font-weight: 600; margin-top: 6px }
+.pd .rule { display: block; width: 48px; height: 3px; border-radius: 2px; background: #b8924a; margin: 18px 0 }
+.pd em { font-style: normal; color: #9a9384 }
+.pd .mut { color: #6b665c; font-size: 11px; line-height: 1.5 }
+.pd b { font-weight: 700 }
+.pd .ph { position: absolute; background: #d8d2c5 center / cover no-repeat }
+.pd .card, .pd .pan, .pd .qblk, .pd .bank, .pd .orow { background: #fff; border: 1px solid #e7e1d5 }
+.pf { position: absolute; left: 0; right: 0; bottom: 0; height: 40px; display: flex; align-items: center; justify-content: space-between; padding: 0 56px; font-size: 8.5px; color: #8a8478 }
+.pf.d { background: #141414; color: #8d8778 }
+.pf b { font-weight: 700 }
+.pd .psoon { color: #6b665c; font-size: 14px; font-weight: 500 }
+.pd.dk .psoon { color: #d9c9a6 }
+.pd .shade { position: absolute; inset: 0; background: linear-gradient(180deg, rgba(20,18,15,.35) 0%, rgba(20,18,15,.45) 30%, rgba(20,18,15,.84) 68%, rgba(20,18,15,.95) 100%) }
+.pd .pbrand { position: absolute; left: 64px; top: 52px; display: flex; align-items: center; gap: 12px; color: #fff; font-size: 22px }
+.pd.land .pbrand { left: 60px; top: 44px }
+.pd .pmark { width: 42px; height: 42px; border-radius: 13px; background: #1a1a1a; display: grid; place-items: center }
+.pd .pmark svg { width: 20px; fill: #b8924a }
+.pd .pbrand span span { color: #d4ad62 }
+.pd .cin { position: absolute; left: 64px; right: 64px; bottom: 84px; color: #fff }
+.pd.land .cin { left: 60px; right: 300px; bottom: 70px }
+.pd .cin h1 { font-size: 62px; line-height: 1.04; color: #fff; margin-top: 12px }
+.pd.land .cin h1 { font-size: 56px }
+.pd .plead, .pd .tagl { font-size: 18px; color: #ece7dc; font-weight: 500 }
+.pd .cgrid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px 24px; margin-top: 26px; padding: 22px 24px; border-radius: 18px; background: rgba(255,255,255,.08); border: 1px solid rgba(255,255,255,.18) }
+.pd .cgrid dt { color: #d9c9a6 }
+.pd .cgrid dd { font-size: 15px; color: #fff; font-weight: 600; margin-top: 4px; overflow-wrap: anywhere }
+.pd .cgrid em { color: #a9a191; font-weight: 500 }
+.pd .qno { margin-top: 22px; font-size: 10px; letter-spacing: .12em; text-transform: uppercase; color: #cfc4ae; font-weight: 600 }
+.pd .pbadge { display: inline-block; margin-top: 12px; padding: 7px 14px; border-radius: 99px; background: #b8924a; color: #1a1a1a; font-size: 10px; font-weight: 800; letter-spacing: .1em; text-transform: uppercase }
+.pd .boxes { display: flex; gap: 12px; margin-top: 26px }
+.pd .boxes div { min-width: 116px; padding: 16px 20px; border-radius: 16px; background: rgba(255,255,255,.1); border: 1px solid rgba(255,255,255,.22) }
+.pd .boxes b { display: block; font-size: 32px; line-height: 1 }
+.pd .boxes span { display: block; margin-top: 6px; font-size: 10px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; color: #d9c9a6 }
+.pd.ov, .pd.quo, .pd.gtc { padding: 56px 56px 0 }
+.pd.land.ov, .pd.land.quo, .pd.land.gtc { padding: 44px 60px 0 }
+.pd .ptag { position: absolute; right: 56px; top: 62px; font-size: 9.5px; color: #8a8478; letter-spacing: .12em; text-transform: uppercase; font-weight: 700 }
+.pd.land .ptag { right: 60px; top: 50px }
+.pd.ov h2, .pd.quo h2, .pd.gtc h2 { font-size: 38px; line-height: 1.1 }
+.pd.ov h2 small { font-size: 16px; color: #8a8478; font-weight: 700 }
+.pd .pnote { font-size: 11px; color: #6b665c; margin: 8px 0 18px; max-width: 640px; line-height: 1.5 }
+.pd .ohead, .pd .orow { display: grid; grid-template-columns: 24px 70px minmax(0, 1fr) 34px 38px 44px 58px 64px 74px; align-items: center; column-gap: 8px; padding: 0 12px 0 10px }
+.pd.land .ohead, .pd.land .orow { grid-template-columns: 30px 92px minmax(0, 1fr) 50px 54px 58px 82px 90px 96px; column-gap: 10px }
+.pd .ohead { font-size: 8.5px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; color: #8a8478; padding-bottom: 2px }
+.pd .ohead span:nth-child(n+4), .pd .orow > span:not(.no) { text-align: center }
+.pd .ohead span:last-child { text-align: right }
+.pd .ogrp { display: flex; align-items: baseline; justify-content: space-between; margin-top: 16px }
+.pd .ogrp h3 { font-size: 17px }
+.pd .ogrp span { font-size: 9.5px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; color: #8a6420 }
+.pd .orow { height: 74px; margin-top: 8px; border-radius: 16px }
+.pd.land .orow { height: 68px }
+.pd .orow .no { font-size: 14px; color: #b8924a }
+.pd .orow .th { height: 50px; border-radius: 10px; background: #d8d2c5 center / cover no-repeat }
+.pd .onm { min-width: 0 }
+.pd .onm b { display: block; font-size: 14px; line-height: 1.25; overflow: hidden; text-overflow: ellipsis; white-space: nowrap }
+.pd .onm small { display: block; font-size: 10px; color: #6b665c; margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis }
+.pd .orow > span { font-size: 13px; font-weight: 700 }
+.pd .orow > span:nth-child(7), .pd .orow > span:nth-child(8) { font-size: 11.5px; font-weight: 600 }
+.pd .orow > .amt { justify-self: end; padding: 5px 10px; border-radius: 99px; background: #f5ead3; color: #8a6420; font-size: 9.5px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase }
+.pd .ototal { position: absolute; left: 56px; right: 56px; bottom: 70px; display: flex; align-items: center; justify-content: space-between; gap: 20px; padding: 20px 26px; border-radius: 18px; background: #1a1a1a; color: #fff }
+.pd.land .ototal { left: 60px; right: 60px; bottom: 62px }
+.pd .ototal b { display: block; font-size: 10px; letter-spacing: .12em; text-transform: uppercase }
+.pd .ototal small { display: block; font-size: 10px; color: #cfc4ae; margin-top: 3px }
+.pd .ototal strong { font-size: 24px; color: #e9cf98; white-space: nowrap }
+.pd.prop .ph { left: 48px; right: 48px; top: 48px; height: 560px; border-radius: 24px }
+.pd.land.prop .ph { left: 470px; right: 44px; top: 44px; bottom: 84px; height: auto }
+.pd.prop .pan { position: absolute; left: 48px; right: 48px; top: 626px; bottom: 62px; padding: 28px 34px; border-radius: 24px }
+.pd.land.prop .pan { left: 44px; right: auto; top: 44px; bottom: 84px; width: 408px; padding: 30px 32px }
+.pd.prop h2 { font-size: 32px; line-height: 1.12; margin-top: 10px }
+.pd.land.prop h2 { font-size: 28px }
+.pd .nums, .pd .pbig { display: flex; gap: 10px }
+.pd .nums div, .pd .pbig div { min-width: 104px; padding: 10px 16px; border-radius: 14px; background: #f6f2ea }
+.pd .nums b, .pd .pbig b { display: block; font-size: 24px; line-height: 1.1 }
+.pd .nums span, .pd .pbig span { display: block; margin-top: 2px; font-size: 9.5px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; color: #6b665c }
+.pd .dgrid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 14px 28px; margin-top: 20px }
+.pd.land .dgrid2 { grid-template-columns: 1fr; gap: 12px }
+.pd .dgrid2 dd { font-size: 13px; font-weight: 600; margin-top: 3px }
+.pd .amtrow { position: absolute; left: 34px; right: 34px; bottom: 22px; display: flex; align-items: center; justify-content: space-between; padding-top: 14px; border-top: 1px solid #ece6da }
+.pd.land .amtrow { left: 32px; right: 32px }
+.pd .amtrow strong { padding: 8px 14px; border-radius: 99px; background: #f5ead3; color: #8a6420; font-size: 11px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase }
+.pd .qtot { display: flex; gap: 10px; margin-top: 4px }
+.pd .qtot > div { flex: 1; padding: 11px 18px 13px; border-radius: 16px; background: #fff; border: 1px solid #e7e1d5 }
+.pd .qtot b { display: block; font: 800 24px/1.3 Montserrat, Arial, sans-serif; letter-spacing: -.02em; white-space: nowrap }
+.pd .qtot b small { margin-left: 6px; font: 600 10px/1.3 Figtree, Arial, sans-serif; letter-spacing: 0; color: #8a6420 }
+.pd .qtot span { font-size: 9.5px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; color: #6b665c }
+.pd .qcols { display: grid; grid-template-columns: 1fr 1fr; gap: 26px 34px; margin-top: 30px; align-items: start }
+.pd.land .qcols { grid-template-columns: 236px minmax(0, 1fr) 330px; grid-template-rows: auto 1fr; gap: 24px 32px; margin-top: 26px }
+.pd .qwho, .pd .qven { display: grid; gap: 22px; align-content: start }
+.pd.land .qwho { grid-column: 1; grid-row: 1 / 3 }
+.pd.land .qven { grid-column: 2; grid-row: 1 }
+.pd.quo h3 { font-size: 20px; line-height: 1.28; margin: 4px 0 7px }
+.pd .qwho p:not(.eye), .pd .qven p:not(.eye) { font-size: 13.5px; line-height: 1.65; color: #3d3a34; overflow-wrap: anywhere }
+.pd .bank { border-radius: 20px; padding: 22px 26px 24px }
+.pd.por .qcols .bank, .pd.por .sum { grid-column: 1 / -1 }
+.pd.land .qcols .bank { grid-column: 2; grid-row: 2 }
+.pd .bank dl { display: grid; gap: 10px; margin-top: 12px }
+.pd .bank dl div { display: grid; grid-template-columns: 122px minmax(0, 1fr); gap: 10px }
+.pd .bank dl dt { font-size: 12px; line-height: 1.5; letter-spacing: 0; text-transform: none; color: #6b665c; font-weight: 500 }
+.pd .bank dd { font-size: 13px; line-height: 1.5; font-weight: 500 }
+.pd .bank dd b { font-weight: 700 }
+.pd .nw { white-space: nowrap }
+.pd .sum { border-radius: 20px; background: #1a1a1a; color: #fff; padding: 24px 26px 26px }
+.pd.land .sum { grid-column: 3; grid-row: 1 / 3 }
+.pd .sum .ln { display: flex; justify-content: space-between; align-items: center; gap: 14px; padding: 10px 0; border-bottom: 1px solid #3a3733; font-size: 13px; line-height: 1.4; font-weight: 600 }
+.pd .sum .ln small { display: block; margin-top: 1px; font-size: 10.5px; font-weight: 500; color: #b9b0a0 }
+.pd .sum .ln b { white-space: nowrap; font-size: 13.5px }
+.pd .sum .ln .req { color: #e0a24e; font-size: 12px }
+.pd .sum .tot { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 16px 0 6px }
+.pd .sum .tot span { font-size: 10px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase }
+.pd .sum .tot strong { font-size: 24px; color: #e9cf98; white-space: nowrap }
+.pd .sum .eye { color: #c9a96b }
+.pd .sum .mut { color: #cfc7b8; margin-top: 6px; font-size: 11px; line-height: 1.55 }
+.pd .snts > div + div { margin-top: 16px; padding-top: 16px; border-top: 1px solid #3a3733 }
+.pd.por .snts { display: grid; grid-template-columns: 1fr 1fr; gap: 28px }
+.pd.por .snts > div + div { margin: 0; padding: 0; border: 0 }
+.pd.por .snts > div:first-child .mut { margin-top: 0 }
+.pd.por .qcols .bank dl { grid-template-columns: 1fr 1fr; gap: 10px 28px }
+.pd.por .qcols .bank dl div { grid-template-columns: 108px minmax(0, 1fr) }
+.pd.tight .sum .ln { padding: 6px 0; font-size: 12px; gap: 10px }
+.pd.tight .sum .ln > span { flex: 1; display: flex; justify-content: space-between; align-items: center; gap: 10px }
+.pd.tight .sum .ln small { font-size: 10px; margin: 0 }
+.pd.tight .sum .ln b { min-width: 62px; text-align: right; font-size: 12px }
+.pd.tight .sum .ln .req { font-size: 11px }
+.pd.tight .sum { padding: 20px 24px }
+.pd.tight .snts > div + div { margin-top: 10px; padding-top: 10px }
+.pd.land.tight .qcols { grid-template-columns: 196px minmax(0, 1fr) 404px; gap: 24px 24px }
+.pd.land.tight .qcols .bank { padding: 20px 18px }
+.pd.land.tight .qcols .bank dl div { grid-template-columns: 104px minmax(0, 1fr); gap: 8px }
+.pd .ototal em { display: block; margin-top: 3px; font-style: normal; font-size: 13px; font-weight: 700; color: #fff }
+.pd .stot { display: flex; align-items: center; gap: 14px; margin-top: 10px; padding: 11px 18px 14px; border-radius: 14px; background: #1a1a1a; color: #fff; font-size: 12px }
+.pd .stot b { font: 800 12.5px/1.4 Montserrat, Arial, sans-serif }
+.pd .stot span { flex: 1; font-weight: 600; color: #e9dfca }
+.pd .stot strong { font: 800 14px/1.4 Montserrat, Arial, sans-serif; color: #e9cf98; white-space: nowrap }
+.pd.por.ov .ptag, .pd.por.quo .ptag, .pd.por.gtc .ptag { top: 32px }
+.pd .cl { display: block }
+.pd .cin .eye:not(.soft) { color: #e9cf98 }
+.pd .pan .eye.soft { color: #8a8478 }
+.pf span { line-height: 1.5 }
+.pd .gref { position: absolute; right: 60px; bottom: 58px; font-size: 8.5px; color: #8a8478 }
+.pd.por .gref { right: auto; left: 56px; bottom: 46px }
+.pd.slim .qtot > div { padding: 7px 16px 8px }
+.pd.slim .qtot b { font-size: 19px }
+.pd.slim .qcols { margin-top: 18px; gap: 16px 26px }
+.pd.slim .qwho, .pd.slim .qven { gap: 12px }
+.pd.quo.slim h3 { font-size: 16px; margin: 2px 0 4px }
+.pd.slim .qwho p:not(.eye), .pd.slim .qven p:not(.eye) { font-size: 12px; line-height: 1.5 }
+.pd.slim .qcols .bank { padding: 16px 20px }
+.pd.slim .bank dl { gap: 6px 20px }
+.pd.slim .bank dl dt, .pd.slim .bank dd { font-size: 11.5px }
+.pd.mini .sum { padding: 14px 20px }
+.pd.mini .sum .ln { padding: 3px 0; font-size: 11px }
+.pd.mini .sum .tot { padding: 8px 0 2px }
+.pd.mini .sum .tot strong { font-size: 19px }
+.pd.mini .sum .mut { font-size: 10px; margin-top: 3px }
+.pd.gtc h2 { font-size: 32px; margin: 6px 0 14px }
+.pd .bank.brow { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px 20px; padding: 14px 20px; border-radius: 16px }
+.pd.land .bank.brow { grid-template-columns: 1.55fr .5fr 1.6fr 1fr 1.05fr 1.2fr }
+.pd .bank.brow dd small { display: block; font-size: 9.5px; font-weight: 500; color: #6b665c }
+.pd .bank.brow dt { font-size: 8.5px }
+.pd .bank.brow dd { font-size: 11px; margin-top: 2px }
+.pd .terms { column-count: 2; column-gap: 30px; margin-top: 18px; font-size: 9.6px; line-height: 1.45; color: #3d3a34 }
+.pd.land .terms { column-count: 3; column-gap: 28px; font-size: 10px; margin-top: 18px }
+.pd .terms section { break-inside: avoid-column; padding-bottom: 9px }
+.pd .terms h4 { font-size: 11.5px; letter-spacing: -.01em; padding-bottom: 4px; margin-bottom: 4px; border-bottom: 1px solid #e2dbcd }
+.pd .terms p + p { margin-top: 3px }
+.pd .terms b { color: #8a6420 }
+.pd .sign { position: absolute; left: 56px; right: 56px; bottom: 64px; display: grid; grid-template-columns: 1fr 1fr; gap: 40px }
+.pd.land .sign { left: 60px; right: 330px; bottom: 56px }
+.pd .sign i { display: block; height: 1.5px; background: #1a1a1a; margin-bottom: 6px }
+.pd .sign span { display: block; font-size: 10.5px; font-weight: 600 }
+.pd .sign small { display: block; font-size: 9px; color: #6b665c }
+.pd.glance .ph { left: 48px; right: 48px; top: 48px; height: 430px; border-radius: 24px }
+.pd.land.glance .ph { left: 44px; right: auto; top: 44px; bottom: 84px; width: 520px; height: auto }
+.pd.glance .pan { position: absolute; left: 48px; right: 48px; top: 496px; bottom: 62px; padding: 28px 34px; border-radius: 24px }
+.pd.land.glance .pan { left: 584px; right: 44px; top: 44px; bottom: 84px; padding: 30px 32px }
+.pd.glance h2, .pd.cong h2 { font-size: 30px; line-height: 1.12; margin-top: 8px }
+.pd .about { margin-top: 14px; font-size: 12.5px; line-height: 1.6; color: #3d3a34 }
+.pd .glist { margin-top: 10px }
+.pd .glist li { display: flex; justify-content: space-between; gap: 16px; padding: 8px 0; border-bottom: 1px solid #ece6da; font-size: 13px; font-weight: 600 }
+.pd .glist li span::before { content: "✓  "; color: #b8924a }
+.pd .glist small { font-size: 9px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; color: #8a8478; align-self: center; white-space: nowrap }
+.pd.prooms { display: flex; flex-direction: column; gap: 22px; padding: 48px 48px 62px }
+.pd.land.prooms { flex-direction: row; padding: 44px 44px 84px }
+.pd .proom { position: relative; flex: 1; display: flex; flex-direction: column; gap: 12px; min-height: 0 }
+.pd .proom .ph { position: relative; flex: 1; border-radius: 22px }
+.pd .proom .cap { padding: 0 4px }
+.pd .proom h3 { font-size: 20px; margin-top: 2px }
+.pd .proom .cap p:not(.eye) { font-size: 12.5px; color: #4b4740; margin-top: 2px }
+.pd.cong .pan { position: absolute; left: 48px; right: 48px; top: 48px; height: 400px; padding: 28px 34px; border-radius: 24px }
+.pd.land.cong .pan { right: auto; top: 44px; left: 44px; width: 420px; height: auto; bottom: 84px; padding: 30px 32px }
+.pd .pmap { position: absolute; left: 48px; right: 48px; top: 466px; bottom: 62px; overflow: hidden; border-radius: 24px }
+.pd.land .pmap { left: 488px; right: 44px; top: 44px; bottom: 84px }
+.pd .pmap svg { display: block; width: 100%; height: 100% }
+.pd .stats { display: grid; grid-template-columns: 1fr 1fr; gap: 10px }
+.pd.land .stats { grid-template-columns: 1fr }
+.pd .stats li { display: flex; gap: 12px; align-items: baseline; padding: 12px 14px; border-radius: 14px; background: #f6f2ea }
+.pd .stats b { font-size: 26px; line-height: 1; min-width: 64px }
+.pd .stats b small { font-family: Figtree, Arial, sans-serif; font-weight: 600; font-size: 11px; color: #6b665c; margin-left: 3px; letter-spacing: 0 }
+.pd .stats span { font-size: 11.5px; color: #3d3a34 }
+.pd .stats em { display: block; font-style: normal; font-size: 9px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; color: #8a6420 }
+.pd.cong .mut { margin-top: 12px }
+.pd .cin h1, .pd.ov h2, .pd.quo h2, .pd.gtc h2, .pd.prop h2, .pd.glance h2, .pd.cong h2, .pd .proom h3, .pd .qblk h3, .pd .ogrp h3 { line-height: 1.28 }
+.pd .rule { margin-top: 12px }
+.pd .nums b, .pd .pbig b, .pd .boxes b, .pd .stats b { line-height: 1.3 }
+.pd .onm b { line-height: 1.5; overflow: visible }
+.pd .glist li { line-height: 1.5; padding: 6px 0 }
+.pd .pbadge, .pd .orow > .amt, .pd .amtrow strong { line-height: 1.45 }
+.pd .ototal strong, .pd .sum .tot strong { line-height: 1.3 }
+.pd .rule { margin-top: 14px }
+.pd .onm small { overflow: visible; line-height: 1.5 }
+.pd .pbadge { padding: 7px 14px }
+.pd .orow > .amt { padding: 5px 10px }
+.pd .amtrow strong { padding: 8px 14px }
+.pd.lett, .pd.sch, .pd.itin, .pd.inv, .pd.slip { padding: 118px 56px 0 }
+.pd.land.lett, .pd.land.sch, .pd.land.itin, .pd.land.inv, .pd.land.slip { padding: 100px 60px 0 }
+.pd .pbrand.dkb { color: #1a1a1a; top: 46px; left: 56px; font-size: 20px }
+.pd.land .pbrand.dkb { left: 60px; top: 38px }
+.pd .pbrand.dkb .pmark { width: 36px; height: 36px; border-radius: 11px }
+.pd.lett h2, .pd.sch h2, .pd.itin h2, .pd.inv h2, .pd.slip h2 { font-size: 34px; line-height: 1.25 }
+.pd h2 small { font-size: 14px; color: #8a8478; font-weight: 700 }
+.pd .ptag { top: 58px }
+.pd.land .ptag { top: 50px }
+.pd .dfx { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px 22px; padding: 16px 20px; border-radius: 16px; background: #fff; border: 1px solid #e7e1d5 }
+.pd.land .dfx { grid-template-columns: repeat(4, minmax(0, 1fr)) }
+.pd .dfx dd { font-size: 12.5px; font-weight: 600; margin-top: 3px; line-height: 1.4 }
+.pd .ltxt { margin-top: 18px; font-size: 12.5px; line-height: 1.65; color: #2c2a26 }
+.pd .ltxt p + p { margin-top: 10px }
+.pd.land .ltxt { margin-top: 14px; font-size: 12px }
+.pd .ltab { margin-top: 16px; border-radius: 16px; overflow: hidden; border: 1px solid #e7e1d5; background: #fff }
+.pd .ltab > div { display: grid; grid-template-columns: 150px 1fr; gap: 16px; padding: 10px 18px; border-top: 1px solid #efe9de; font-size: 12px; line-height: 1.5 }
+.pd .ltab > div:first-child { border-top: 0 }
+.pd .ltab .lh { background: #1a1a1a; color: #e9cf98; font-size: 9px; font-weight: 700; letter-spacing: .14em; text-transform: uppercase; padding: 9px 18px }
+.pd .lsig { margin-top: 26px; width: 260px; display: grid; gap: 3px }
+.pd .lsig i { display: block; height: 1.5px; background: #1a1a1a; margin-bottom: 6px }
+.pd .lsig small { color: #6b665c; font-size: 10.5px }
+.pd.land .lsig { position: absolute; right: 60px; bottom: 70px; margin: 0 }
+.pd .lenc { position: absolute; left: 56px; right: 56px; bottom: 66px; padding: 14px 20px; border-radius: 14px; background: #1a1a1a; color: #fff }
+.pd .lenc .eye { color: #d9c9a6 }
+.pd .lenc ol { margin: 6px 0 0; padding-left: 18px; font-size: 11.5px; line-height: 1.7 }
+.pd.land .lenc { left: 60px; right: 400px; bottom: 56px }
+.pd.land.lett .ltab > div { padding: 7px 18px }
+.pd.land.lett .ltxt p + p { margin-top: 6px }
+.pd .sh, .pd .sprow, .pd .srm { display: grid; grid-template-columns: 210px minmax(0, 1fr) 90px; gap: 14px; align-items: center }
+.pd.land .sh, .pd.land .sprow, .pd.land .srm { grid-template-columns: 300px minmax(0, 1fr) 110px }
+.pd .sh { margin-top: 18px; padding: 9px 18px; border-radius: 12px; background: #1a1a1a; color: #e9cf98; font-size: 9px; font-weight: 700; letter-spacing: .14em; text-transform: uppercase }
+.pd .sh span:last-child, .pd .sprow .amt { text-align: right; justify-self: end }
+.pd .sp { margin-top: 8px; border-radius: 14px; background: #fff; border: 1px solid #e7e1d5; overflow: hidden }
+.pd .sprow { padding: 9px 18px; background: #f6f2ea; font-size: 12px }
+.pd .sprow b { font: 800 13.5px Montserrat, Arial, sans-serif; letter-spacing: -.01em }
+.pd .sprow .amt { padding: 4px 10px; border-radius: 99px; background: #f5ead3; color: #8a6420; font-size: 9.5px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; line-height: 1.45 }
+.pd .srm { padding: 6px 18px 6px 34px; border-top: 1px solid #f0ebe1; font-size: 11.5px; color: #3d3a34 }
+.pd .srm b { color: #1a1a1a }
+.pd .sbad { color: #9a3412; font-weight: 700 }
+.pd .snote { margin-top: 14px; max-width: 620px }
+.pd .itl { margin-top: 18px; display: grid; gap: 8px }
+.pd .itl li { display: grid; grid-template-columns: 96px minmax(0, 1fr); gap: 18px; align-items: center; padding: 12px 18px; border-radius: 14px; background: #fff; border: 1px solid #e7e1d5 }
+.pd.land .itl li { padding: 9px 18px }
+.pd .itl li.in, .pd .itl li.out { background: #1a1a1a; border-color: #1a1a1a; color: #fff }
+.pd .itl li.in small, .pd .itl li.out small, .pd .itl li.in .itx > span, .pd .itl li.out .itx > span { color: #d9c9a6 }
+.pd .itd { display: grid; line-height: 1.25 }
+.pd .itd b { font: 800 26px Montserrat, Arial, sans-serif; color: #b8924a; line-height: 1.3 }
+.pd .itd small { font-size: 10px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; color: #8a8478 }
+.pd .itx { display: grid; gap: 1px; line-height: 1.45 }
+.pd .itx b { font: 800 14px Montserrat, Arial, sans-serif }
+.pd .itx > span { font-size: 12px; color: #3d3a34 }
+.pd .itx small { font-size: 10.5px; color: #8a8478 }
+.pd .itp { margin-top: 16px; padding: 14px 20px; border-radius: 14px; background: #f6f2ea; display: grid; gap: 5px }
+.pd .itp div { display: flex; gap: 12px; font-size: 11.5px }
+.pd .itp div b { min-width: 170px }
+.pd .ivt { margin-top: 18px; border-radius: 16px; overflow: hidden; background: #fff; border: 1px solid #e7e1d5 }
+.pd .ivt > div { display: grid; grid-template-columns: 40px minmax(0, 1fr) 120px; gap: 14px; align-items: center; padding: 12px 18px; border-top: 1px solid #efe9de }
+.pd .ivt > div:first-child { border-top: 0 }
+.pd .ivh { background: #1a1a1a; color: #e9cf98; font-size: 9px; font-weight: 700; letter-spacing: .14em; text-transform: uppercase; padding: 9px 18px !important }
+.pd .ivt span:last-child { text-align: right; justify-self: end }
+.pd .ivt .no { font: 800 15px Montserrat, Arial, sans-serif; color: #b8924a }
+.pd .ivt b { display: block; font-size: 13px }
+.pd .ivt small { display: block; font-size: 11px; color: #6b665c; line-height: 1.5; margin-top: 2px }
+.pd .ivt .amt { padding: 2px 10px 6px; border-radius: 99px; background: #f5ead3; color: #8a6420; font-size: 9.5px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; line-height: 1.45 }
+.pd .ivtot { margin-top: 14px; display: flex; justify-content: space-between; align-items: center; padding: 18px 24px; border-radius: 16px; background: #1a1a1a; color: #fff }
+.pd .ivtot b { display: block; font: 800 16px Montserrat, Arial, sans-serif }
+.pd .ivtot small { color: #d9c9a6; font-size: 11px }
+.pd .ivtot strong { font: 800 22px Montserrat, Arial, sans-serif; color: #e9cf98; line-height: 1.4 }
+.pd .ivpay { position: absolute; left: 56px; right: 56px; bottom: 64px; display: grid; grid-template-columns: 1fr 1fr; gap: 30px; align-items: end }
+.pd.land .ivpay { left: 60px; right: 60px; bottom: 54px }
+.pd .ivpay p:not(.eye) { font-size: 11.5px; line-height: 1.6; margin-top: 6px; color: #3d3a34 }
+.pd .sign.one { position: static; grid-template-columns: 1fr }
+.pd.land.inv .ivt > div { padding: 8px 18px }
+.pd.land.inv .ivtot { padding: 12px 24px }
+.pd .qrb { position: absolute; left: 0; right: 0; bottom: 56px; height: 400px; display: grid; grid-template-columns: 250px 1fr; border-top: 1.5px dashed #1a1a1a; background: #fff }
+.pd.land .qrb { height: 360px; bottom: 46px }
+.pd .qrb .cut { position: absolute; left: 30px; top: -13px; background: #fff; padding: 0 6px; font-size: 16px }
+.pd .qrr { padding: 22px 22px 22px 30px; border-right: 1.5px dashed #1a1a1a }
+.pd .qrp { padding: 22px 30px; display: grid; grid-template-columns: 200px 1fr; grid-template-rows: auto 1fr; column-gap: 26px }
+.pd .qrb h3 { font-size: 15px; margin-bottom: 14px }
+.pd .qrp h3 { grid-column: 1 / -1 }
+.pd .qrp dl { grid-column: 2; grid-row: 2 }
+.pd .qrb dl { display: grid; gap: 10px }
+.pd .qrb dt { font-size: 8px }
+.pd .qrb dd { font-size: 11.5px; font-weight: 600; margin-top: 2px }
+.pd .qrc { grid-row: 2; display: grid; gap: 16px; align-content: start }
+.pd .qrbox { position: relative; width: 170px; height: 170px; border: 1.5px solid #1a1a1a; display: grid; place-items: center; text-align: center; font-size: 10px; font-weight: 600; color: #6b665c; background: repeating-linear-gradient(45deg, #f6f2ea 0 8px, #fff 8px 16px) }
+.pd .qrbox i { position: absolute; width: 30px; height: 30px; left: 70px; top: 70px; background: #fff; border: 5px solid #1a1a1a; display: none }
+.pd .qrbox span { background: #fff; padding: 6px 8px; border-radius: 6px }
+.pd .qra { display: flex; gap: 26px; margin-top: 16px }
+.pd .qra span { display: grid; gap: 2px }
+.pd .qra small { font-size: 8px; font-weight: 700; letter-spacing: .14em; text-transform: uppercase; color: #8a6420 }
+.pd .qra b { font-size: 12px }
+.pd ol { margin: 0; padding: 0; list-style: none }
+.pd .lenc ol { list-style: decimal; padding-left: 18px }
+.pd .qrb dl { align-content: start }
+.pd .due { margin-top: 20px; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px }
+.pd .due > div { display: grid; gap: 4px; padding: 16px 18px; border-radius: 16px; background: #fff; border: 1px solid #e7e1d5 }
+.pd .due b { font: 800 20px Montserrat, Arial, sans-serif; line-height: 1.4 }
+.pd .due small { font-size: 10.5px; color: #6b665c; line-height: 1.45 }
+.pd .due > .dk { background: #1a1a1a; border-color: #1a1a1a; color: #fff }
+.pd .due > .dk .eye { color: #d9c9a6 }
+.pd .due > .dk b { color: #e9cf98 }
+.pd .due > .dk small { color: #d9c9a6 }
+.pd.land.slip .ltxt { margin-top: 8px }
+.pd.land .due { margin-top: 12px }
+.pd.land .due > div { padding: 10px 16px }
+.pd.land .due b { font-size: 17px }
+.pd.land.lett { padding-top: 92px }
+.pd.land.lett h2 { font-size: 30px }
+.pd.land.lett .dfx { padding: 12px 20px; gap: 8px 22px }
+.pd.land.lett .ltxt { margin-top: 10px }
+.pd.land .lenc { padding: 10px 20px; right: 420px }
+.pd.land .lenc ol { display: flex; flex-wrap: wrap; gap: 4px 22px; list-style: none; padding: 0; margin-top: 4px }
+.pd.land .lenc li::before { content: counter(list-item) ". "; color: #e9cf98; font-weight: 700 }
+.pd.rem { padding: 118px 56px 0 }
+.pd.land.rem { padding: 92px 60px 0 }
+.pd.rem h2 { font-size: 34px; line-height: 1.25 }
+.pd.land.rem h2 { font-size: 28px }
+.pd .rmd { margin-top: 14px; display: grid; grid-template-columns: 1fr 1fr; gap: 12px }
+.pd .rmd > div { display: grid; gap: 4px; padding: 16px 20px; border-radius: 16px; background: #1a1a1a; color: #fff }
+.pd .rmd .eye { color: #d9c9a6 }
+.pd .rmd b { font: 800 24px Montserrat, Arial, sans-serif; color: #e9cf98; line-height: 1.35 }
+.pd .rmd em { color: #e9cf98; font-size: 16px }
+.pd .rmd small { font-size: 11px; color: #d9c9a6 }
+.pd .rmc2 { margin-top: 14px; padding: 14px 20px; border-radius: 14px; background: #fff; border: 1px solid #e7e1d5 }
+.pd .rmc2 p:not(.eye) { font-size: 11.5px; line-height: 1.6; margin-top: 4px }
+.pd.land.rem .ltxt { margin-top: 8px; font-size: 11px; line-height: 1.5 }
+.pd.land.rem .ltxt p + p { margin-top: 4px }
+.pd.land.rem .dfx { padding: 10px 20px }
+.pd.land .rmd { margin-top: 10px }
+.pd.land .rmd > div { padding: 10px 18px }
+.pd.land .rmd b { font-size: 19px }
+.pd.land .rmc2 { margin-top: 8px; padding: 8px 18px }
+.pd .bct .sgi, .pd .sign .sgi { display: flex; align-items: flex-end; height: 52px; margin-bottom: 2px }
+.pd .sign .sgi img { max-height: 48px; max-width: 220px }
+.pd .sign .sigt { font-size: calc(26px * var(--k, 1)); line-height: 1.3 }
+.pd .sign .sgi + i { display: block; height: 0; border-bottom: 1.5px solid #1a1a1a; margin-bottom: 6px }
+.pd .ivn .amn { text-align: right; font-weight: 700; white-space: nowrap }
+.pd .ivn small { display: block }
+.pd .sign .sigt { color: #1d2f57 !important }
+.pd .bank.bctb { margin-top: 16px !important }
+.pd.land.bct .ivt > div { padding-top: 7px; padding-bottom: 7px }
+.pd.land.bct .dfx { margin-top: 12px }
+.pd.land.bct .ivn b, .pd.land.bct .ivn small { display: inline }
+.pd.land.bct .ivn small { margin-left: 10px }
+.pd.land.bct .dfx { margin-bottom: 14px }
+.pd.land.bct .ivt > div { padding-top: 5px; padding-bottom: 5px }/* html2canvas finds the text line with a small test picture; "img { display: block }" would push all text down */
+body > div > img[src^="data:image/gif"] { display: inline !important }
+.pd.por .terms section { break-inside: auto } .pd .terms p { break-inside: avoid } .pd .terms h4 { break-after: avoid }
+.v35.qpaper .paper { max-height: none; padding: 0; border: 0; background: none; margin: 24px auto; max-width: 794px }
+.qprint { display: none } @media print { .qprint { display: block } .qprint .pd { width: 794px; height: 1123px; zoom: .999; break-before: page; break-inside: avoid; page-break-before: always } }
+.pd.quo .bank dl dd { margin-top: 0 }

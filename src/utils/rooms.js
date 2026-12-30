@@ -29,6 +29,7 @@ export const floorsName = (v) => { const n = whole(v); return n > 0 ? `${n} ${n 
 
 /** The one fact that fits the type: { key, label, value, report, line } · null when nothing is entered */
 export function floorFact(p) {
+  if (!p) return null; // still loading, or nothing entered
   const kind = floorKind(p?.propertyType);
   if (kind === "floor" && whole(p.floorNumber) !== null) return { key: "floorNumber", label: "Floor", value: floorName(p.floorNumber), report: floorShort(p.floorNumber), line: floorShort(p.floorNumber) };
   if (kind === "floors" && whole(p.numberOfFloors) > 0) return { key: "numberOfFloors", label: "Number of Floors", value: floorsName(p.numberOfFloors), report: String(whole(p.numberOfFloors)), line: `Number of Floors: ${whole(p.numberOfFloors)}` };

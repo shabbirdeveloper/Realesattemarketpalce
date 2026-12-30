@@ -1,28 +1,24 @@
 import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { Bell } from "lucide-react";
-import { listNotifications, markNotificationRead } from "../services/booking.js";
+import { readOne, watchNotifications } from "../services/notifications.js";
 
-/** In-app notification bell for Agent and Admin portals. Polls every 30s. */
+/** In-app notification bell for Agent and Admin portals. All bells and the inbox share one list. */
 export default function NotificationsBell() {
   const [rows, setRows] = useState([]);
   const [open, setOpen] = useState(false);
   const boxRef = useRef(null);
 
-  const load = () => listNotifications().then(setRows).catch(() => {});
   useEffect(() => {
-    load();
-    const t = setInterval(load, 30000);
+    const stop = watchNotifications(setRows);
     const close = (e) => { if (boxRef.current && !boxRef.current.contains(e.target)) setOpen(false); };
     document.addEventListener("mousedown", close);
-    return () => { clearInterval(t); document.removeEventListener("mousedown", close); };
+    return () => { stop(); document.removeEventListener("mousedown", close); };
   }, []);
 
   const unread = rows.filter((n) => !n.read_at).length;
 
-  const openOne = async (n) => {
-    if (!n.read_at) { await markNotificationRead(n.id); load(); }
-  };
+  const openOne = (n) => { setOpen(false); if (!n.read_at) readOne(n.id); };
 
   return (
     <div ref={boxRef} className="relative">
@@ -40,7 +36,7 @@ export default function NotificationsBell() {
           <div className="border-b border-charcoal/[0.06] px-4 py-3 text-sm font-bold text-charcoal">Notifications</div>
           <div className="max-h-96 divide-y divide-charcoal/[0.04] overflow-y-auto">
             {rows.length === 0 && <p className="p-6 text-center text-sm text-charcoal/45">Nothing yet.</p>}
-            {rows.map((n) => (
+            {rows.slice(0, 30).map((n) => (
               <Link key={n.id} to={n.link || "#"} onClick={() => openOne(n)}
                 className={`block px-4 py-3 text-sm hover:bg-cloud ${n.read_at ? "opacity-60" : ""}`}>
                 <p className="font-semibold text-charcoal">{n.title}</p>
@@ -51,6 +47,7 @@ export default function NotificationsBell() {
               </Link>
             ))}
           </div>
+          <Link to="/inbox" onClick={() => setOpen(false)} className="block border-t border-charcoal/[0.06] px-4 py-3 text-center text-sm font-bold text-[#765920] hover:bg-cloud">Open the inbox</Link>
         </div>
       )}
     </div>

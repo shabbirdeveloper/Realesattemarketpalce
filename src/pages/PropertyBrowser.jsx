@@ -1,3 +1,5 @@
+import { usePhotos } from "../components/v40/PhotoViewer.jsx";
+import { useCardLook } from "../hooks/useCardLook.js";
 import { useState, useMemo, useEffect, useRef } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { useSaved } from "../context/SavedContext.jsx";
@@ -455,6 +457,8 @@ export default function PropertyBrowser({ withHero = true, syncUrl = false, titl
   const imageOf = (dt) => [...(dt?.files || [])].find((f) => f.type.startsWith("image/"));
   const showDrop = !!user && focused && (filters.keyword.trim().length > 0 || !!photo);
 
+  const photos = usePhotos();
+  const [look, setLook] = useCardLook();
   /* ---------- hero slideshow (featured properties, signed-in only) ---------- */
   const featured = useMemo(
     () => visible.filter((p) => p.featured && p.gallery?.length).slice(0, 4),
@@ -529,14 +533,14 @@ export default function PropertyBrowser({ withHero = true, syncUrl = false, titl
                 {(() => {
                   const p = current || featured[0], km = congressKm(p);
                   return (
-                    <Link key={p.id} to={`/property/${p.slug}`} className="hcard group">
-                      <img src={imgUrl(p.gallery[0], 800)} alt="" />
-                      <span className="hcin">
+                    <div key={p.id} className="hcard group">
+                      <button type="button" className="hcpic" onClick={() => photos.view({ property: p })} aria-label={`See the photos of ${p.title}`}><img src={imgUrl(p.gallery[0], 800)} alt="" /><i><Ic n="grid" />Photos</i></button>
+                      <Link to={`/property/${p.slug}`} className="hcin">
                         <b>{p.title}</b>
                         <small>{[p.location, Number(p.bedrooms) > 0 && plural(Number(p.bedrooms), "bedroom"), km != null && `${walkMin(km)} min walk to Congress`].filter(Boolean).join(" · ")}</small>
-                      </span>
-                      <StageBadge stage={p.stage || "available"} className="absolute left-3 top-3" />
-                    </Link>
+                      </Link>
+                      <StageBadge stage={p.stage || "available"} id={p.id} className="absolute left-3 top-3" />
+                    </div>
                   );
                 })()}
                 <div className="flex min-h-[44px] items-center gap-2.5 min-[961px]:order-last">
@@ -765,6 +769,7 @@ export default function PropertyBrowser({ withHero = true, syncUrl = false, titl
         </form>
       </section>
 
+      {photos.ui}
       {withHero && user && role !== "vendor" && <ServiceRow />}
 
       {/* Properties page opened without login: just a private notice */}
@@ -854,6 +859,11 @@ export default function PropertyBrowser({ withHero = true, syncUrl = false, titl
                 ))}
               </div>
             </div>
+            {(view === "grid" || view === "list") && (
+              <div className="v35"><div className="clpick" role="group" aria-label="Card layout"><span>Card layout</span>
+                {[["1", "Side by side"], ["2", "One line"], ["3", "Columns"]].map(([k, t]) => <button key={k} type="button" aria-pressed={look === k} onClick={() => setLook(k)}><b>{k}</b><i>{t}</i></button>)}
+              </div></div>
+            )}
 
             {/* Results */}
             {!user ? (

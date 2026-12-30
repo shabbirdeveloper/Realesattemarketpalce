@@ -45,6 +45,17 @@ const D = {
   sign: <><path d="M4 5h16v9H4zM12 14v7M8 21h8M8 9h8"/></>,
   book: <><path d="M4 5c3-1 6-1 8 1 2-2 5-2 8-1v14c-3-1-6-1-8 1-2-2-5-2-8-1zM12 6v14"/></>,
   ticket: <><path d="M4 7h16v3.5a1.5 1.5 0 0 0 0 3V17H4v-3.5a1.5 1.5 0 0 0 0-3zM14 7v10"/></>,
+  doc: <><path d="M6 3h9l4 4v14H6zM14 3v5h5M9 13h6M9 17h6"/></>,
+  back: <><path d="M20 12H5M11 6l-6 6 6 6"/></>,
+  share: <><path d="M12 15V4M8 7.5L12 3.5l4 4"/><path d="M6 11H5v9h14v-9h-1"/></>,
+  go: <><path d="M5 12h14M13 6l6 6-6 6"/></>,
+  swap: <><path d="M7 7h12l-3-3M17 17H5l3 3"/></>,
+  warn: <><path d="M12 4l9 16H3zM12 10v4M12 17v.5"/></>,
+  plus: <><path d="M12 5v14M5 12h14"/></>,
+  heart: <><path d="M12 21s-8.5-5.3-8.5-11.5A4.8 4.8 0 0 1 12 6.6a4.8 4.8 0 0 1 8.5 2.9C20.5 15.7 12 21 12 21z"/></>,
+  grid: <><path d="M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h6v6h-6z"/></>,
+  map: <><path d="M12 21s-7-6-7-11.5a7 7 0 0 1 14 0C19 15 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/></>,
+  tip: <><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5h.01"/></>,
   play: <><rect x="3" y="5" width="18" height="13" rx="2"/><path d="M10 9l5 2.5-5 2.5zM8 21h8"/></>,
 };
 

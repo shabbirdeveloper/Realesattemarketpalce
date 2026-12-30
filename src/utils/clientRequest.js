@@ -13,7 +13,8 @@ const TOWN_KEYS = { "Davos Wolfgang": "wolfgang", "Davos Frauenkirch": "frauenki
 
 export const ASKEX = 'Hello,\n\nWe are looking for a place in Davos for our delegation, 6 people, from 18 to 23 January 2027. We need at least 3 bedrooms and 2 bathrooms, parking, and good Wi-Fi. Our budget is up to CHF 25,000.\n\nIs a sauna possible?\n\nKind regards,\nAlex Example\nalex@example.com';
 const ASKW = { one: 1, two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7, eight: 8, nine: 9, ten: 10, eleven: 11, twelve: 12, ein: 1, eine: 1, zwei: 2, drei: 3, vier: 4, 'fünf': 5, sechs: 6, sieben: 7, acht: 8, neun: 9, zehn: 10, 'zwölf': 12 };
-const ASKN = `(\\d{1,3}|${Object.keys(ASKW).join('|')})`, askNum = s => ASKW[s] || +s;
+export const ASKN = `(\\d{1,3}|${Object.keys(ASKW).join('|')})`;
+export const askNum = s => ASKW[s] || +s;
 const ASKM = '(jan(?:uary|uar)?|feb(?:ruary|ruar)?|mar(?:ch)?|märz|apr(?:il)?|may|mai|june?|juni|july?|juli|aug(?:ust)?|sept?(?:ember)?|o[ck]t(?:ober)?|nov(?:ember)?|de[cz](?:ember)?)\\b\\.?';
 const askMonth = s => { const k = s.slice(0, 3); return { jan: 1, feb: 2, mar: 3, 'mär': 3, apr: 4, may: 5, mai: 5, jun: 6, jul: 7, aug: 8, sep: 9, oct: 10, okt: 10, nov: 11, dec: 12, dez: 12 }[k]; };
 /* [name, words in the message, what the property data says: true, false or null when it is not known] */

@@ -156,7 +156,7 @@ export default function CompactList({ properties, all }) {
                       </>
                     ) : <b className="none">Price on request</b>}
                   </div>
-                  <div className="cstat">{isLuxury(p) && <span className="clux">Luxury</span>}<StageBadge stage={p.stage || "available"} /></div>
+                  <div className="cstat">{isLuxury(p) && <span className="clux">Luxury</span>}<StageBadge stage={p.stage || "available"} id={p.id} /></div>
                   <div className="cacts">
                     {free && <AddToDelegationButton property={p} variant="custom" requestBook label={`Request booking: ${p.title}`} className="vbtn gold">Request booking</AddToDelegationButton>}
                     <div>

@@ -1,3 +1,5 @@
+import { holdFor, useMyBookings } from "../hooks/useMyBookings.js";
+import { stateOf } from "../utils/bookings.js";
 import { NEXT_WEF } from "../services/propertyFlags.js";
 
 /**
@@ -16,8 +18,10 @@ export const STAGE = {
   next: { label: `Book for ${NEXT_WEF}`, cls: "border-[#1a1a1a] bg-[#fcfbf7] text-[#1a1a1a]", hollow: true },
 };
 
-export default function StageBadge({ stage = "available", className = "" }) {
-  const s = STAGE[stage] || STAGE.available;
+/** id: the property. A home that is reserved or booked for the signed-in agent says so. */
+export default function StageBadge({ stage = "available", className = "", id = "" }) {
+  const mine = useMyBookings(), hold = id ? holdFor(mine, id) : null;
+  const s = hold ? { label: stateOf(hold) === "booked" ? "Booked for you" : "Reserved for you", cls: "border-[#bfdccd] bg-[#e6f2ec] text-[#14573a]" } : STAGE[stage] || STAGE.available;
   return (
     <span
       title={`Status: ${s.label}`}
