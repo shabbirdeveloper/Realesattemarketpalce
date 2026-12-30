@@ -749,10 +749,14 @@
 /* ---------- map on the property page ---------- */
 .rb-map{position:relative}
 .rb-map-stage{position:relative;height:380px;overflow:hidden;border-radius:22px;background:#efe9dc;border:1px solid #e0d8c7}
-.rb-map-box{position:absolute;inset:0}
+/* two classes: the style sheet of MapLibre loads later and sets "position: relative", which made the map 0 px high */
+.rb-map .rb-map-box{position:absolute;inset:0;width:100%;height:100%}
 .rb-map-kind{position:absolute;z-index:3;top:14px;right:14px;display:flex;padding:4px;border-radius:999px;background:#fcfbf7;box-shadow:0 4px 16px #1a140826}
 .rb-map-kind button{height:34px;padding:0 15px;border-radius:999px;font-size:13.5px;font-weight:600;color:#4b4740}
 .rb-map-kind button[aria-pressed=true]{background:#1a1a1a;color:#fff}
+.rb-map-fly{position:absolute;z-index:3;top:68px;right:14px;display:inline-flex;align-items:center;gap:8px;height:42px;padding:0 17px;border-radius:999px;background:#b8924a;color:#1a1a1a;font-size:14px;font-weight:700;box-shadow:0 4px 16px #1a140840}
+.rb-map-fly:hover{background:#c7a25c}.rb-map-fly:disabled{background:#fcfbf7;font-weight:600}
+.rb-map-fly svg{width:16px;height:16px}
 .rb-map-panel{margin-top:12px;overflow:hidden;border-radius:18px;background:#fcfbf7;border:1px solid #e0d8c7}
 .rb-map-row{display:flex;width:100%;min-height:52px;align-items:center;gap:12px;padding:8px 16px;font-size:14.5px;font-weight:600;color:#1a1a1a;transition:background .15s}
 .rb-map-row:hover{background:#f6f0e3}
@@ -773,6 +777,8 @@
 .rb-home.area>b{top:54px}
 .rb-home.up>b{top:auto;bottom:41px}
 .rb-home.area.up>b{top:auto;bottom:54px}
+.rb-home.tall>span{top:-134px}.rb-home.tall.up>b{bottom:144px}
+.rb-home.tall::after{content:"";position:absolute;left:-1.5px;top:-72px;width:3px;height:72px;border-radius:2px;background:#fff;box-shadow:0 0 5px #1a140899}
 .rb-home.moving>span{background:#b8924a;cursor:grab}
 .rb-km{z-index:4;padding:5px 12px;border-radius:999px;background:#b8924a;border:2.5px solid #fff;color:#1a1a1a;font-size:15px;font-weight:800;line-height:1.25;white-space:nowrap;box-shadow:0 5px 16px #1a14084d;font-variant-numeric:tabular-nums}
 .rb-place{width:0;height:0;z-index:2}

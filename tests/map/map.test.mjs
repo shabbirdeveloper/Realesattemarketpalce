@@ -1,7 +1,8 @@
+import fs from "node:fs";
 import test from "node:test";
 import assert from "node:assert/strict";
 import { PLACES, ROAD, trip, way, townPoint, parseKm, kmText, minText, km } from "../../src/utils/mapRoute.js";
-import { recolour, showPhoto } from "../../src/utils/mapEngine.js";
+import { close3d, holdLevel, houseAt, keepAbove, open3d, recolour, showPhoto } from "../../src/utils/mapEngine.js";
 
 const at = (id) => PLACES.find((p) => p.id === id);
 
@@ -101,4 +102,38 @@ test("a property whose address is only the town is found by the street in its na
 test("points set by hand or checked are left alone", () => {
   assert.ok(isChecked("set by hand") && isChecked("swiss: x") && isChecked("street: x") && isChecked("none: x"));
   assert.ok(!isChecked("Promenade 63, Davos, Switzerland") && !isChecked(null));
+});
+test("the map keeps its height when the style sheet of MapLibre loads after ours", () => {
+  const css = fs.readFileSync("src/styles/v35.css", "utf8"); // .maplibregl-map sets position: relative, so one class is not enough
+  assert.match(css, /\.rb-map \.rb-map-box\{position:absolute;inset:0/); assert.ok(!/^\.rb-map-box\{/m.test(css));
+});
+
+/* ---------- 3D view ---------- */
+const box = (x, y, d = 1) => [[x, y], [x + d, y], [x + d, y + d], [x, y + d], [x, y]];
+test("3D: only the building on the point is marked, not its neighbours in the same feature, and not a courtyard", () => {
+  const f = [{ properties: { render_height: 12 }, geometry: { type: "MultiPolygon", coordinates: [[box(0, 0)], [box(5, 5)]] } }, { properties: {}, geometry: { type: "Polygon", coordinates: [box(10, 10, 4), box(11, 11)] } }];
+  const h = houseAt(f, [5.5, 5.5]); assert.deepEqual(h.geometry.coordinates, [box(5, 5)]); assert.equal(h.properties.render_height, 12);
+  assert.equal(houseAt(f, [3, 3]), null); assert.equal(houseAt(f, [11.5, 11.5]), null); assert.equal(houseAt(f, [10.5, 10.5]).properties.render_height, 7); assert.equal(houseAt([], [0, 0]), null);
+});
+const fake3d = () => {
+  const m = { log: [], pitch: 60, src: {}, terrain: null, on: {}, transform: { elevation: 1500, getCameraLngLat: () => 0, getCameraAltitude: () => 2000 - m.pitch * 5 } }, sw = (n) => ({ enable: () => m.log.push(`${n} on`), disable: () => m.log.push(`${n} off`), enableRotation: () => m.log.push(`${n} on`), disableRotation: () => m.log.push(`${n} off`) });
+  return Object.assign(m, { dragRotate: sw("drag"), touchZoomRotate: sw("turn"), touchPitch: sw("tilt"), getSource: (k) => m.src[k], addSource: (k, v) => { m.src[k] = v; }, addLayer: (l, before) => m.log.push(`${l.id} < ${before}`), getStyle: () => ({ layers: [{ id: "base", type: "fill" }, { id: "names", type: "symbol" }] }), setLayoutProperty: (id, _, v) => m.log.push(`${id} ${v}`),
+    setMaxPitch() {}, setTerrain: (t) => { m.t = t; }, getTerrain: () => m.t, setSky() {}, on: (e, f) => { m.h = f; }, off: () => { m.h = null; }, once: (e, f) => { m.o = f; }, setCenterClampedToGround: (v) => m.log.push(`clamp ${v}`), setCenterElevation: (v) => m.log.push(`level ${v}`), setPadding() {}, jumpTo: (v) => m.log.push(`jump ${v.pitch}`), getPitch: () => m.pitch, setPitch: (v) => { m.pitch = v; } });
+};
+test("3D opens over the photo and under the names, closes again, and stays shut without heights", async () => {
+  const old = globalThis.fetch, m = fake3d();
+  try {
+    globalThis.fetch = async () => ({ ok: false }); await assert.rejects(open3d(m)); assert.ok(!m.t && !m.src.heights);
+    globalThis.fetch = async () => ({ ok: true, json: async () => ({ tiles: ["t"], encoding: "terrarium", tileSize: 512 }) }); await open3d(m);
+    assert.ok(m.log.includes("houses-3d < names") && m.log.includes("mine-3d < names") && m.log.includes("drag on")); assert.equal(m.t.source, "heights");
+    close3d(m); assert.equal(m.t, null); assert.equal(m.h, null); assert.ok(m.log.includes("houses-3d none") && m.log.includes("drag off") && m.log.includes("jump 0"));
+    await open3d(m); assert.equal(m.log.filter((x) => x === "houses-3d < names").length, 1); // the layers are only made once
+  } finally { globalThis.fetch = old; }
+});
+test("3D: the camera never stays under the ground", () => {
+  const m = fake3d(); m.t = {}; const watch = holdLevel(m); watch(); assert.deepEqual(m.log, []);
+  m.transform.elevation = 0; watch(); watch(); assert.deepEqual(m.log, ["clamp false", "level 1500"]); m.o(); assert.equal(m.log.at(-1), "clamp true");
+  for (let i = 0; i < 20; i++) { watch(); m.o(); } assert.equal(m.log.filter((x) => x === "level 1500").length, 8); // no endless loop
+  m.terrain = { getElevationForLngLat: () => 1750 }; assert.equal(keepAbove(m), true); assert.equal(m.pitch, 42); assert.equal(keepAbove(m), false);
+  m.terrain = null; m.pitch = 60; keepAbove(m); assert.equal(m.pitch, 60);
 });

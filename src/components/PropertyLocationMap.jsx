@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { Search, Navigation, Loader2, X, MapPin, Crosshair } from "lucide-react";
+import { Search, Navigation, Loader2, X, MapPin, Crosshair, Pause, Play } from "lucide-react";
 import { CarIcon, WalkIcon } from "./PropertyIcons.jsx";
 import { supabase, isSupabaseConfigured } from "../lib/supabase.js";
 import { useAuth } from "../context/AuthContext.jsx";
@@ -9,7 +9,7 @@ import { maskAddress } from "../utils/address.js";
 import { locate, wrongPoint, BY_HAND, CHECKED, STREET_ONLY } from "../utils/locate.js";
 import { nearbyDistance } from "../utils/nearby.js";
 import { PLACES, km, trip, townPoint, parseKm, kmText, minText } from "../utils/mapRoute.js";
-import { loadMapLibre, mapStyle, showPhoto } from "../utils/mapEngine.js";
+import { close3d, keepAbove, loadMapLibre, mapStyle, markHouse, open3d, showPhoto } from "../utils/mapEngine.js";
 
 /**
  * "Where you'll be": the Swiss map (swisstopo) in the site's colours with the property,
@@ -17,15 +17,17 @@ import { loadMapLibre, mapStyle, showPhoto } from "../utils/mapEngine.js";
  * or type one, and the map shows only that way.
  * The property is the round photo with its name; every line carries its kilometres.
  * No exact point yet → the middle of the town is shown and named as approximate; an admin
- * can put the pin on the right house. No WebGL / no network → the Google map as before.
+ * can put the pin on the right house.
+ * "3D" lays the aerial photo over the mountains, with all buildings and the property's own in gold.
+ * No WebGL / no network → the Google map as before.
  */
 const HOUSE = '<svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V21h14V9.5"/><path d="M10 21v-6h4v6"/></svg>';
 const FIRST = ["congress", "klosters"];
 
 /** The property: its photo (or a house) with the name under it. */
-function homePin(property, exact, up) {
+function homePin(property, exact, up, tall) {
   const el = document.createElement("div");
-  el.className = `rb-home${exact ? "" : " area"}${up ? " up" : ""}`;
+  el.className = `rb-home${exact ? "" : " area"}${up ? " up" : ""}${tall ? " tall" : ""}`; // tall: on a pole in 3D, so its building stays visible
   const face = document.createElement("span");
   const src = exact && property.gallery?.[0] ? imgUrl(property.gallery[0], 200) : "";
   if (src) {
@@ -80,7 +82,11 @@ export default function PropertyLocationMap({ property, mapQuery, compact = fals
   const [home, setHome] = useState(undefined); // { at: [lng, lat], exact, street } | undefined while loading
   const [ready, setReady] = useState(false);
   const [broken, setBroken] = useState(false);
-  const [photo, setPhoto] = useState(false);
+  const [kind, setKind] = useState("map"); // map | photo | 3d
+  const [deep, setDeep] = useState(false); // the 3D view is open
+  const [spin, setSpin] = useState(false); // the camera circles the property
+  const turnNext = useRef(false); // circle as soon as the camera is back at the property
+  const [gold, setGold] = useState(false); // its building was found
   const [pick, setPick] = useState(null); // place id | "typed" | null = Davos and Klosters
   const [typed, setTyped] = useState(null); // { id, name, short, at }
   const [q, setQ] = useState("");
@@ -140,7 +146,7 @@ export default function PropertyLocationMap({ property, mapQuery, compact = fals
         container: box.current, style, center: home.at, zoom: 11, minZoom: 7, maxZoom: 18.5,
         cooperativeGestures: true, attributionControl: { compact: false }, dragRotate: false, pitchWithRotate: false,
       });
-      m.touchZoomRotate.disableRotation();
+      m.touchZoomRotate.disableRotation(); m.touchPitch.disable();
       m.addControl(new L.NavigationControl({ showCompass: false }), "bottom-right");
       m.on("load", () => {
         if (off) return;
@@ -155,7 +161,7 @@ export default function PropertyLocationMap({ property, mapQuery, compact = fals
         setReady(true);
       });
     }).catch(() => { if (!off) setBroken(true); });
-    return () => { off = true; clearTimeout(slow); setReady(false); map.current = null; m?.remove(); };
+    return () => { off = true; clearTimeout(slow); setReady(false); setDeep(false); setSpin(false); setKind("map"); map.current = null; m?.remove(); };
     // the map is made once; a new point only moves it
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [started, broken]);
@@ -177,6 +183,7 @@ export default function PropertyLocationMap({ property, mapQuery, compact = fals
     const view = { padding: wide ? { top: up ? 130 : 112, bottom: up ? 60 : 110, left: onLeft ? 540 : 440, right: 190 }
       : { top: up ? 150 : 92, bottom: up ? 50 : 92, left: onLeft ? 150 : 84, right: onRight ? 156 : 84 }, maxZoom: 16 };
     const zoom = m.cameraForBounds(b, view)?.zoom ?? 12;
+    if (deep) m.setPadding({ top: 0, bottom: 0, left: wide ? 340 : 0, right: 0 }); // the panel lies over the left side
     const px = (d) => (d * 1000 * 512 * 2 ** zoom) / (40075016 * Math.cos((home.at[1] * Math.PI) / 180)); // km → pixels
     for (const r of show) {
       const long = px(km(home.at, r.at)) > 150; // room for the kilometres on the line itself
@@ -187,13 +194,56 @@ export default function PropertyLocationMap({ property, mapQuery, compact = fals
     }
     m.getSource("way")?.setData({ type: "FeatureCollection", features: show.map((r) => ({ type: "Feature", properties: { road: r.road }, geometry: { type: "LineString", coordinates: r.line } })) });
     // last, so the property lies on top of everything
-    marks.current.push(new L.Marker({ element: homePin(property, home.exact, up) }).setLngLat(home.at).addTo(m));
-    m.fitBounds(b, { ...view, duration: 900 });
+    marks.current.push(new L.Marker({ element: homePin(property, home.exact, up || deep, deep && home.exact), opacityWhenCovered: "0.9" }).setLngLat(home.at).addTo(m));
+    if (!deep) m.fitBounds(b, { ...view, duration: 900 });
+    else if (chosen) { setSpin(false); m.fitBounds(b, { padding: { top: 150, bottom: 80, left: 90, right: 120 }, maxZoom: 16.5, pitch: 50, bearing: 0, duration: 2200 }); }
+    else m.flyTo({ center: home.at, zoom: home.exact ? 16.7 : 14.8, pitch: 55, bearing: -30, duration: 2600 });
+    if (deep && !chosen && turnNext.current) m.once("moveend", (e) => { if (!e.originalEvent) setSpin(true); });
+    turnNext.current = false;
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [ready, home, rows, chosen, move, property?.id, property?.title]);
+  }, [ready, deep, home, rows, chosen, move, property?.id, property?.title]);
 
-  // 5) map / photo
-  useEffect(() => { if (ready && map.current) showPhoto(map.current, photo); }, [photo, ready]);
+  // 5) map / photo / 3D
+  useEffect(() => {
+    const m = map.current;
+    if (!ready || !m) return undefined;
+    let off = false;
+    showPhoto(m, kind !== "map");
+    if (kind !== "3d") return undefined;
+    const compass = new window.maplibregl.NavigationControl({ showZoom: false, visualizePitch: true });
+    setErr("");
+    open3d(m).then(() => { if (off) return; m.addControl(compass, "bottom-right"); setDeep(true); }, () => { if (!off) { setErr("The 3D view is not available right now."); setKind("photo"); } });
+    return () => { off = true; setDeep(false); setSpin(false); setGold(false); if (map.current !== m) return; if (m.hasControl(compass)) m.removeControl(compass); close3d(m); };
+  }, [kind, ready]);
+
+  // the property's own building in gold, then one slow round of the camera
+  const own = home?.exact && !home.street ? home.at : null;
+  useEffect(() => {
+    const m = map.current;
+    if (!deep || !m) return undefined;
+    let went = false;
+    const paint = () => setGold(markHouse(m, own)), go = () => { if (went) return; went = true; paint(); if (!window.matchMedia("(prefers-reduced-motion: reduce)").matches) setSpin(true); };
+    let mine = false; // setPitch ends with a moveend of its own
+    const safe = () => { if (mine) return; mine = true; keepAbove(m); mine = false; };
+    m.once("idle", go); const late = setTimeout(go, 12000); m.on("zoomend", paint); m.on("moveend", safe);
+    return () => { clearTimeout(late); m.off("idle", go); m.off("zoomend", paint); m.off("moveend", safe); };
+  }, [deep, own]);
+  useEffect(() => {
+    const m = map.current, el = box.current;
+    if (!spin || !m || !el) return undefined;
+    let id = 0, last = performance.now(), done = 0;
+    const step = (t) => {
+      const turn = Math.min(t - last, 60) * 0.005; last = t; // 5 degrees a second
+      const r = el.getBoundingClientRect();
+      if (r.bottom > 0 && r.top < window.innerHeight) { m.setBearing(m.getBearing() + turn); done += turn; }
+      if (done >= 360) setSpin(false); else id = requestAnimationFrame(step);
+    };
+    id = requestAnimationFrame(step);
+    const stop = () => setSpin(false), on = ["pointerdown", "wheel", "touchstart"];
+    on.forEach((e) => el.addEventListener(e, stop, { passive: true }));
+    return () => { cancelAnimationFrame(id); on.forEach((e) => el.removeEventListener(e, stop)); };
+  }, [spin]);
+  const circle = () => { if (spin) return setSpin(false); if (!pick) return setSpin(true); turnNext.current = true; return setPick(null); };
 
   // 6) admin puts the pin on the house: drag it or tap the map
   const moving = !!move;
@@ -263,9 +313,13 @@ export default function PropertyLocationMap({ property, mapQuery, compact = fals
         {!ready && !broken && <div className="absolute inset-0 grid place-items-center text-charcoal/50"><Loader2 className="h-6 w-6 animate-spin" aria-label="Loading map" /></div>}
         {ready && (
           <div className="rb-map-kind" role="group" aria-label="Map type">
-            <button type="button" aria-pressed={!photo} onClick={() => setPhoto(false)}>Map</button>
-            <button type="button" aria-pressed={photo} onClick={() => setPhoto(true)}>Satellite</button>
+            {[["map", "Map"], ["photo", "Satellite"], ["3d", "3D"]].map(([k, t]) => <button key={k} type="button" aria-pressed={kind === k} onClick={() => setKind(k)}>{t}</button>)}
           </div>
+        )}
+        {ready && kind === "3d" && (
+          <button type="button" className="rb-map-fly" disabled={!deep} onClick={circle} aria-pressed={spin}>
+            {!deep ? <><Loader2 className="animate-spin" />Loading 3D</> : spin ? <><Pause />Stop</> : <><Play />Fly around</>}
+          </button>
         )}
       </div>
 
@@ -316,7 +370,7 @@ export default function PropertyLocationMap({ property, mapQuery, compact = fals
             </form>
             {err && <p className="px-4 pb-3 text-sm font-semibold text-[#b42318]" role="alert">{err}</p>}
             {isAdmin && ready && home && (home.street || !home.exact) && (
-              <button type="button" onClick={() => { setErr(""); setPick(null); setMove(home.at); }} className="mx-3 mb-3 flex h-11 w-[calc(100%-24px)] items-center justify-center gap-2 rounded-full bg-[#b8924a] text-sm font-bold text-charcoal hover:bg-[#a9843f]">
+              <button type="button" onClick={() => { setErr(""); setPick(null); if (kind === "3d") setKind("photo"); setMove(home.at); }} className="mx-3 mb-3 flex h-11 w-[calc(100%-24px)] items-center justify-center gap-2 rounded-full bg-[#b8924a] text-sm font-bold text-charcoal hover:bg-[#a9843f]">
                 <Crosshair className="h-4 w-4" />Set the exact point
               </button>
             )}
@@ -324,7 +378,7 @@ export default function PropertyLocationMap({ property, mapQuery, compact = fals
               <div className="flex flex-wrap gap-x-5 gap-y-1 border-t border-[#e6dfd1] px-4 py-3 text-[13.5px] font-semibold text-[#765920]">
                 {chosen && <a href={route} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1.5 hover:underline"><Navigation className="h-4 w-4" />Route in Google Maps</a>}
                 {isAdmin && ready && home?.exact && !home.street && (
-                  <button type="button" onClick={() => { setErr(""); setPick(null); setMove(home.at); }} className="inline-flex items-center gap-1.5 hover:underline">
+                  <button type="button" onClick={() => { setErr(""); setPick(null); if (kind === "3d") setKind("photo"); setMove(home.at); }} className="inline-flex items-center gap-1.5 hover:underline">
                     <MapPin className="h-4 w-4" />Move the pin
                   </button>
                 )}
@@ -333,7 +387,7 @@ export default function PropertyLocationMap({ property, mapQuery, compact = fals
           </>
         )}
       </div>}
-      <p className={`mt-2 text-xs text-[#6f6a5f] ${compact ? "" : "md:absolute md:-bottom-7 md:left-1 md:mt-0"}`}>Distances and times are approximate. Map © swisstopo, roads © OpenStreetMap contributors.</p>
+      <p className={`mt-2 text-xs text-[#6f6a5f] ${compact ? "" : "md:absolute md:left-1 md:top-full md:mt-2"}`}>{deep && <span>{gold ? "The gold building is this property. " : ""}To turn the view, hold the right mouse button or use two fingers. </span>}Distances and times are approximate. Map © swisstopo, roads © OpenStreetMap contributors.</p>
     </div>
   );
 }
