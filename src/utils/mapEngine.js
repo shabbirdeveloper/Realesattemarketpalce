@@ -116,7 +116,7 @@ export function holdLevel(map, start = 1560) {
     if (held || tries >= 8 || !map.getTerrain()) return;
     held = true; tries++;
     map.setCenterClampedToGround(false); map.setCenterElevation(good);
-    map.once("idle", () => { held = false; if (map.getTerrain()) map.setCenterClampedToGround(true); });
+    map.once("idle", () => { held = false; if (map.getTerrain()) { map.setCenterClampedToGround(true); map.setBearing(map.getBearing() + 0.02); } }); // the ground is only drawn again after a small move
   };
 }
 export function close3d(map) {

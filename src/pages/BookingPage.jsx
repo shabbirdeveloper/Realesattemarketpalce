@@ -1,11 +1,11 @@
 import { useCallback, useEffect, useState } from "react";
-import { Link, NavLink, Navigate, useLocation, useParams } from "react-router-dom";
+import { Link, Navigate, useLocation, useParams } from "react-router-dom";
 import { useAuth } from "../context/AuthContext.jsx";
 import { useProperties } from "../hooks/useProperties.js";
 import { useServerNow } from "../components/booking/parts.jsx";
 import Ic from "../components/v35/Ic.jsx";
 import { Say, Tip } from "../components/v40/bits.jsx";
-import { BookingActs, Flow, FourParts, bookingUrl } from "../components/v40/BookingFlow.jsx";
+import { BookingActs, BookingTabs, Flow, FourParts } from "../components/v40/BookingFlow.jsx";
 import { InkName, useBookingActs } from "../components/v40/BookingSheets.jsx";
 import { ContractPages, Paper, facts, stayTerms } from "../components/v40/ContractPaper.jsx";
 import { useBookingPdf } from "../components/v40/BookingPdf.jsx";
@@ -15,10 +15,9 @@ import PropertyLocationMap from "../components/PropertyLocationMap.jsx";
 import { CONTRACT_TERMS } from "../data/contractTerms.js";
 import { getBooking, markInvoice } from "../services/bookings.js";
 import { VENDOR, amountRows, bookingAmounts, chf2, contractDates, dayOf, EVENTS, guestsText, invoicesOf, isOpen, isTodo, moment, numberOf, sayOf, stateOf, stayOf } from "../utils/bookings.js";
-import { congressKm, plural, span, townOf, walkMin, carMin, chf, longDay } from "../utils/homes.js";
-import { imgUrl } from "../utils/media.js";
+import { congressKm, isStudio, plural, span, townOf, walkMin, carMin, chf, longDay } from "../utils/homes.js";
+import { imgLabel, imgUrl } from "../utils/media.js";
 
-const TABS = [["info", "Property info"], ["", "My booking"], ["contract", "Contract"]];
 const TIP = {
   rent: "The rent for the chosen nights, before taxes.", clean: "Final cleaning, once per stay.", vat: "Swiss VAT for accommodation, on the rent.",
   tax: "The Davos visitor’s tax per guest and night, paid to the town.", dep: "A security deposit, refunded after the stay if nothing is damaged.",
@@ -199,7 +198,7 @@ export default function BookingPage() {
           <p className="bkhs"><b>{stayOf(r)}</b> · <span className="nobr">{plural(n, "night")}</span> · <span className="nobr">{guestsText(r)}</span></p></div>
         {a && <div className="bktot"><small>Total, {a.dep ? "with VAT and deposit" : "VAT included"}{a.est ? ", estimate" : ""}</small><b>{chf2(a.all)}</b></div>}
       </div>
-      <nav className="bkt" aria-label="This booking">{TABS.map(([k, t]) => <NavLink key={k} end to={bookingUrl(r, k)}>{isAdmin && !k ? "Booking" : t}{k === "contract" && todo && <i title="Waiting for you"><span className="sr-only">Waiting for you</span></i>}</NavLink>)}</nav>
+      <BookingTabs r={r} side={side} now={now} todo={todo} photo={pics.filter((g) => !/map|location/i.test(imgLabel(g)))[1] || pics[0]} photos={pics.length} rooms={p && isStudio(p) ? "Studio" : f.beds > 0 ? plural(Number(f.beds), "bedroom") : ""} />
       <div className="bktb">
         {tab === "info" ? <Info r={r} p={p} isAdmin={isAdmin} view={open} /> : tab === "contract" ? <ContractTab r={r} side={side} now={now} act={act} busy={busy} pdf={ask} /> : <MyBooking r={r} side={side} now={now} act={act} busy={busy} pdf={ask} run={run} p={p} />}
       </div>

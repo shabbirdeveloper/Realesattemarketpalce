@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";
-import { VENDOR, STATES, amountRows, bookingAmounts, chf2, docsOf, invoicesOf, isHeld, isLate, isTodo, leftText, partsOf, roomsSum, roomsText, sayOf, stateOf, stayAmounts } from "../../src/utils/bookings.js";
+import { VENDOR, STATES, amountRows, bookingAmounts, chf2, docsOf, invoicesOf, isHeld, isLate, isTodo, leftText, owedFor, partsOf, roomsSum, roomsText, sayOf, stateOf, stayAmounts, tabsOf } from "../../src/utils/bookings.js";
 import { floorFact, ensuiteText } from "../../src/utils/rooms.js";
 import { needPlan, needRead, needSay, newNeed, swapList } from "../../src/utils/planNeed.js";
 import { fromText, groupsOf, sizeOf, sortHomes, stayHomes } from "../../src/utils/stays.js";
@@ -57,4 +57,13 @@ test("no page asks the browser to write a contract, a signature or a payment", (
 test("photo of a signature: paper becomes transparent, ink stays", () => {
   const px = (v) => [v, v, v, 255], v = Uint8ClampedArray.from([...Array(200)].flatMap((_, i) => px(i % 10 === 5 ? 20 : 215))); inkOnly(v);
   assert.equal(v[3], 0); assert.equal(v[5 * 4 + 3], 255); // paper, ink
+});
+test("design 41: tabs and parts say what is open now; an unpaid invoice is not finished", () => {
+  const all = ["pending", "review", "offered", "accepted", "declined", "expired", "unavailable", "cancelled"].map((x) => R(x)).concat([R("accepted", { contract: { state: "issued" } }), R("accepted", { contract: { state: "client_signed" } }), R("accepted", { contract: { state: "final" } })]);
+  for (const r of all) for (const side of ["a", "l"]) for (const v of Object.values(tabsOf(r, side, now))) assert.ok(v.length === 2 && v[0] && v[1] && v[1].length <= 14, `${r.status} ${v}`);
+  const inv = (a, b) => R("accepted", { contract: { state: "final" }, invoices: [{ kind: "INV", amount_minor: 1, due_on: "2027-01-04", paid_at: a }, { kind: "DEP", amount_minor: 1, due_on: "2027-01-04", paid_at: b }] });
+  assert.deepEqual([inv(null, null), inv(h(0), null), inv(h(0), h(0))].map((r) => tabsOf(r, "a", now).booking), [["2 invoices to pay", "2 to pay"], ["1 invoice to pay", "1 to pay"], ["Everything is paid", "All paid"]]);
+  assert.equal(tabsOf(inv(null, null), "l", now).booking[0], "2 invoices not paid yet"); assert.equal(owedFor(inv(h(0), null), "bkInv"), undefined); assert.equal(owedFor(inv(h(0), null), "bkDep").due_on, "2027-01-04"); assert.equal(owedFor(inv(null, null), "bkTop"), undefined);
+  assert.equal(tabsOf(R("offered"), "a", now).booking[0], "Request accepted"); // the dates are only reserved once the contract is accepted
+  assert.deepEqual(tabsOf(R("pending"), "a", now, { rooms: "4 bedrooms", photos: 29 }).info, ["4 bedrooms · 29 photos", "29 photos"]); assert.equal(tabsOf(R("pending"), "a", now).info[1], "Details");
 });

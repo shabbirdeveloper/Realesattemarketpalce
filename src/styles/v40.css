@@ -389,12 +389,6 @@
 .v35 .bktot { text-align: right }
 .v35 .bktot small { display: block; font-size: 14px; color: #5f5a50 }
 .v35 .bktot b { font: 700 25px/1.3 var(--h); font-variant-numeric: tabular-nums; white-space: nowrap }
-.v35 .bkt { display: flex; gap: 6px; margin: 0 0 24px; border-bottom: 1px solid var(--edge) }
-.v35 .bkt a { position: relative; display: inline-flex; align-items: center; gap: 8px; min-height: 52px; padding: 0 20px; color: #5f5a50; font-size: 16.5px; font-weight: 600; text-decoration: none; white-space: nowrap }
-.v35 .bkt a:hover { color: var(--ink) }
-.v35 .bkt [aria-current] { color: var(--ink) }
-.v35 .bkt [aria-current]::after { content: ""; position: absolute; left: 12px; right: 12px; bottom: -1px; height: 3px; border-radius: 3px 3px 0 0; background: var(--gold) }
-.v35 .bkt i { width: 9px; height: 9px; border-radius: 50%; background: #a33a2a }
 .v35 .bkhero { display: grid; grid-template-columns: repeat(var(--n, 1), minmax(0, 1fr)); gap: 6px; height: 300px; border-radius: 20px; overflow: hidden }
 .v35 .bkhero button, .v35 .bkpics button, .v35 .bkmap > button { display: block; width: 100%; height: 100%; min-height: 0; padding: 0; border: 0; background: var(--snow); cursor: zoom-in; overflow: hidden }
 .v35 .bkhero img, .v35 .bkpics img { display: block; width: 100%; height: 100%; object-fit: cover }
@@ -451,8 +445,8 @@
 .v35 .pgw + .pgw { margin-top: 14px }
 .v35 .cshort { display: none }
 @media (max-width: 1000px) { .v35 .bkst { grid-template-columns: repeat(2, minmax(0, 1fr)) } .v35 .bkh { grid-template-columns: 120px minmax(0, 1fr) } .v35 .bktot { grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 2px 16px; padding-top: 14px; border-top: 1px solid var(--line); text-align: left } }
-@media (max-width: 720px) { .v35 .bkh { grid-template-columns: 84px minmax(0, 1fr); gap: 14px; align-items: start; margin-bottom: 14px } .v35 .bkhp { aspect-ratio: 1; border-radius: 14px } .v35 .bkh h1 { font-size: 24px } .v35 .bktot b { font-size: 21px } .v35 .bkt { gap: 0; margin-bottom: 18px } .v35 .bkt a { flex: 1 1 auto; justify-content: center; padding: 0 6px; font-size: 15.5px } .v35 .bkhero { grid-template-columns: minmax(0, 1fr); height: 220px } .v35 .bkhero button + button { display: none } .v35 .bkst { gap: 8px; margin: -34px 8px 18px } .v35 .bkst > div { padding: 12px 14px } .v35 .bkst b { font-size: 16.5px } .v35 .bkst small { font-size: 13.5px } .v35 .bkpics > div { grid-template-columns: minmax(0, 1fr); gap: 10px } .v35 .payr { grid-template-columns: minmax(0, 1fr); gap: 12px } .v35 .payr .invi { display: none } .v35 .payd { padding-top: 12px; border-top: 1px solid var(--line); text-align: left } .v35 .gnames { columns: 1 } .v35 .paper { display: none } .v35 .cshort { display: block } .v35 .ctr .sigs { grid-template-columns: minmax(0, 1fr) } .v35 .sigi { height: 58px } }
-@media (max-width: 359px) { .v35 .prows { grid-template-columns: minmax(0, 1fr) } .v35 .prows > div { gap: 8px } .v35 .prows dt, .v35 .prows dd { font-size: 14px } .v35 .prows .ptot dd { font-size: 18px } .v35 .prows .tip { margin-inline: -4px } .v35 .payr b { font-size: 18px } .v35 .bkt a { padding: 0 4px; font-size: 14.5px } }
+@media (max-width: 720px) { .v35 .bkh { grid-template-columns: 84px minmax(0, 1fr); gap: 14px; align-items: start; margin-bottom: 14px } .v35 .bkhp { aspect-ratio: 1; border-radius: 14px } .v35 .bkh h1 { font-size: 24px } .v35 .bktot b { font-size: 21px } .v35 .bkhero { grid-template-columns: minmax(0, 1fr); height: 220px } .v35 .bkhero button + button { display: none } .v35 .bkst { gap: 8px; margin: -34px 8px 18px } .v35 .bkst > div { padding: 12px 14px } .v35 .bkst b { font-size: 16.5px } .v35 .bkst small { font-size: 13.5px } .v35 .bkpics > div { grid-template-columns: minmax(0, 1fr); gap: 10px } .v35 .payr { grid-template-columns: minmax(0, 1fr); gap: 12px } .v35 .payr .invi { display: none } .v35 .payd { padding-top: 12px; border-top: 1px solid var(--line); text-align: left } .v35 .gnames { columns: 1 } .v35 .paper { display: none } .v35 .cshort { display: block } .v35 .ctr .sigs { grid-template-columns: minmax(0, 1fr) } .v35 .sigi { height: 58px } }
+@media (max-width: 359px) { .v35 .prows { grid-template-columns: minmax(0, 1fr) } .v35 .prows > div { gap: 8px } .v35 .prows dt, .v35 .prows dd { font-size: 14px } .v35 .prows .ptot dd { font-size: 18px } .v35 .prows .tip { margin-inline: -4px } .v35 .payr b { font-size: 18px } }
 .v35 .floc em { color: #6b665c; font-style: normal; font-weight: 400 }
 @media (max-width: 720px) { .v35 .sigi img { max-height: 50px } }
 .v35 .sugset { display: inline-flex; align-items: center; gap: 7px; min-height: 42px; padding: 0 13px; margin-left: auto; border: 1px solid var(--edge); border-radius: 99px; background: #fff; color: var(--ink); font: inherit; font-size: 13.5px; font-weight: 600; white-space: nowrap; cursor: pointer }
@@ -533,3 +527,80 @@
 .v35 .nhead h2 { font-size: clamp(22px, 2.4vw, 28px) }
 @media (max-width: 720px) { .v35 .gbar select { flex: 1 1 60%; min-width: 0 } }
 .v35 .drooms { padding-right: 44px }
+
+/* ---------- design 41 ---------- */
+/* Booking tabs as picture cards, and the four parts as one connected bar */
+.v35 .bkt { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin: 0 0 26px }
+.v35 .bkt a { position: relative; display: flex; align-items: center; gap: 16px; min-width: 0; min-height: 96px; padding: 13px 18px 13px 13px; border: 1px solid var(--line); border-radius: 22px; background: var(--surface); color: var(--ink); text-decoration: none; transition: border-color .2s, box-shadow .2s, transform .2s }
+.v35 .bkt a:not([aria-current]):hover { border-color: var(--gold); box-shadow: 0 8px 22px #1a1a1a17; transform: translateY(-2px) }
+.v35 .bkt a:focus-visible { outline: 3px solid var(--gold); outline-offset: 3px }
+.v35 .bpic { flex: none; display: block; width: 68px; height: 68px; border-radius: 14px; overflow: hidden; background: var(--ice) }
+.v35 .bpic img, .v35 .bpic svg { display: block; width: 100%; height: 100%; object-fit: cover }
+.v35 .leaf { display: grid; grid-template-rows: 23px 1fr; height: 100%; border: 1px solid #d8d0bf; border-radius: 14px; overflow: hidden; background: #fff; color: #1a1a1a; text-align: center }
+.v35 .leaf u { background: #1d5c4a; color: #fff; font-size: 13px; font-weight: 700; line-height: 23px; text-decoration: none }
+.v35 .leaf s { align-self: center; font: 800 26px/1 var(--h); text-decoration: none }
+.v35 .deed path { fill: none; stroke-linecap: round; stroke-linejoin: round }
+.v35 .deed .ln { stroke: #cfc6b4; stroke-width: 2 }
+.v35 .deed .ink { stroke: #1d4e9e; stroke-width: 2 }
+.v35 .deed .no { stroke: none }
+.v35 .btx { min-width: 0 }
+.v35 .btx b { display: block; font: 700 18px/1.25 var(--h) }
+.v35 .btx small { display: block; margin-top: 4px; color: #5f5a50; font-size: 14.5px; line-height: 1.3 }
+.v35 .btx .sm { display: none }
+.v35 .bkt [aria-current] { background: #1a1a1a; border-color: #1a1a1a; color: #fff; box-shadow: 0 10px 26px #1a1a1a2e }
+.v35 .bkt [aria-current] small { color: #d9bd86 }
+.v35 .bkt [aria-current]::after { content: ""; position: absolute; left: 39px; bottom: -7px; width: 16px; height: 16px; border-radius: 0 0 4px 0; background: #1a1a1a; transform: rotate(45deg) }
+.v35 .bkt i { position: absolute; top: 12px; right: 12px; width: 11px; height: 11px; border-radius: 50%; background: #c2412d; box-shadow: 0 0 0 3px var(--surface) }
+.v35 .bkt [aria-current] i { box-shadow: 0 0 0 3px #1a1a1a }
+.v35 .b4 { gap: 0; border: 1px solid var(--line); border-radius: 22px; background: var(--surface); overflow: hidden }
+.v35 .b4 a, .v35 .b4 .now { position: relative; gap: 13px; min-height: 88px; padding: 18px 16px 14px; border: 0; border-radius: 0; background: none }
+.v35 .b4 a + a, .v35 .b4 a + .now { border-left: 1px solid var(--line) }
+.v35 .b4 a:hover { background: #f6f2e9 }
+.v35 .b4 a:focus-visible { outline: 3px solid var(--gold); outline-offset: -4px; border-radius: 20px }
+.v35 .b4 a::before { content: ""; position: absolute; inset: 0 0 auto; height: 5px; background: var(--ice) }
+.v35 .b4 .on::before { background: #1d5c4a }
+.v35 .b4 .now::before { background: var(--gold) }
+.v35 .b4 i, .v35 .b4 .on i, .v35 .b4 .now i { position: relative; width: 44px; height: 44px; border: 0; border-radius: 13px; background: var(--snow); color: #6b665c }
+.v35 .b4 .on i { background: #e3efe6; color: #1d5c4a }
+.v35 .b4 .now i { background: var(--gold-soft); color: var(--gold-deep) }
+.v35 .b4 i > svg { width: 23px; stroke: currentColor; stroke-width: 1.7 }
+.v35 .b4 em { position: absolute; right: -5px; bottom: -5px; display: grid; place-items: center; width: 19px; height: 19px; border: 2px solid var(--surface); border-radius: 50%; background: #1d5c4a }
+.v35 .b4 em svg { width: 9px; fill: none; stroke: #fff; stroke-width: 4 }
+@media (prefers-reduced-motion: no-preference) { .v35 .b4 a::before { transform-origin: 0 50%; animation: b4in .45s cubic-bezier(.2, .8, .2, 1) both }
+.v35 .b4 a:nth-child(2)::before { animation-delay: .1s }
+.v35 .b4 a:nth-child(3)::before { animation-delay: .2s }
+.v35 .b4 a:nth-child(4)::before { animation-delay: .3s }
+}
+
+@media (max-width: 1000px) { .v35 .bkt a { gap: 12px; padding: 11px }
+.v35 .bpic { width: 56px; height: 56px }
+.v35 .leaf { grid-template-rows: 20px 1fr }
+.v35 .leaf u { font-size: 12px; line-height: 20px }
+.v35 .leaf s { font-size: 21px }
+.v35 .btx b { font-size: 16.5px }
+.v35 .bkt [aria-current]::after { left: 31px }
+.v35 .b4 a + a:nth-child(3) { border-left: 0 }
+}
+@media (max-width: 720px) { .v35 .bkt { gap: 8px; margin-bottom: 20px }
+.v35 .bkt a { flex-direction: column; align-items: center; gap: 8px; padding: 10px 4px 11px; border-radius: 18px; text-align: center }
+.v35 .btx b { font-size: 14px; letter-spacing: -.01em; white-space: nowrap }
+.v35 .btx small { margin-top: 2px; font-size: 13px }
+.v35 .btx .lg { display: none }
+.v35 .btx .sm { display: block }
+.v35 .bkt [aria-current]::after { left: calc(50% - 8px) }
+.v35 .bkt i { top: 8px; right: 8px }
+.v35 .b4 a, .v35 .b4 .now { flex-direction: row; align-items: center; gap: 11px; padding: 15px 10px 12px; min-height: 80px }
+.v35 .b4 i, .v35 .b4 .on i, .v35 .b4 .now i { width: 36px; height: 36px; border-radius: 11px }
+.v35 .b4 i > svg { width: 19px }
+.v35 .b4 b { font-size: 15px; line-height: 1.25 }
+.v35 .b4 b::first-letter { text-transform: uppercase }
+.v35 .b4 b span { display: none }
+.v35 .b4 small { font-size: 13px }
+}
+@media (max-width: 374px) { .v35 .bkt { gap: 6px }
+.v35 .btx b { font-size: 12px; letter-spacing: -.025em }
+.v35 .btx small { font-size: 12.5px }
+.v35 .bpic { width: 48px; height: 48px }
+.v35 .b4 a, .v35 .b4 .now { gap: 9px; padding-inline: 8px }
+}
+@keyframes b4in { from { transform: scaleX(0) } }

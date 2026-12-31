@@ -15,3 +15,6 @@ dist-ssr
 scripts/migrate-images-failed.txt
 scripts/repair-grey-photos-report.txt
 scripts/grey-photos-list.txt
+
+# try-outs with photos of properties, never published
+demo/

@@ -124,6 +124,20 @@ export function partsOf(r, side, now) {
   const ctr = { req: ["After the request is accepted", ""], ok: [me ? "Accept or reject it" : "With the client", "now"], conf: [me ? "Issued, sign it" : "Issued, client signs", "now"], signed: [me ? "Signed by you" : "Sign it", "now"], booked: ["Signed and frozen", "on"] }[s] || ["", ""];
   return [["", "bkTop", "Property booking", book[0], null, book[1]], ["contract", "bkCtr", "Property contract", ctr[0], null, ctr[1]], ["", "bkInv", "Property invoice", ...pay("INV")], ["", "bkDep", "Property deposit", ...pay("DEP")]];
 }
+/** The issued but unpaid invoice behind a part ("bkInv", "bkDep"), or undefined. */
+export const owedFor = (r, anchor) => invoicesOf(r).find((v) => !v.paid && anchor === (v.kind === "INV" ? "bkInv" : "bkDep"));
+/** The line under each of the three page tabs, long for wide screens and short for phones: { info, booking, contract } = [long, short]. */
+export function tabsOf(r, side, now, { rooms = "", photos = 0 } = {}) {
+  const s = stateOf(r, now), own = side === "l", owe = invoicesOf(r).filter((v) => !v.paid).length, pics = photos ? plural(photos, "photo") : "";
+  const booking = !isOpen(s) ? ["Closed", "Closed"] : s === "req" ? (own ? ["Your answer is needed", "To answer"] : ["Waiting for the landlord", "Waiting"]) : s === "ok" ? ["Request accepted", "Accepted"] : s !== "booked" ? ["Dates reserved", "Reserved"]
+    : owe ? (own ? [`${plural(owe, "invoice")} not paid yet`, `${owe} not paid`] : [`${plural(owe, "invoice")} to pay`, `${owe} to pay`]) : ["Everything is paid", "All paid"];
+  const contract = !isOpen(s) ? ["No open contract", "Closed"] : {
+    req: [own ? "After you accept" : "After the landlord accepts", "Later"], ok: own ? ["With the client", "With client"] : ["Ready to accept", "To accept"],
+    conf: !r.contract ? ["Being prepared", "Later"] : own ? ["The client signs next", "With client"] : ["Ready to sign", "To sign"],
+    signed: own ? ["Your signature is needed", "To sign"] : ["Signed by you, 1 of 2", "1 of 2 signed"], booked: ["Signed by both sides", "Signed"],
+  }[s];
+  return { info: [[rooms, pics].filter(Boolean).join(" · ") || "Rooms, map and price", pics || "Details"], booking, contract };
+}
 /** Contract issued · signed 1 of 2 · invoices issued: [text, done, tab, anchor] */
 export function docsOf(r, now) {
   const s = stateOf(r, now), n = (r.contract?.client_signed_at ? 1 : 0) + (r.contract?.final_at ? 1 : 0);

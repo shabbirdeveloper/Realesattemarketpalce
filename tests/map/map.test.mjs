@@ -118,7 +118,7 @@ test("3D: only the building on the point is marked, not its neighbours in the sa
 const fake3d = () => {
   const m = { log: [], pitch: 60, src: {}, terrain: null, on: {}, transform: { elevation: 1500, getCameraLngLat: () => 0, getCameraAltitude: () => 2000 - m.pitch * 5 } }, sw = (n) => ({ enable: () => m.log.push(`${n} on`), disable: () => m.log.push(`${n} off`), enableRotation: () => m.log.push(`${n} on`), disableRotation: () => m.log.push(`${n} off`) });
   return Object.assign(m, { dragRotate: sw("drag"), touchZoomRotate: sw("turn"), touchPitch: sw("tilt"), getSource: (k) => m.src[k], addSource: (k, v) => { m.src[k] = v; }, addLayer: (l, before) => m.log.push(`${l.id} < ${before}`), getStyle: () => ({ layers: [{ id: "base", type: "fill" }, { id: "names", type: "symbol" }] }), setLayoutProperty: (id, _, v) => m.log.push(`${id} ${v}`),
-    setMaxPitch() {}, setTerrain: (t) => { m.t = t; }, getTerrain: () => m.t, setSky() {}, on: (e, f) => { m.h = f; }, off: () => { m.h = null; }, once: (e, f) => { m.o = f; }, setCenterClampedToGround: (v) => m.log.push(`clamp ${v}`), setCenterElevation: (v) => m.log.push(`level ${v}`), setPadding() {}, jumpTo: (v) => m.log.push(`jump ${v.pitch}`), getPitch: () => m.pitch, setPitch: (v) => { m.pitch = v; } });
+    setMaxPitch() {}, setTerrain: (t) => { m.t = t; }, getTerrain: () => m.t, setSky() {}, on: (e, f) => { m.h = f; }, off: () => { m.h = null; }, once: (e, f) => { m.o = f; }, setCenterClampedToGround: (v) => m.log.push(`clamp ${v}`), setCenterElevation: (v) => m.log.push(`level ${v}`), setPadding() {}, getBearing: () => 0, setBearing: (v) => m.log.push(`turn ${v}`), jumpTo: (v) => m.log.push(`jump ${v.pitch}`), getPitch: () => m.pitch, setPitch: (v) => { m.pitch = v; } });
 };
 test("3D opens over the photo and under the names, closes again, and stays shut without heights", async () => {
   const old = globalThis.fetch, m = fake3d();
@@ -132,7 +132,7 @@ test("3D opens over the photo and under the names, closes again, and stays shut 
 });
 test("3D: the camera never stays under the ground", () => {
   const m = fake3d(); m.t = {}; const watch = holdLevel(m); watch(); assert.deepEqual(m.log, []);
-  m.transform.elevation = 0; watch(); watch(); assert.deepEqual(m.log, ["clamp false", "level 1500"]); m.o(); assert.equal(m.log.at(-1), "clamp true");
+  m.transform.elevation = 0; watch(); watch(); assert.deepEqual(m.log, ["clamp false", "level 1500"]); m.o(); assert.deepEqual(m.log.slice(-2), ["clamp true", "turn 0.02"]);
   for (let i = 0; i < 20; i++) { watch(); m.o(); } assert.equal(m.log.filter((x) => x === "level 1500").length, 8); // no endless loop
   m.terrain = { getElevationForLngLat: () => 1750 }; assert.equal(keepAbove(m), true); assert.equal(m.pitch, 42); assert.equal(keepAbove(m), false);
   m.terrain = null; m.pitch = 60; keepAbove(m); assert.equal(m.pitch, 60);
