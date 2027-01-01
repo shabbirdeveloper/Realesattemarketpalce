@@ -59,3 +59,8 @@ Run once in the SQL Editor after fix31 (and fix32 to fix34). Nothing is deleted;
 
 Functions: `sign_contract` (client first, then admin; the second signature freezes the contract and issues the invoices), `set_booking_people`, `mark_booking_invoice` (admin). Replaced: `cancel_booking_request` (only until the first signature), `move_request`, `expire_offers`, `property_stages`.
 Undo: run fix31 again for the replaced functions, then `drop trigger contract_follow on public.booking_requests;`. The two tables can stay.
+
+## fix36: where a property comes from (`schema_source_fix36.sql`)
+Table `property_sources` (one row per property): `reference_link`, `company_name`, `owner_name`. Only the admin can read or write it (row-level security); visitors have no right to it at all. It is a table of its own because `properties` is read by agents and visitors. Changes are in `audit_logs` as `property.source`.
+Form: Admin, Edit, "Source and owner". List and search: Admin, Properties.
+Undo: `drop table public.property_sources;` (deletes the three values).

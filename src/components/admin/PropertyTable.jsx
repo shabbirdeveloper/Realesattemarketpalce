@@ -9,6 +9,8 @@ import { NAT, rentOf, n0, congressKm, hasLift } from "../../utils/homes.js";
 import { bathText, checkEnsuite, floorFact, floorKind, roomError } from "../../utils/rooms.js";
 import { FloorSelect } from "../FloorFields.jsx";
 import StageBadge from "../StageBadge.jsx";
+import { usePropertySources } from "../../hooks/usePropertySources.js";
+import { cleanLink, hasSource, siteOf } from "../../utils/propertySource.js";
 import ReportPropertyButton from "../ReportPropertyButton.jsx";
 
 /* The one property table (admin): used on Admin → Properties and on the Properties page ("Table" view).
@@ -30,10 +32,23 @@ const COLS = [
   ["km", "Congress", congressKm],
   ["price", "Price", rentOf],
 ];
+/** Company, owner and link of a property (admin only). */
+function Source({ p, s }) {
+  const edit = `/admin/edit/${p.slug}#source`, site = s ? siteOf(s.referenceLink) : "";
+  if (!hasSource(s)) return <Link to={edit} className="text-[13px] font-semibold text-[#765920] hover:underline" aria-label={`Add source and owner of ${p.title}`}>Add</Link>;
+  return (
+    <div className="w-[170px] text-[13px] leading-snug">
+      {s.companyName && <Link to={edit} title={s.companyName} className="block truncate font-semibold text-charcoal hover:underline">{s.companyName}</Link>}
+      {s.ownerName && <Link to={edit} title={s.ownerName} className="block truncate text-[#4b4740] hover:underline">{s.ownerName}</Link>}
+      {site && <a href={cleanLink(s.referenceLink).value} target="_blank" rel="noopener noreferrer" referrerPolicy="no-referrer" title={s.referenceLink} className="block truncate text-[#765920] underline underline-offset-2">{site}</a>}
+    </div>
+  );
+}
 const act = "grid h-9 w-9 flex-none place-items-center rounded-full border border-[#e0dbd0] bg-white text-charcoal/70 transition hover:border-gold hover:text-[#765920] disabled:opacity-40";
 
 /** rows: the properties to show · onPatch / onRemove: tell the page about a change (optional) */
 export default function PropertyTable({ rows, onPatch, onRemove }) {
+  const sources = usePropertySources();
   const [n, setN] = useState(STEP);
   const [sort, setSort] = useState({ by: "", dir: 1 });
   const [sel, setSel] = useState({});
@@ -139,12 +154,14 @@ export default function PropertyTable({ rows, onPatch, onRemove }) {
       {err && <p role="alert" className="mb-3 rounded-xl bg-[#fbece8] px-4 py-3 text-sm font-semibold text-[#8e3323]">{err}</p>}
 
       <div className="overflow-x-auto rounded-[20px] border border-[#e0dbd0] bg-[#fcfbf7]">
-        <table className="w-full min-w-[1250px] text-sm">
+        <table className="w-full min-w-[1400px] text-sm">
           <thead>
             <tr className="border-b border-[#e0dbd0] bg-[#f1ece2] text-[12px] text-[#625d54]">
               <th className="py-1.5 pl-4 pr-1"><input type="checkbox" aria-label="Select all shown" className="h-4 w-4 accent-[#1a1a1a]" checked={shown.length > 0 && shown.every((p) => sel[p.id])}
                 onChange={(e) => { const v = e.target.checked; setSel((s) => ({ ...s, ...Object.fromEntries(shown.map((p) => [p.id, v])) })); }} /></th>
-              {COLS.map(([k, t]) => head(k, t))}
+              {head(...COLS[0].slice(0, 2))}
+              {sources && <th className="px-3 py-1.5 text-left font-bold" title="Only admins see this">Source and owner</th>}
+              {COLS.slice(1).map(([k, t]) => head(k, t))}
               <th className="px-3 py-1.5 text-left font-bold">Status</th>
               <th className="px-3 py-1.5 text-left font-bold">Visible to</th>
               <th className="px-4 py-1.5 text-right font-bold">Actions</th>
@@ -174,6 +191,7 @@ export default function PropertyTable({ rows, onPatch, onRemove }) {
                       </div>
                     </div>
                   </td>
+                  {sources && <td className="px-3 py-2.5"><Source p={p} s={sources.get(p.id)} /></td>}
                   <td className="whitespace-nowrap px-3 py-2.5 text-[#4b4740]">{p.location}</td>
                   <td className="px-3 py-2.5 text-[#4b4740]">{p.propertyType}</td>
                   <td className="px-3 py-2.5">{n0(p.bedrooms) || "–"}</td>

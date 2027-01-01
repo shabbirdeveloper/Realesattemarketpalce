@@ -8,7 +8,7 @@
     "dev": "vite",
     "build": "vite build",
     "preview": "vite preview",
-    "test": "node --test tests/availability/handler.test.mjs tests/availability/sql.test.mjs tests/availability/api.test.mjs tests/planner/planner.test.mjs tests/requests/sql.test.mjs tests/requests/worker.test.mjs tests/requests/ui.test.mjs tests/requests/api.test.mjs tests/ai/sql.test.mjs tests/ai/chat.test.mjs tests/ai/checks.test.mjs tests/ai/api.test.mjs tests/ai/voice.test.mjs tests/rooms/rooms.test.mjs tests/map/map.test.mjs tests/map/icons.test.mjs tests/contracts/sql.test.mjs tests/contracts/ui.test.mjs",
+    "test": "node --test tests/availability/handler.test.mjs tests/availability/sql.test.mjs tests/availability/api.test.mjs tests/planner/planner.test.mjs tests/requests/sql.test.mjs tests/requests/worker.test.mjs tests/requests/ui.test.mjs tests/requests/api.test.mjs tests/ai/sql.test.mjs tests/ai/chat.test.mjs tests/ai/checks.test.mjs tests/ai/api.test.mjs tests/ai/voice.test.mjs tests/rooms/rooms.test.mjs tests/map/map.test.mjs tests/map/icons.test.mjs tests/contracts/sql.test.mjs tests/contracts/ui.test.mjs tests/source/source.test.mjs",
     "test:availability": "node --test tests/availability/handler.test.mjs tests/availability/sql.test.mjs tests/availability/api.test.mjs"
   },
   "dependencies": {

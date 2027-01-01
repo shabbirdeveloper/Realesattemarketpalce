@@ -4,6 +4,8 @@ import { Plus, AlertCircle, Search } from "lucide-react";
 import { useProperties } from "../../hooks/useProperties.js";
 import { isSupabaseConfigured } from "../../lib/supabase.js";
 import { codeSearch, vendorOf, stageGroup } from "../../utils/filterProperties.js";
+import { usePropertySources } from "../../hooks/usePropertySources.js";
+import { sourceWords } from "../../utils/propertySource.js";
 import PropertyTable from "../../components/admin/PropertyTable.jsx";
 import SitePdfExport from "../../components/admin/SitePdfExport.jsx";
 import PhotoHashCard from "../../components/admin/PhotoHashCard.jsx";
@@ -13,7 +15,7 @@ import PhotoHashCard from "../../components/admin/PhotoHashCard.jsx";
 const sel = "h-11 rounded-full border border-[#e0dbd0] bg-[#fcfbf7] px-4 text-sm font-semibold text-charcoal outline-none focus:border-charcoal";
 
 export default function AdminDashboard() {
-  const { properties, loading } = useProperties();
+  const { properties, loading } = useProperties(), sources = usePropertySources();
   const [q, setQ] = useState("");
   const [vendor, setVendor] = useState("");
   const [vis, setVis] = useState("");
@@ -23,10 +25,10 @@ export default function AdminDashboard() {
     const t = q.trim().toLowerCase();
     const byCode = t ? codeSearch(properties, t) : null;
     return (byCode || properties).filter((p) =>
-      (byCode || !t || t.split(/\s+/).every((w) => `${p.propertyCode || ""} ${p.vendorCode || ""} ${p.title} ${p.location} ${p.propertyType} ${p.address}`.toLowerCase().includes(w))) &&
+      (byCode || !t || t.split(/\s+/).every((w) => `${p.propertyCode || ""} ${p.vendorCode || ""} ${p.title} ${p.location} ${p.propertyType} ${p.address} ${sourceWords(sources?.get(p.id))}`.toLowerCase().includes(w))) &&
       (!vendor || vendorOf(p) === vendor) && (!stage || stageGroup(p.stage) === stage) &&
       (!vis || (vis === "archived" ? !!p.archivedAt : vis === "admin" ? p.visibleAgents === false : vis === "agents" ? p.visiblePublic === false && p.visibleAgents !== false : p.visiblePublic !== false)));
-  }, [properties, q, vendor, vis, stage]);
+  }, [properties, q, vendor, vis, stage, sources]);
 
   return (
     <div>
@@ -53,7 +55,7 @@ export default function AdminDashboard() {
       <div className="mb-5 flex flex-wrap gap-2">
         <label className="flex h-11 w-full items-center gap-2 rounded-full border border-[#e0dbd0] bg-[#fcfbf7] px-4 focus-within:border-charcoal sm:w-80">
           <Search className="h-4 w-4 text-gold" />
-          <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search name, code or street…" className="w-full border-0 bg-transparent text-sm outline-none focus:ring-0" />
+          <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search name, street, company or owner…" className="w-full border-0 bg-transparent text-sm outline-none focus:ring-0" />
         </label>
         <select value={vendor} onChange={(e) => setVendor(e.target.value)} aria-label="Vendor" className={sel}><option value="">All vendors</option>{vendors.map((v) => <option key={v}>{v}</option>)}</select>
         <select value={stage} onChange={(e) => setStage(e.target.value)} aria-label="Status" className={sel}>

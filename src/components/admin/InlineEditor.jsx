@@ -65,7 +65,7 @@ export function InlineProvider({ property, allowed, start = false, onSaved, chil
             <p className="min-w-0 flex-1 basis-[200px] text-sm font-semibold leading-snug" role="status">
               {err ? <span className="text-[#f3b9a8]">{err}</span> : diff.count ? `${diff.count} ${diff.count === 1 ? "change" : "changes"} not saved yet` : "Editing: click any value to change it"}
               <Link to={`/admin/edit/${property.slug}`} onClick={(e) => { if (diff.count && !window.confirm("Leave without saving your changes?")) e.preventDefault(); }}
-                className="mt-0.5 flex w-max items-center gap-1.5 text-[13px] font-semibold text-[#e9cf98] underline underline-offset-4"><Images className="h-3.5 w-3.5" />Photos, visibility and other places</Link>
+                className="mt-0.5 flex w-max items-center gap-1.5 text-[13px] font-semibold text-[#e9cf98] underline underline-offset-4"><Images className="h-3.5 w-3.5" />Photos, visibility, source and owner</Link>
             </p>
             <button type="button" onClick={cancel} disabled={busy} className="min-h-[46px] rounded-full border border-white/40 px-5 text-[15px] font-semibold transition hover:bg-white hover:text-charcoal disabled:opacity-50">Cancel</button>
             <button type="button" onClick={save} disabled={busy} aria-busy={busy} className="inline-flex min-h-[46px] items-center gap-2 rounded-full bg-gold px-6 text-[15px] font-bold text-charcoal transition hover:bg-[#c7a25c] disabled:opacity-60">

@@ -19,6 +19,11 @@ import {
   landmarkTypes,
 } from "../../data/sampleProperties.js";
 import { isSupabaseConfigured, supabase } from "../../lib/supabase.js";
+import SourceFields from "../../components/admin/SourceFields.jsx";
+import { reloadSources, usePropertySources } from "../../hooks/usePropertySources.js";
+import { saveSource } from "../../services/propertySources.js";
+import { NO_SOURCE, cleanLink, sameSource } from "../../utils/propertySource.js";
+import { useAuth } from "../../context/AuthContext.jsx";
 
 const slugify = (s) =>
   s
@@ -93,7 +98,12 @@ export default function AdminPropertyForm({
   const [slugTouched, setSlugTouched] = useState(isEdit);
 
   // values read from a document (chat assistant or the button below): only empty fields and only in a new property
-  const { state: navState } = useLocation();
+  const { state: navState, hash } = useLocation();
+
+  // reference link, company and owner: an own table, only for the admin (never part of "form", which agents use too)
+  const isAdmin = useAuth().role === "admin" && !fixedAgentId, known = usePropertySources(), saved = (known && form.id && known.get(form.id)) || NO_SOURCE;
+  const [source, setSource] = useState(navState?.source || null), src = source || saved, linkBad = cleanLink(src.referenceLink).error, [tried, setTried] = useState(false);
+  const srcReady = known !== undefined || !isSupabaseConfigured; // wait, so that saved values are never overwritten with empty ones
   const [fill, setFill] = useState(null);
   const useFill = (p) => {
     setFill(p);
@@ -133,6 +143,9 @@ export default function AdminPropertyForm({
       })
       .finally(() => setLoading(false));
   }, [slug, isEdit]);
+
+  useEffect(() => { if (navState?.note) setError(navState.note); }, [navState]);
+  useEffect(() => { if (!loading && srcReady && hash === "#source") document.getElementById("source")?.scrollIntoView({ block: "center" }); }, [loading, srcReady, hash]);
 
   const set = (key, value) =>
     setForm((f) => {
@@ -193,6 +206,12 @@ export default function AdminPropertyForm({
       window.scrollTo({ top: 0, behavior: "smooth" });
       return;
     }
+    if (isAdmin && source && linkBad) {
+      setTried(true);
+      setError(linkBad);
+      document.getElementById("source")?.scrollIntoView({ block: "center", behavior: "smooth" });
+      return;
+    }
     if (!isSupabaseConfigured) {
       setError("Connect Supabase (.env) to save changes.");
       return;
@@ -215,6 +234,14 @@ export default function AdminPropertyForm({
           visible_public: form.visiblePublic !== false,
           visible_agents: form.visibleAgents !== false,
         }).eq("id", savedId);
+      }
+      if (isAdmin && known && source && savedId && !sameSource(source, saved)) {
+        try { await saveSource(savedId, source); reloadSources(); } catch (err) {
+          // the listing itself is saved: stay on it, so that "Save" does not create it a second time
+          const note = `The property was saved. ${err.message}`;
+          if (isEdit) setError(note); else navigate(`${basePath}/edit/${payload.slug}#source`, { replace: true, state: { note, source } });
+          return;
+        }
       }
       navigate(basePath);
     } catch (err) {
@@ -652,6 +679,8 @@ export default function AdminPropertyForm({
             />
           </Field>
         </section>
+
+        {isAdmin && (srcReady ? <SourceFields value={src} onChange={setSource} known={known} error={tried || (source && src.referenceLink.length > 8) ? linkBad : ""} /> : <p className="text-sm text-charcoal/50">Loading source and owner…</p>)}
 
         {/* Agent (hidden when an agent manages their own listing) */}
         {!fixedAgentId && (
